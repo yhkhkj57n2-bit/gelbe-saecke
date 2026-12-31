@@ -23,7 +23,7 @@ Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er 
 ## Team-Abgleich
 - `docs/programm/team.js` benutzt eine Firebase Realtime Database über einfache Netzaufrufe, ohne Google-Skripte. Eingestellt ist zurzeit die Datenbank des Strom-Beraters (kostenloser Tarif, Standort Belgien). Für den Dauerbetrieb des Vereins ist ein eigenes Firebase-Projekt besser: Adresse in `docs/programm/team.js` und in der CSP in `docs/index.html` austauschen.
 - Der Team-Code (16 Zeichen) verlässt die Handys nur in der Einladung. Aus ihm entstehen Schlüssel und Ablageort (PBKDF2, 300.000 Runden), gespeichert wird nur Verschlüsseltes (AES-GCM). Wer den Code hat, sieht alles und kann alles ändern.
-- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt.
+- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
 - Nötige Regeln der Datenbank:
 
 ```json
@@ -49,7 +49,7 @@ Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er 
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
 
 ## Karten bauen
-Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-image networkx pillow fonttools; Node mit Playwright.
+Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-image networkx pillow fonttools; Node mit Playwright. In der Cloud-Umgebung „gelbe-saecke“ liegen sie schon bereit: `. /opt/karten/bin/activate`.
 
     cd skripte; mkdir -p ../ausgabe
     python grenze.py ../bezirke/6_west.json            # Bezirksgrenze und Zuordnung der Häuser
@@ -80,6 +80,12 @@ Das übernimmt Umrisse, Namen, neue und entfernte Problemstellen und Kommentare.
 Vorher `node skripte/fassung.js` aufrufen, sonst bleiben die Handys bei der alten Fassung. Jeder Push auf `main` geht nach ein bis zwei Minuten von selbst online (GitHub Pages: Branch `main`, Ordner `/docs`).
 
 Die Karte startet immer aus der Ablage auf dem Handy, also auch bei schlechtem Netz sofort. Eine neue Fassung lädt das Handy im Hintergrund und wechselt erst, wenn alle Dateien vollständig da sind (`docs/sw.js`): beim nächsten Öffnen von selbst, mitten in der Arbeit nur auf Tipp. Häkchen, Abschnitte und Kommentare bleiben dabei erhalten. Häkchen hängen an Straße und Hausnummer, nicht am Abschnitt.
+
+## Luftbild (geprüft, noch nicht eingebaut)
+- Quelle: Luftbilder des Landes mit 20 cm Auflösung, dl-de/by-2-0, `https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C`, Ebene `IMAGES_DOP_20_RGB`, EPSG:3857, JPEG, Kacheln 512 × 512 bis Zoom 18. Direkt im Browser ladbar (CORS offen), in der CSP muss die Adresse dazu.
+- Aufnahmedatum über `WMS_LGL-BW_ATKIS_DOP_20_Bildflugkacheln_Aktualitaet` (GetFeatureInfo): Derendingen, Hirschau, Sulzau August 2025; Hagelloch, Waldhäuser Ost, Lustnau Mai 2026.
+- Menge: ein Bildschirm rund 0,25 MB, ganz 6 West in allen Stufen rund 31 MB.
+- Alle Markierungen sind Koordinaten und liegen unverändert auf dem Foto. Nötig sind nur andere Farben: Straßenflächen, Grünflächen und Hausfüllung ausblenden, Hausumrisse weiß, Erledigtes hellgrün und halb durchsichtig, Bezirksgrenze mit weißem Saum.
 
 ## Testen
     node test/alle.js                 # alle Tests im nachgestellten Handy, ein bis zwei Minuten

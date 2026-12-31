@@ -1,12 +1,12 @@
 // Legt die Karte auf dem Handy ab: Sie startet immer von dort, also sofort und auch ohne Netz.
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Liste und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'e8e9060c6c', DATEIEN = {
-  './': 'f3IN1EKjlHA2PDwNk3auYHym38Ky/Gtdz/nmX5oA6sE=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'ad19a3f0e3', DATEIEN = {
+  './': 'npPoQdfmT4NOVDwPUQADoGjDrFehPPxD76c+5NbYMks=',
   'programm/app.js': 'X9vkeQvn0ictOxSJcchoj+U7xlUcW0RPoFey9Qqn42o=',
   'programm/logik.js': 'zxtGG81P7GPmEvtLrlwTw3+mXig90YU6jZaoXKXrda4=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
-  'programm/team.js': '9G89+Z/bAqn3xIulNBkZjgqgE7yQHEB/JuYxJAhFZx0=',
+  'programm/team.js': '6GbMdpu1lfVwVXrpp9bE+1qWIU9E3Zjg3FY7MnZ8ZcA=',
   'programm/stil.css': 'Mm+V3jAgveNwPwu1ELfINwbWMhCU3gOIrYDC5ro2Yo4=',
   'daten/bezirk-6_west.json': 'XEjmCOWogjH2GqqWnniuX0bOcrJZUGzk9ZiSM3UnL5Y=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',

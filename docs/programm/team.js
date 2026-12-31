@@ -21,18 +21,20 @@
   async function verschluessle(text, s) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes(s.raum) }, s.aes, bytes(text))), a = new Uint8Array(12 + c.length); a.set(iv); a.set(c, 12); return b64(a); }
   async function entschluessle(d, s) { const a = ub64(d); return new TextDecoder('utf-8', { fatal: true }).decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(0, 12), additionalData: bytes(s.raum) }, s.aes, a.slice(12))); }
 
-  async function ruf(pfad, art, koerper) {
+  // -> {wert, marke}; marke (ETag) kennzeichnet den Stand des Raums
+  async function ruf(pfad, art, koerper, headers) {
     const c = new AbortController(), uhr = setTimeout(() => c.abort(), 12000);
     try {
-      const r = await fetch(SPEICHER + pfad, { method: art || 'GET', body: koerper, signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: !!koerper });
-      if (!r.ok) throw new Error('Speicher antwortet mit ' + r.status); return await r.json();
+      const r = await fetch(SPEICHER + pfad, { method: art || 'GET', body: koerper, headers, signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: !!koerper && document.visibilityState === 'hidden' });
+      if (r.status === 412) throw new Error('inzwischen'); if (!r.ok) throw new Error('Speicher antwortet mit ' + r.status); return { marke: r.headers.get('ETag'), wert: await r.json() };
     } finally { clearTimeout(uhr); }
   }
-  // -> {t, text} oder null, wenn es das Team nicht (mehr) gibt
-  async function hole(s) { const r = await ruf(`/raum/${s.raum}.json`); return r && r.d ? { t: r.t, text: await entschluessle(r.d, s) } : null; }
-  async function lege(s, text) {
+  // -> {t, text, marke} oder null, wenn es das Team nicht (mehr) gibt
+  async function hole(s) { const { wert: r, marke } = await ruf(`/raum/${s.raum}.json`, 'GET', undefined, { 'X-Firebase-ETag': 'true' }); return r && r.d ? { t: r.t, text: await entschluessle(r.d, s), marke } : null; }
+  // marke: nur schreiben, wenn der Raum noch auf diesem Stand ist, sonst Fehler „inzwischen“
+  async function lege(s, text, marke) {
     const d = await verschluessle(text, s); if (d.length > HOECHSTENS) throw new Error('voll');
-    const a = await ruf(`/raum/${s.raum}.json`, 'PUT', JSON.stringify({ t: { '.sv': 'timestamp' }, d })); return a && typeof a.t === 'number' ? a.t : null;
+    const { wert: a } = await ruf(`/raum/${s.raum}.json`, 'PUT', JSON.stringify({ t: { '.sv': 'timestamp' }, d }), marke ? { 'if-match': marke } : undefined); return a && typeof a.t === 'number' ? a.t : null;
   }
   const loesche = (s) => ruf(`/raum/${s.raum}.json`, 'DELETE');
 
@@ -45,9 +47,12 @@
       if (aus) return; if (laeuft) { nochmal = true; return; } laeuft = true; nochmal = false; clearTimeout(wecker); let art = 'gut';
       try {
         s = s || await oeffne(code, bezirk); const n = nr;
-        if (offen || bekannt === null || (await ruf(`/raum/${s.raum}/t.json`)) !== bekannt) {
-          const r = await hole(s); if (aus) return; if (!r) { aus = true; melde('ende'); return; }
-          bekannt = r.t; if (nimm(r.text)) bekannt = await lege(s, eigen());        // Schreibt zugleich ein anderer, sieht das die nächste Runde an der Zeit und trägt nach
+        if (offen || bekannt === null || (await ruf(`/raum/${s.raum}/t.json`)).wert !== bekannt) {
+          for (let i = 0; ; i++) {
+            const r = await hole(s); if (aus) return; if (!r) { aus = true; melde('ende'); return; }
+            bekannt = r.t; if (!nimm(r.text)) break;
+            try { bekannt = await lege(s, eigen(), r.marke); break; } catch (e) { if (e.message !== 'inzwischen' || i > 5) throw e; }      // jemand war schneller: neu holen, zusammenführen, noch einmal
+          }
           if (n === nr) offen = false; else nochmal = true;
         }
       } catch (e) { art = e.message === 'voll' ? 'voll' : e.message === 'version' ? 'neuer' : 'netz'; } finally { laeuft = false; }
