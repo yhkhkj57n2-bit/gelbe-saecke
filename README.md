@@ -85,7 +85,8 @@ Die Karte startet immer aus der Ablage auf dem Handy, also auch bei schlechtem N
 - Quelle: Luftbilder des Landes mit 20 cm Auflösung, dl-de/by-2-0, `https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C`, Ebene `IMAGES_DOP_20_RGB`, EPSG:3857, JPEG, Kacheln 512 × 512 bis Zoom 18. Direkt im Browser ladbar (CORS offen), in der CSP muss die Adresse dazu.
 - Aufnahmedatum über `WMS_LGL-BW_ATKIS_DOP_20_Bildflugkacheln_Aktualitaet` (GetFeatureInfo): Derendingen, Hirschau, Sulzau August 2025; Hagelloch, Waldhäuser Ost, Lustnau Mai 2026.
 - Menge: ein Bildschirm rund 0,25 MB, ganz 6 West in allen Stufen rund 31 MB.
-- Alle Markierungen sind Koordinaten und liegen unverändert auf dem Foto. Nötig sind nur andere Farben: Straßenflächen, Grünflächen und Hausfüllung ausblenden, Hausumrisse weiß, Erledigtes hellgrün und halb durchsichtig, Bezirksgrenze mit weißem Saum.
+- Alle Markierungen sind Koordinaten und liegen unverändert auf dem Foto; in einer Probe liefen alle Funktionen auch im Luftbild-Modus. Nötig sind nur andere Farben: Grünflächen, Straßenränder und Hausfüllung ausblenden, Hausumrisse weiß, Erledigtes hellgrün (#35e04f) und halb durchsichtig, Bezirksgrenze mit weißem Saum.
+- Straßen und Wege als feine, halb durchsichtige Linien stehen lassen: Unter Bäumen sind sie auf dem Foto sonst nicht zu sehen (Beispiel Waldsträßchen am Bläsibad).
 
 ## Testen
     node test/alle.js                 # alle Tests im nachgestellten Handy, ein bis zwei Minuten
