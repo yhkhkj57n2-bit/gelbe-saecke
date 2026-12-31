@@ -1,19 +1,20 @@
 // Legt die Karte auf dem Handy ab: Sie startet immer von dort, also sofort und auch ohne Netz.
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Liste und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '158dc2ff3d', DATEIEN = {
-  './': 'FaX9zo31+hyZfdPrnSbOmwfbT8gFcccwMUHHyULI8gU=',
-  'programm/app.js': 'qJUNm/XStRe/wH0GKu/zQanDPbZndQXjZlDi5xFM8Rs=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'ace1a28d17', DATEIEN = {
+  './': 'BRlqF6Dw1dMXobh9dBOOoD3JJPaz9C6vuYtzBN3SYeU=',
+  'programm/app.js': '2tCTFGFPoD3GrPj1QzHUIkOh/WQ2aD4Sy6S3F2ueX5E=',
   'programm/logik.js': 'zxtGG81P7GPmEvtLrlwTw3+mXig90YU6jZaoXKXrda4=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
   'programm/team.js': '6GbMdpu1lfVwVXrpp9bE+1qWIU9E3Zjg3FY7MnZ8ZcA=',
   'programm/luftbild.js': 'JzpQGRc4qVSBcN5SQAJ5IbdMtQvtPjCZYJyyRdlNUHE=',
-  'programm/stil.css': 'MXobLrBec4PLk8iVphtAy+IsXfXPaMdFRdCvrq8fM2A=',
+  'programm/stil.css': 'ZiPdgxacNmXrDb+wKanUgI07k7zMd53nuvw9jd1Okxg=',
   'daten/bezirk-6_west.json': 'nLORoqRRwK4SuFtE1RveLqk8rfhAnSa6GZZeO/hqsz4=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.css': 'qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=',
   'bild/zeichen-192.png': 'zbxFf43w8YqeCGOn0gc5pb3sE5sb6TxPxd7RDLLUyz0=',
+  'bild/dino.svg': 'AhfETaETftcCh3Fn4Ai+j39WzvMAeBrlveyJdScEiR0=',
   'schrift/roboto-condensed-latin-400-normal.woff2': 'kDwc0WkG2EklhnNBgeezPJgqkBZWr7Zc/Y4BZ8ODSqQ=',
   'schrift/roboto-condensed-latin-500-normal.woff2': 'CxqmWbwB2sq9bAi/TDS4vNUbSIF9oP29N+Z8mS4SESY=',
   'schrift/roboto-condensed-latin-600-normal.woff2': 'sz8M/ImUlz0qRtRxKJdtLXZLyyt/ViGlvaQsxnLA96o=',

@@ -63,6 +63,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 ol.schritte{margin:8px 0 14px;padding-left:28px}
 ol.schritte li{margin:0 0 12px;padding-left:4px}
 .knopf,.rand,.rot,.gruen,.blau{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;width:100%;min-height:54px;margin:10px 0 0;padding:8px 14px;border-radius:10px;border:2px solid var(--tinte);font-weight:700;font-size:19px;line-height:1.15;text-align:center;text-decoration:none;color:var(--tinte);background:var(--papier)}
+.dino{flex-wrap:nowrap;padding-top:0;padding-bottom:0}
+.dino img{flex:none;width:54px;height:48px;align-self:flex-end;margin-right:auto}
+.dino::after{content:"";flex:0 1 54px;margin-left:auto}
+.dino span{flex:none;max-width:calc(100% - 62px);padding:5px 0}
+.dino small{display:block;font-weight:500;font-size:16px;color:var(--leise)}
 .rand small{flex-basis:100%;font-weight:500;font-size:16px;color:var(--leise)}
 .gruen{background:var(--gruen);border-color:var(--gruen);color:#fff}
 .rot{background:var(--rot);border-color:var(--rot);color:#fff}
@@ -138,5 +143,6 @@ body:not(.malt) #blatt:not([hidden])~#tasten{visibility:hidden}
   #malfuss button{min-height:46px;font-size:17px}
   #malkopf{padding-top:calc(6px + var(--oben));padding-bottom:7px}
   #malkopf strong{display:inline;margin-right:8px;font-size:18px}
-  .malt #tasten{bottom:calc(72px + var(--unten))}
+  #tasten{flex-direction:row;align-items:flex-end}
+  .malt #tasten{bottom:calc(80px + var(--unten))}
 }

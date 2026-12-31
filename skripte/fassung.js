@@ -2,7 +2,7 @@
 // node skripte/fassung.js [Ordner]              schreibt
 // node skripte/fassung.js --pruefen [Ordner]    meldet nur, ob die Liste noch stimmt
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), arg = process.argv.slice(2), nur = arg.includes('--pruefen'), O = arg.find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'docs');
-const LIB = 'lib/maplibre-gl-5.24.2/', DATEIEN = ['./', ...['app.js', 'logik.js', 'formen.js', 'team.js', 'luftbild.js', 'stil.css'].map((d) => 'programm/' + d), 'daten/bezirk-6_west.json', 'manifest.webmanifest', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css', 'bild/zeichen-192.png', ...[400, 500, 600, 700].map((w) => `schrift/roboto-condensed-latin-${w}-normal.woff2`)];
+const LIB = 'lib/maplibre-gl-5.24.2/', DATEIEN = ['./', ...['app.js', 'logik.js', 'formen.js', 'team.js', 'luftbild.js', 'stil.css'].map((d) => 'programm/' + d), 'daten/bezirk-6_west.json', 'manifest.webmanifest', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css', 'bild/zeichen-192.png', 'bild/dino.svg', ...[400, 500, 600, 700].map((w) => `schrift/roboto-condensed-latin-${w}-normal.woff2`)];
 const ort = (d) => path.join(O, d === './' ? 'index.html' : d), sha = (b, art) => crypto.createHash('sha256').update(b).digest(art);
 const ohne = (t) => t.replace(/\?f=[0-9a-f]*/g, '?f=').replace(/data-fassung="[0-9a-f]*"/, 'data-fassung=""');
 const seite = fs.readFileSync(ort('./'), 'utf8'), liste = Object.fromEntries(DATEIEN.slice(1).map((d) => [d, sha(fs.readFileSync(ort(d)), 'base64')])), sw = fs.readFileSync(path.join(O, 'sw.js'), 'utf8');
