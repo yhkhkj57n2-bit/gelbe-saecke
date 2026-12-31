@@ -1,5 +1,6 @@
-// Team-Abgleich: alle Handys eines Teams teilen sich denselben Stand über eine Firebase-Datenbank (nur einfache Netzaufrufe, kein Google-Programm).
-// Der Stand wird auf dem Handy verschlüsselt. Ablageort und Schlüssel entstehen aus dem Team-Code; der Speicher sieht nur Zeichensalat.
+// Abgleich: alle Handys eines Teams teilen sich denselben Stand über eine Firebase-Datenbank (nur einfache Netzaufrufe, kein Google-Programm).
+// laufend() gilt für beide Wege: mit Konto (Speicher aus konto.js) und für das bisherige Team mit Code, das hier oben steht.
+// Mit Code wird der Stand auf dem Handy verschlüsselt. Ablageort und Schlüssel entstehen aus dem Team-Code; der Speicher sieht nur Zeichensalat.
 // Muster und Regeln wie beim Strom-Berater: /raum/<64 Zeichen> = {t: Serverzeit, d: Text unter 30000 Zeichen}
 (function (g) {
   'use strict';
@@ -38,33 +39,38 @@
   }
   const loesche = (s) => ruf(`/raum/${s.raum}.json`, 'DELETE');
 
-  // Laufender Abgleich. eigen(): eigener Stand als Text; nimm(text): fremden Stand einarbeiten, true = hier steht mehr als dort;
-  // melde(art): 'gut', 'offen' (noch nicht übertragen), 'netz', 'voll', 'neuer' (Karte veraltet), 'ende' (Team gibt es nicht mehr)
-  function laufend({ code, bezirk, schluessel, eigen, nimm, melde }) {
-    let s = schluessel || null, bekannt = null, offen = true, nr = 0, laeuft = false, nochmal = false, aus = false, wecker = null;
+  // Anschluss an den Raum eines Teams mit Code
+  const raum = (code, bezirk, schluessel) => { let s = schluessel || null; const auf = async () => (s = s || await oeffne(code, bezirk)); return { zeit: async () => (await ruf(`/raum/${(await auf()).raum}/t.json`)).wert, hole: async () => hole(await auf()), lege: async (text, marke) => lege(await auf(), text, marke) }; };
+
+  // Laufender Abgleich mit einem Speicher (lager): zeit() -> Serverzeit des letzten Schreibens; hole() -> {t, text, marke} oder null;
+  // lege(text, marke) -> t, Fehler „inzwischen“, wenn jemand schneller war; neu: true, wenn ein leerer Speicher „noch nichts da“ heißt und nicht „gibt es nicht mehr“.
+  // eigen(): eigener Stand als Text; nimm(text oder null): fremden Stand einarbeiten, true = hier steht mehr als dort; danach(t): nach jedem eigenen Schreiben;
+  // melde(art): 'gut', 'offen' (noch nicht übertragen), 'netz', 'voll', 'neuer' (Karte veraltet), 'ende' (Team gibt es nicht mehr), mit Konto auch 'verboten' und 'abgemeldet'
+  function laufend({ lager, eigen, nimm, melde, danach }) {
+    let bekannt, offen = true, nr = 0, laeuft = false, nochmal = false, aus = false, wecker = null;
     const sichtbar = () => document.visibilityState === 'visible', plane = (ms) => { clearTimeout(wecker); if (!aus && sichtbar()) wecker = setTimeout(runde, ms); };
     async function runde() {
       if (aus) return; if (laeuft) { nochmal = true; return; } laeuft = true; nochmal = false; clearTimeout(wecker); let art = 'gut';
       try {
-        s = s || await oeffne(code, bezirk); const n = nr;
-        if (offen || bekannt === null || (await ruf(`/raum/${s.raum}/t.json`)).wert !== bekannt) {
+        const n = nr;
+        if (offen || bekannt === undefined || (await lager.zeit()) !== bekannt) {
           for (let i = 0; ; i++) {
-            const r = await hole(s); if (aus) return; if (!r) { aus = true; melde('ende'); return; }
-            bekannt = r.t; if (!nimm(r.text)) break;
-            try { bekannt = await lege(s, eigen(), r.marke); break; } catch (e) { if (e.message !== 'inzwischen' || i > 5) throw e; }      // jemand war schneller: neu holen, zusammenführen, noch einmal
+            const r = await lager.hole(); if (aus) return; if (!r && !lager.neu) { aus = true; melde('ende'); return; }
+            const mehr = nimm(r ? r.text : null); bekannt = r ? r.t : null; if (!mehr) break;
+            try { const t = await lager.lege(eigen(), r && r.marke); bekannt = t; if (danach) danach(t); break; } catch (e) { if (e.message !== 'inzwischen' || i > 5) throw e; }      // jemand war schneller: neu holen, zusammenführen, noch einmal
           }
           if (n === nr) offen = false; else nochmal = true;
         }
-      } catch (e) { art = e.message === 'voll' ? 'voll' : e.message === 'version' ? 'neuer' : 'netz'; } finally { laeuft = false; }
+      } catch (e) { art = { voll: 'voll', version: 'neuer', verboten: 'verboten', abgemeldet: 'abgemeldet' }[e.message] || 'netz'; } finally { laeuft = false; }
       if (aus) return; melde(art === 'gut' && offen ? 'offen' : art); plane(nochmal ? 300 : TAKT);
     }
     const wach = () => { if (sichtbar()) runde(); else if (offen && !laeuft) runde(); };         // beim Weglegen noch schnell abschicken
     document.addEventListener('visibilitychange', wach); window.addEventListener('online', wach); runde();
     return {
-      geaendert() { nr++; offen = true; melde('offen'); if (laeuft) nochmal = true; else plane(1000); }, jetzt: runde,
+      geaendert() { nr++; offen = true; melde('offen'); if (laeuft) nochmal = true; else plane(1000); }, jetzt: runde, offen: () => offen,
       stopp() { aus = true; clearTimeout(wecker); document.removeEventListener('visibilitychange', wach); window.removeEventListener('online', wach); },
     };
   }
 
-  g.TEAM = { SPEICHER, neuerCode, liesCode, zeigeCode, oeffne, hole, lege, loesche, laufend };
+  g.TEAM = { SPEICHER, neuerCode, liesCode, zeigeCode, oeffne, hole, lege, loesche, raum, laufend };
 })(window);

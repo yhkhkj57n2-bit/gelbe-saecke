@@ -1,4 +1,5 @@
-// Handy-Karte: Anzeige, Antippen, Teilstände, Abschnitte, Problemstellen, Standort, Team. Rechenteil in logik.js, Formen in formen.js, Abgleich in team.js.
+// Handy-Karte: Anzeige, Antippen, Teilstände, Abschnitte, Problemstellen, Standort, Team. Rechenteil in logik.js, Formen in formen.js, Abgleich in team.js,
+// Anmeldung in konto.js, Teams und Freigaben in verein.js.
 // Nach jeder Änderung in docs/: node skripte/fassung.js
 (function () {
   'use strict';
@@ -7,30 +8,37 @@
   function el(art, eig, ...kinder) {
     const e = document.createElement(art);
     for (const k in eig || {}) { const v = eig[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); }
-    for (const k of kinder.flat()) if (k != null && k !== false) e.append(k);
+    for (const k of kinder.flat(9)) if (k != null && k !== false) e.append(k);
     return e;
   }
   const taste = (klasse, text, tun, mehr) => el('button', { type: 'button', className: klasse, onclick: tun, ...mehr }, ...[text].flat()), satz = (text, klasse) => el('p', { className: klasse || '' }, text), leise = (text) => satz(text, 'leise');
   const BEZIRK = (/^[0-9a-z_]{1,30}$/.exec(new URLSearchParams(location.search).get('b') || '') || ['6_west'])[0], FASSUNG = 2;
-  const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', ERSTER = 'gelbe-saecke/start', ANSICHT = 'gelbe-saecke/ansicht', KENNUNG = document.documentElement.dataset.fassung || '';
+  const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', GEFRAGT = ALT + '/gefragt', ERSTER = 'gelbe-saecke/start', ANSICHT = 'gelbe-saecke/ansicht', KENNUNG = document.documentElement.dataset.fassung || '';
   const IPHONE = navigator.standalone !== undefined && navigator.maxTouchPoints > 0, WEBAPP = IPHONE && navigator.standalone === true;      // WEBAPP: vom Home-Bildschirm als eigene App gestartet
   if (IPHONE) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }       // sonst legt das iPhone die Karte als App ab, und dort sperrt es den Standort
   const FARBE = { rot: '#c1121f', gruen: '#1f7a33', blau: '#0b57d0' };
   let D, M, stand = GS.leer(), map, P = [], AB = [], zuAb = [], auswahl = null, modus = null, offen = null, neuZeichnen = null, meldezeit, speicherfehler = false, lauf = null, team = null;
+  // Welcher Stand gilt?  'eigen': der dieses Handys (ohne Konto oder noch im bisherigen Team mit Code)
+  // 'lesen', 'bearbeiten': mit Konto der gemeinsame Stand des Bezirks, je nach Freigabe des Teamleiters
+  // lauf, team: Abgleich im Team mit Code; laufV, lageV: Abgleich mit Konto; verein: Konto, Teams und Rechte (verein.js) oder null, solange dienst.js leer ist
+  let art = 'eigen', laufV = null, lageV = { art: 'offen', zeit: 0 }, verein = null; const darf = () => art !== 'lesen', gemeinsam = () => !!team || art === 'bearbeiten';
 
   // ---------------------------------------------------------------- Speichern
-  function laden() {
-    try { const j = JSON.parse(localStorage.getItem(ABLAGE)); if (j && j.v === 2) return { h: j.h || {}, a: j.a || {}, p: j.p || {} }; } catch (e) { /* dann der alte oder ein leerer Stand */ }
-    try { const j = JSON.parse(localStorage.getItem(ALT)); if (j && j.e && j.p) return verschoenern(GS.ausFassung1(j, D)); } catch (e) { /* unlesbar */ }
+  const ablage = () => (art === 'eigen' ? ABLAGE : ABLAGE + '/verein');
+  function laden(ort = ablage()) {
+    try { const j = JSON.parse(localStorage.getItem(ort)); if (j && j.v === 2) return { h: j.h || {}, a: j.a || {}, p: j.p || {} }; } catch (e) { /* dann der alte oder ein leerer Stand */ }
+    if (ort === ABLAGE) try { const j = JSON.parse(localStorage.getItem(ALT)); if (j && j.e && j.p) return verschoenern(GS.ausFassung1(j, D)); } catch (e) { /* unlesbar */ }
     return GS.leer();
   }
-  function speichern() { try { localStorage.setItem(ABLAGE, JSON.stringify({ v: 2, ...stand })); speicherfehler = false; } catch (e) { if (!speicherfehler) melde('Achtung: Dieses Handy speichert den Stand nicht (privates Fenster?). Vor dem Schließen bitte „Teilen“.', null, 9000); speicherfehler = true; } }
-  function sichern() { speichern(); malen(); if (lauf) lauf.geaendert(); }
+  function speichern() { try { localStorage.setItem(ablage(), JSON.stringify({ v: 2, ...stand })); speicherfehler = false; } catch (e) { if (!speicherfehler) melde(`Achtung: Dieses Handy speichert den Stand nicht (privates Fenster?). ${art === 'eigen' ? 'Vor dem Schließen bitte „Teilen“.' : 'Abgeglichen wird nur, solange die Karte offen ist.'}`, null, 9000); speicherfehler = true; } }
+  function sichern() { speichern(); malen(); if (lauf) lauf.geaendert(); if (laufV) laufV.geaendert(); }
   const kopieVon = (o) => JSON.parse(JSON.stringify(o));
   // Ändert den Stand und gibt zurück, wie es rückgängig geht (als neue Änderung, damit es auch bei den anderen im Team ankommt)
-  function tat(f) { const vor = kopieVon(stand); f(); const nach = kopieVon(stand); sichern(); return () => { GS.zuruecknehmen(vor, nach, stand); sichern(); frischen(); }; }
+  function tat(f) { if (!darf()) { nurLesen(); return () => {}; } const vor = kopieVon(stand); f(); const nach = kopieVon(stand); sichern(); return () => { GS.zuruecknehmen(vor, nach, stand); sichern(); frischen(); }; }
+  // Sperre vor allem, was etwas ändert; true = darf hier nicht
+  function nurLesen() { if (darf()) return false; melde('Du liest hier nur mit.', ['Mitmachen', () => verein.teamBlatt(BEZIRK)]); return true; }
   const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-  window.addEventListener('storage', (e) => { if (e.key === ABLAGE && map) { stand = laden(); malen(); frischen(); } });
+  window.addEventListener('storage', (e) => { if (e.key === ablage() && map) { stand = laden(); malen(); frischen(); } });
 
   // ---------------------------------------------------------------- Meldung unten
   function melde(text, knopf, dauer = 6000) {
@@ -48,7 +56,7 @@
   // opt: nr (rote Nummer), hoch (ganzer Bildschirm), art, neu (zeichnet das Blatt neu, wenn das Team etwas ändert)
   function blatt(titel, inhalt, opt = {}) {
     const b = $('blatt'); $('blatttitel').textContent = titel; if (opt.nr) $('blatttitel').prepend(el('span', { className: 'nr', style: 'margin-right:10px' }, String(opt.nr)));
-    const i = $('blattinhalt'); i.replaceChildren(...inhalt.flat().filter(Boolean)); i.scrollTop = 0; b.classList.toggle('hoch', !!opt.hoch); if (!opt.still) $('meldung').hidden = true;
+    const i = $('blattinhalt'); i.replaceChildren(...inhalt.flat(9).filter(Boolean)); i.scrollTop = 0; b.classList.toggle('hoch', !!opt.hoch); if (!opt.still) $('meldung').hidden = true;
     b.hidden = false; seiteMerken(); offen = opt.art || 'text'; neuZeichnen = opt.neu || null;
   }
   function zu() { if ($('blatt').hidden) return; $('blatt').hidden = true; offen = neuZeichnen = null; waehle(null); seiteWeg(); }
@@ -218,7 +226,7 @@
   function malen() {
     const f = GS.fortschritt(D, stand); AB = GS.abschnitte(D, stand); for (const a of AB) for (const e of a.e) zuAb[e.i] = a;
     $('stand').textContent = f.nf ? `✓ ${GS.zahl(f.wf)} von ca. ${GS.zahl(f.w)} Wohneinheiten` : GS.einheitenText(f.w); $('balken').firstElementChild.style.width = (f.ganz ? 100 : GS.prozent(f.wf, f.w)) + '%';
-    P = GS.probleme(D, stand); if (!map || !map.getSource('haken')) return;
+    $('bezirk').textContent = D.name + (darf() ? '' : ' · nur lesen'); P = GS.probleme(D, stand); if (!map || !map.getSource('haken')) return;
     const z = (modus && modus.probe) || stand, ab = z === stand ? AB : GS.abschnitte(D, z), da = D.e.map((e) => GS.da(z, e));      // probe: Vorschau, noch nicht gespeichert
     D.haeuser.features.forEach((h, i) => { const e = h.properties.e; if (!e) return; const n = e.filter((q) => da[q]).length, neu = n === e.length ? 2 : n ? 1 : 0; if ((hausStand[i] || 0) !== neu) { hausStand[i] = neu; map.setFeatureState({ source: 'haeuser', id: i }, { f: neu }); } });
     map.getSource('gruen').setData(sammlung(streifen((i) => da[i]))); map.getSource('haken').setData(sammlung(ab.filter((a) => a.ganz).map((a) => punkt(hakenort(a)))));
@@ -244,32 +252,35 @@
 
   // ---------------------------------------------------------------- Straße / Abschnitt
   const indizes = (l) => l.map((e) => e.i), offene = (l) => l.filter((e) => !GS.da(stand, e)), problem = (s) => P.find((p) => p.s === s);
-  function setze(l, wert) { for (const e of l) if (GS.da(stand, e) !== !!wert) stand.h[e.k] = [wert ? 1 : 0, GS.neueZeit(stand.h[e.k])]; }
+  // Mit Konto steht an Häkchen und Kommentaren, von wem sie sind
+  const vonMir = () => (art === 'bearbeiten' ? [verein.kurz()] : []), wer = (l) => (verein ? verein.werSind(l) : '');
+  function setze(l, wert) { for (const e of l) if (GS.da(stand, e) !== !!wert) stand.h[e.k] = [wert ? 1 : 0, GS.neueZeit(stand.h[e.k]), ...(wert ? vonMir() : [])]; }
   // Häuser auf erledigt oder offen setzen, mit Meldung und Rückgängig
   function abhaken(l, wert, text) {
-    const z = tat(() => setze(l, wert)); if (wert && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});
+    if (nurLesen()) return; const z = tat(() => setze(l, wert)); if (wert && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});
     if (offen === 'liste') liste_(); else zu(); melde(text, ['Rückgängig', z]);
   }
   const gross = (t) => t[0].toUpperCase() + t.slice(1);
   const ganzeStrasse = (name) => (/(straße|weg|gasse|platz|gässle)$/i.test(name) ? name : 'Straße ' + name);
   // w: haus = angetippte Hausnummer, adresse = gesuchte Adresse, still = nur auffrischen
   function abschnittBlatt(id, w = {}) {
-    const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const name = a.s, inhalt = [], eine = a.strassen.length === 1, str = eine ? D.e.filter((e) => e.s === name) : [], rest = offene(a.e), haus = w.haus && a.e.includes(w.haus) ? w.haus : null; waehle(a.e);
+    const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const name = a.s, inhalt = [], eine = a.strassen.length === 1, str = eine ? D.e.filter((e) => e.s === name) : [], rest = offene(a.e), haus = w.haus && a.e.includes(w.haus) ? w.haus : null, von = wer(a.wer); waehle(a.e);
     if (w.adresse) inhalt.push(satz(`Haus Nr. ${w.adresse}${haus ? ' · ' + GS.einheitenText(haus.w) : ''}`, 'fett')); inhalt.push(leise(`${w.adresse ? 'Abschnitt ' : ''}${GS.nummern(D, a)} · ${GS.einheitenText(a.w)}`));
-    if (a.ganz) inhalt.push(satz(`✓ Erledigt am ${GS.zeit(a.zeit)}`, 'fertig'), taste('rand', 'Doch noch offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)));
+    if (a.ganz) inhalt.push(satz(von ? `✓ Erledigt von ${von}, ${a.wer.length > 1 ? 'zuletzt ' : ''}${GS.wann(a.zeit)}` : `✓ Erledigt am ${GS.zeit(a.zeit)}`, 'fertig'), darf() ? taste('rand', 'Doch noch offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null);
     else {
-      if (a.nf) { const k = GS.kantenText(a, stand); inhalt.push(satz('✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`].filter(Boolean).join(', ') || 'Teilweise erledigt'), 'fertig')); }
-      inhalt.push(taste('gruen', a.nf ? '✓ Der Rest ist auch erledigt' : eine && str.length === a.e.length ? '✓ Erledigt' : '✓ Dieser Abschnitt ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)));
+      if (a.nf) { const k = GS.kantenText(a, stand); inhalt.push(satz('✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`].filter(Boolean).join(', ') || 'Teilweise erledigt') + (von ? `, von ${von}, ${GS.wann(a.zeit)}` : ''), 'fertig')); }
+      if (darf()) inhalt.push(taste('gruen', a.nf ? '✓ Der Rest ist auch erledigt' : eine && str.length === a.e.length ? '✓ Erledigt' : '✓ Dieser Abschnitt ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)));
     }
     const marke = haus && GS.kanten(a, stand).some((k) => k.e === haus);                  // steht hier schon das gelbe Schild?
-    if (a.e.length > 1) inhalt.push(taste('rand', marke ? 'Nur bis zu einem anderen Haus …' : haus ? `Nur bis Nr. ${haus.n} erledigt …` : 'Nur bis zu einem Haus erledigt …', () => bisModus(a, marke ? null : haus)));
-    if (eine && str.length > a.e.length && offene(str).length > rest.length) inhalt.push(taste('rand', [`✓ Ganze ${ganzeStrasse(name)} ist erledigt`, el('small', {}, GS.einheitenText(GS.summe(str)))], () => abhaken(offene(str), 1, `${name} erledigt`)));
+    if (a.e.length > 1 && darf()) inhalt.push(taste('rand', marke ? 'Nur bis zu einem anderen Haus …' : haus ? `Nur bis Nr. ${haus.n} erledigt …` : 'Nur bis zu einem Haus erledigt …', () => bisModus(a, marke ? null : haus)));
+    if (darf() && eine && str.length > a.e.length && offene(str).length > rest.length) inhalt.push(taste('rand', [`✓ Ganze ${ganzeStrasse(name)} ist erledigt`, el('small', {}, GS.einheitenText(GS.summe(str)))], () => abhaken(offene(str), 1, `${name} erledigt`)));
     for (const p of P) if (!p.weg && ringe(p).some((r) => { const m = r.map(M.hin); return a.e.some((e) => FORM.innen(M.ort[e.i].p, m)); })) inhalt.push(stelleKnopf(p));
-    inhalt.push(el('div', { className: 'paar' }, a.nf && !a.ganz ? taste('rand flach', 'Alles wieder offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null, taste('rand flach', 'Abschnitt ändern …', () => aendernBlatt(id))));
+    inhalt.push(...(darf() ? [el('div', { className: 'paar' }, a.nf && !a.ganz ? taste('rand flach', 'Alles wieder offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null, taste('rand flach', 'Abschnitt ändern …', () => aendernBlatt(id)))] : verein.mitlesen(BEZIRK)));
     blatt(name, inhalt, { art: 'abschnitt', still: w.still, neu: () => { const b = zuAb[(haus || a.e[0]).i]; abschnittBlatt(b.id, { ...w, still: true }); } }); if (!w.still) hin(kastenVon(indizes(a.e)), 17.4);
   }
   const stelleKnopf = (p) => el('button', { type: 'button', className: 'stelle', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, 'Problemstelle ' + p.name), el('br'), el('span', { className: 'leise' }, p.kommentare.length || p.hinweis ? 'Hinweise lesen' : 'Noch kein Hinweis')));
-  const zeile = (titel, klein, tun, haken) => el('li', {}, el('button', { type: 'button', onclick: tun }, el('span', {}, el('b', {}, titel), el('small', {}, klein))), haken ? el('button', { type: 'button', className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), 'aria-pressed': String(!!haken.ganz), 'aria-label': `${haken.name} erledigt`, onclick: haken.tun }, el('i', {}, '✓')) : null);
+  const zeile = (titel, klein, tun, haken) => el('li', {}, el('button', { type: 'button', onclick: tun }, el('span', {}, el('b', {}, titel), el('small', {}, klein))), !haken || !(darf() || haken.nf) ? null : darf() ? el('button', { type: 'button', className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), 'aria-pressed': String(!!haken.ganz), 'aria-label': `${haken.name} erledigt`, onclick: haken.tun }, el('i', {}, '✓'))
+    : el('span', { className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), role: 'img', 'aria-label': `${haken.name}: ${haken.ganz ? 'erledigt' : haken.nf ? 'teilweise erledigt' : 'offen'}` }, el('i', {}, '✓')));
   const standText = (q) => (q.ganz ? `${GS.einheitenText(q.w)}, erledigt` : q.nf ? `${GS.zahl(q.wf)} von ${GS.einheitenText(q.w).replace('keine Wohneinheiten bekannt', '0 Wohneinheiten')} erledigt` : GS.einheitenText(q.w));
 
   const einfach = (t) => t.toLowerCase().replace(/ß/g, 'ss').replace(/strasse|str\.?(?=\s|\d|$)/g, 'str').replace(/[^a-z0-9äöü]/g, '');
@@ -290,7 +301,7 @@
   function strasseBlatt(name, still) {
     const alle = AB.filter((a) => a.strassen.includes(name)); if (alle.length === 1) { abschnittBlatt(alle[0].id, { still }); if (!still) hin(kastenVon(indizes(alle[0].e)), 17.4, true); return; }
     const l = D.e.filter((e) => e.s === name), rest = offene(l); waehle(l);
-    blatt(name, [leise(`${GS.einheitenText(GS.summe(l))} in ${alle.length} Abschnitten`), rest.length ? taste('gruen', '✓ Ganze Straße ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)) : satz('✓ Alles erledigt', 'fertig'),
+    blatt(name, [leise(`${GS.einheitenText(GS.summe(l))} in ${alle.length} Abschnitten`), !rest.length ? satz('✓ Alles erledigt', 'fertig') : darf() ? taste('gruen', '✓ Ganze Straße ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)) : null,
       el('ul', { className: 'liste' }, alle.map((a) => { const n = GS.nummern(D, a); return zeile(n, standText(a), () => abschnittBlatt(a.id), { ...a, name: `${name} ${n}`, tun: () => { const z = tat(() => setze(a.e, a.ganz ? 0 : 1)); strasseBlatt(name, true); melde(`${n} ${a.ganz ? 'wieder offen' : 'erledigt'}`, ['Rückgängig', z]); } }); }))], { art: 'strasse', still, neu: () => strasseBlatt(name, true) });
     if (!still) hin(kastenVon(indizes(l)), 17.4, true);
   }
@@ -335,7 +346,7 @@
   const grundabschnitte = (a) => new Set(a.e.map((e) => e.z)), eigeneIn = (z) => Object.keys(stand.a).filter((i) => stand.a[i][0] && stand.a[i][0].some((k) => D.nach.has(k) && z.has(D.e[D.nach.get(k)].z)));
   function aendernBlatt(id, still) {
     const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const seite = [0, 1].map((g) => a.e.filter((e) => e.g === g)), eigene = eigeneIn(grundabschnitte(a)); waehle(a.e);
-    const danach = (haus, text, z) => { abschnittBlatt(zuAb[haus.i].id); melde(text, ['Rückgängig', z]); }, inhalt = [leise(`${a.s} ${GS.nummern(D, a)}. Häkchen bleiben erhalten.${team ? ' Gilt für das ganze Team.' : ''}`)];
+    const danach = (haus, text, z) => { abschnittBlatt(zuAb[haus.i].id); melde(text, ['Rückgängig', z]); }, inhalt = [leise(`${a.s} ${GS.nummern(D, a)}. Häkchen bleiben erhalten.${gemeinsam() ? ' Gilt für das ganze Team.' : ''}`)];
     if (a.e.length > 1) inhalt.push(taste('rand', 'An einem Haus teilen …', () => teilModus(a)));
     if (seite[0].length && seite[1].length) inhalt.push(taste('rand', 'Straßenseiten trennen', () => { const z = tat(() => neuerAbschnitt(seite[1])); danach(seite[1][0], 'Jede Straßenseite ist jetzt ein eigener Abschnitt.', z); }));
     inhalt.push(taste('rand', 'Häuser dazunehmen oder wegnehmen …', () => haeuserModus(a)));
@@ -370,24 +381,24 @@
   const eintrag = (s) => (stand.p[s] = stand.p[s] || { k: {} });
   function problemListe(still) {
     waehle(null); const da = P.filter((p) => !p.weg), weg = P.filter((p) => p.weg), z = (p) => el('li', { className: p.weg ? 'weg' : '' }, el('button', { type: 'button', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, p.name), el('small', {}, p.weg ? 'entfernt' : p.kommentare.length ? p.kommentare[p.kommentare.length - 1].text.slice(0, 60) : p.hinweis || 'Noch kein Hinweis'))));
-    blatt('Problemstellen', [el('ul', { className: 'liste' }, da.map(z)), taste('rot', 'Neue Problemstelle einkreisen', () => malModus(null)), weg.length ? el('h3', {}, 'Entfernt') : null, weg.length ? el('ul', { className: 'liste' }, weg.map(z)) : null], { hoch: true, art: 'probleme', still, neu: () => problemListe(true) });
+    blatt('Problemstellen', [el('ul', { className: 'liste' }, da.map(z)), darf() ? taste('rot', 'Neue Problemstelle einkreisen', () => malModus(null)) : null, weg.length ? el('h3', {}, 'Entfernt') : null, weg.length ? el('ul', { className: 'liste' }, weg.map(z)) : null], { hoch: true, art: 'probleme', still, neu: () => problemListe(true) });
   }
-  const teilHinweis = () => (team ? 'Gespeichert, die anderen sehen es gleich.' : 'Gespeichert. Mit „Teilen“ kommt es zu den anderen.');
+  const teilHinweis = () => (gemeinsam() ? 'Gespeichert, die anderen sehen es gleich.' : 'Gespeichert. Mit „Teilen“ kommt es zu den anderen.');
   function problemBlatt(s, schreiben, still) {
     const p = problem(s); if (!p) { zu(); return; } waehle(null); const i = [], neu = () => problemBlatt(s, null, true), aendern = (f) => { const z = tat(() => f(eintrag(s))); return () => { z(); if (problem(s)) problemBlatt(s); else zu(); }; };
-    if (p.weg) i.push(satz('Diese Problemstelle ist entfernt.'), taste('rand', 'Wieder einblenden', () => { aendern((x) => { x.w = [0, GS.neueZeit(x.w)]; }); problemBlatt(s); }));
+    if (p.weg) i.push(satz('Diese Problemstelle ist entfernt.'), !darf() ? null : taste('rand', 'Wieder einblenden', () => { aendern((x) => { x.w = [0, GS.neueZeit(x.w)]; }); problemBlatt(s); }));
     else {
       if (p.hinweis) i.push(satz(p.hinweis));
-      for (const k of p.kommentare) i.push(el('div', { className: 'wort' }, el('p', {}, k.text, el('small', {}, GS.zeit(k.t))), el('button', { type: 'button', 'aria-label': 'Kommentar löschen', onclick: () => { const z = aendern((x) => { x.k[k.id] = [x.k[k.id][0], '', 1]; }); problemBlatt(s); melde('Kommentar gelöscht', ['Rückgängig', z]); } }, 'Löschen')));
-      if (!p.hinweis && !p.kommentare.length && !schreiben) i.push(leise('Noch kein Hinweis. Was müssen die Kameraden hier wissen?'));
-      if (schreiben) {
+      for (const k of p.kommentare) i.push(el('div', { className: 'wort' }, el('p', {}, k.text, el('small', {}, wer([k.wer]) ? `${wer([k.wer])}, ${GS.wann(k.t)}` : GS.zeit(k.t))), !darf() ? null : el('button', { type: 'button', 'aria-label': 'Kommentar löschen', onclick: () => { const z = aendern((x) => { x.k[k.id] = [x.k[k.id][0], '', 1]; }); problemBlatt(s); melde('Kommentar gelöscht', ['Rückgängig', z]); } }, 'Löschen')));
+      if (!p.hinweis && !p.kommentare.length && !schreiben) i.push(leise(darf() ? 'Noch kein Hinweis. Was müssen die Kameraden hier wissen?' : 'Noch kein Hinweis.'));
+      if (schreiben && darf()) {
         const feld = el('textarea', { maxLength: 500, placeholder: 'Zum Beispiel: Wendeplatte zugeparkt, zu Fuß laufen', 'aria-label': 'Kommentar' }), name = schreiben === 'neu' ? el('input', { type: 'text', maxLength: 50, value: p.name, 'aria-label': 'Name der Problemstelle' }) : null;
-        const speichere = () => { const t = GS.sauber(feld.value, 500).trim(), n = name && GS.sauber(name.value, 50).trim(); if (!t && !(n && n !== p.name)) { problemBlatt(s); return; } aendern((x) => { if (t) x.k[GS.jetzt().toString(36) + GS.zufall()] = [GS.jetzt(), t, 0]; if (n && n !== p.name) x.n = [n, GS.neueZeit(x.n)]; }); problemBlatt(s); melde(teilHinweis()); };
+        const speichere = () => { const t = GS.sauber(feld.value, 500).trim(), n = name && GS.sauber(name.value, 50).trim(); if (!t && !(n && n !== p.name)) { problemBlatt(s); return; } aendern((x) => { if (t) x.k[GS.jetzt().toString(36) + GS.zufall()] = [GS.jetzt(), t, 0, ...vonMir()]; if (n && n !== p.name) x.n = [n, GS.neueZeit(x.n)]; }); problemBlatt(s); melde(teilHinweis()); };
         i.push(name ? el('div', { style: 'margin:6px 0 10px' }, name) : null, feld, el('div', { className: 'paar' }, taste('rand', 'Abbrechen', () => problemBlatt(s)), taste('blau', 'Speichern', speichere))); blatt(p.name, i, { nr: p.nr, art: 'problem' }); if (schreiben !== 'neu') feld.focus(); return;
       }
-      i.push(taste('blau', 'Kommentar schreiben', () => problemBlatt(s, 'text')), taste('rand', 'Neu einkreisen', () => malModus(s)),
+      if (!darf()) i.push(...verein.mitlesen(BEZIRK)); else i.push(taste('blau', 'Kommentar schreiben', () => problemBlatt(s, 'text')), taste('rand', 'Neu einkreisen', () => malModus(s)),
         el('div', { className: 'paar' }, taste('rand flach', 'Umbenennen', () => problemBlatt(s, 'neu')), taste('rand flach', 'Entfernen', () => { const z = aendern((x) => { x.w = [1, GS.neueZeit(x.w)]; }); zu(); melde(`Problemstelle ${p.name} entfernt`, ['Rückgängig', z]); })));
-      if (!p.neu && (p.versetzt || p.umbenannt)) i.push(taste('rand flach', 'Zurück zur Grundkarte', () => { const z = aendern((x) => { if (x.u) x.u = [null, GS.neueZeit(x.u)]; if (x.n) x.n = [null, GS.neueZeit(x.n)]; }); problemBlatt(s); melde('Wieder wie in der Grundkarte', ['Rückgängig', z]); }));
+      if (darf() && !p.neu && (p.versetzt || p.umbenannt)) i.push(taste('rand flach', 'Zurück zur Grundkarte', () => { const z = aendern((x) => { if (x.u) x.u = [null, GS.neueZeit(x.u)]; if (x.n) x.n = [null, GS.neueZeit(x.n)]; }); problemBlatt(s); melde('Wieder wie in der Grundkarte', ['Rückgängig', z]); }));
     }
     blatt(p.name, i, { nr: p.nr, art: 'problem', still, neu });
     if (p.umriss.length && !still) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6);
@@ -438,7 +449,7 @@
     const kopieren = async () => { if (await kopiere(text)) melde(kopiert); else blatt('Zum Kopieren', [satz('Text markieren und kopieren:'), el('textarea', { value: text, readOnly: true, style: 'height:260px' })], { hoch: true }); };
     if (navigator.share) { try { await navigator.share({ text }); } catch (e) { if (e.name !== 'AbortError') await kopieren(); } } else await kopieren();
   }
-  function teilenBlatt(still) { if (team) teamBlatt(still); else ohneTeamBlatt(); }
+  function teilenBlatt(still) { if (verein) verein.reiter(still); else if (team) teamBlatt(still); else ohneTeamBlatt(); }
   function ohneTeamBlatt() {
     waehle(null); const f = el('input', { type: 'text', placeholder: 'XXXX-XXXX-XXXX-XXXX', autocomplete: 'off', 'aria-label': 'Team-Code', maxLength: 200 }); f.setAttribute('autocapitalize', 'characters'); f.setAttribute('autocorrect', 'off'); f.setAttribute('spellcheck', 'false');
     blatt('Stand teilen', [satz('Im Team sehen alle auf ihrem Handy denselben Stand, ganz von selbst: Häkchen, Problemstellen, Kommentare und geänderte Abschnitte.'), taste('blau', 'Team anlegen', (e) => teamAnlegen(e.target)), el('h3', {}, 'Eingeladen worden?'), leise('Einfach den Link in der Einladung antippen. Oder hier den Code eintippen:'), f,
@@ -450,32 +461,72 @@
     blatt('Stand als Nachricht', [satz(t.length ? t.join(', ') + '.' : 'Noch nichts erledigt oder geändert.'), leise('Verschickt eine Nachricht mit Link. Wer den Link öffnet, übernimmt Deinen Stand in seine Karte.'),
       taste('blau', navigator.share ? 'Verschicken' : 'Nachricht kopieren', () => verschicke(text(), 'Kopiert. Jetzt in WhatsApp oder in eine Mail einfügen.')), navigator.share ? taste('rand', 'Nachricht kopieren', async () => { if (await kopiere(text())) melde('Kopiert. Jetzt in WhatsApp oder in eine Mail einfügen.'); }) : null,
       el('h3', {}, 'Nur die Karte weitergeben'), taste('rand', 'Link zur Karte kopieren', async () => { if (await kopiere(ADRESSE)) melde('Link zur Karte kopiert (ohne Deinen Stand).'); }),
-      el('h3', {}, 'Nachricht von anderen einfügen'), leise('Nur nötig, wenn das Antippen des Links nicht klappt.'), f, taste('rand', 'Übernehmen', () => { const c = GS.teamAusText(f.value), s = GS.ausText(f.value); if (c) beitreten(TEAM.liesCode(c)); else if (s) uebernehmen(s); else melde('Darin steckt kein Stand. Bitte die ganze Nachricht einfügen.'); })], { art: 'nachricht', hoch: true });
+      !darf() ? null : [el('h3', {}, 'Nachricht von anderen einfügen'), leise('Nur nötig, wenn das Antippen des Links nicht klappt.'), f, taste('rand', 'Übernehmen', () => { const c = GS.teamAusText(f.value), s = GS.ausText(f.value); if (c) beitreten(TEAM.liesCode(c)); else if (s) uebernehmen(s); else melde('Darin steckt kein Stand. Bitte die ganze Nachricht einfügen.'); })]], { art: 'nachricht', hoch: true });
   }
   function uebernehmen(text) {
-    let z; try { z = GS.auspacken(text, D); } catch (e) { blatt('Link nicht lesbar', [satz(e.message === 'bezirk' ? 'Dieser Stand gehört zu einem anderen Bezirk.' : e.message === 'version' ? 'Dieser Stand kommt aus einer neueren Karte. Bitte die Seite neu laden.' : 'Der Link ist unvollständig oder beschädigt. Bitte noch einmal schicken lassen.')]); return; }
+    if (nurLesen()) return; let z; try { z = GS.auspacken(text, D); } catch (e) { blatt('Link nicht lesbar', [satz(e.message === 'bezirk' ? 'Dieser Stand gehört zu einem anderen Bezirk.' : e.message === 'version' ? 'Dieser Stand kommt aus einer neueren Karte. Bitte die Seite neu laden.' : 'Der Link ist unvollständig oder beschädigt. Bitte noch einmal schicken lassen.')]); return; }
     const t = zaehle(z); if (GS.alsText(GS.zusammen(stand, z), D) === GS.alsText(stand, D)) { zu(); melde('Diesen Stand hast Du schon.'); return; }
     blatt('Stand übernehmen?', [satz((t.length ? 'Die Nachricht enthält: ' + t.join(', ') : 'Die Nachricht enthält Änderungen') + '.'), leise('Deine eigenen Häkchen und Kommentare bleiben erhalten.'), taste('blau', 'Übernehmen', () => { const zurueck = tat(() => { stand = GS.zusammen(stand, z); }); zu(); melde('Stand übernommen', ['Rückgängig', zurueck]); }), taste('rand', 'Nicht übernehmen', () => zu())], { art: 'uebernehmen' });
   }
 
-  // ---------------------------------------------------------------- Team
-  const EINLADUNG = () => ADRESSE + '#g=' + TEAM.zeigeCode(team.code);
-  const teamLage = () => ({ gut: `✓ Abgeglichen${team.zeit ? ', zuletzt ' + GS.zeit(team.zeit).split(', ')[1] : ''}`, offen: 'Wird gerade übertragen …', netz: 'Gerade kein Netz. Deine Änderungen sind auf dem Handy gespeichert und werden nachgereicht.', voll: 'Der gemeinsame Speicher ist voll. Bitte alte Kommentare löschen.', neuer: 'Das Team benutzt eine neuere Fassung der Karte. Bitte die Seite neu laden.' })[team.art];
-  function teamZeichen() { const b = $('k-teilen'); b.querySelector('span').textContent = team ? 'Team' : 'Teilen'; b.dataset.lage = team ? (team.art === 'gut' ? 'gut' : team.art === 'offen' ? 'offen' : 'schlecht') : ''; const t = $('teamlage'); if (t && team) { t.textContent = teamLage(); t.className = team.art === 'gut' ? 'fertig' : ''; } }
-  // Fremden Stand einarbeiten; true, wenn hier mehr drinsteht als dort
-  function nimm(text) { const fern = GS.lesen(text, D, true), neu = GS.zusammen(stand, fern), a = GS.alsText(neu, D); if (a !== GS.alsText(stand, D)) { stand = neu; speichern(); malen(); frischen(); } return a !== GS.alsText(fern, D); }
+  // ---------------------------------------------------------------- Team: mit Konto (Verein) und das bisherige mit Code
+  const EINLADUNG = () => ADRESSE + '#g=' + TEAM.zeigeCode(team.code), LEUTE = 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1c0-3.5 3-6 7-6s7 2.5 7 6v1M16 3.3a4 4 0 0 1 0 7.4M18.5 14.6c2.2.8 3.5 2.8 3.5 5.4v1';
+  const lageText = (l) => ({ gut: `✓ Abgeglichen${l.zeit ? ', zuletzt ' + GS.zeit(l.zeit).split(', ')[1] : ''}`, offen: 'Wird gerade übertragen …', netz: 'Gerade kein Netz. Deine Änderungen sind auf dem Handy gespeichert und werden nachgereicht.', voll: 'Der gemeinsame Speicher ist voll. Bitte alte Kommentare löschen.', neuer: 'Das Team benutzt eine neuere Fassung der Karte. Bitte die Seite neu laden.', verboten: 'Deine Freigabe hat sich geändert. Einen Moment …', abgemeldet: 'Bitte noch einmal anmelden (Team antippen). Bis dahin bleibt alles auf dem Handy gespeichert.' })[l.art];
+  function teamZeichen() {
+    const b = $('k-teilen'), l = laufV ? lageV : team; b.querySelector('span').textContent = team || verein ? 'Team' : 'Teilen'; b.dataset.lage = l ? (l.art === 'gut' ? 'gut' : l.art === 'offen' ? 'offen' : 'schlecht') : ''; b.dataset.zahl = (verein && verein.anfragen()) || ''; if (verein) b.querySelector('path').setAttribute('d', LEUTE);
+    const t = $('teamlage'); if (t) { t.textContent = l ? lageText(l) : ''; t.className = l && l.art === 'gut' ? 'fertig' : ''; t.hidden = !l; }
+  }
+  // Fremden Stand einarbeiten; true, wenn hier mehr drinsteht als dort. mitNamen: aus der Datenbank des Vereins. Wer nur liest, zeigt genau das, was dort steht.
+  function nimm(text, mitNamen) {
+    const fern = text ? GS.lesen(text, D, true) : GS.leer(), neu = mitNamen && !darf() ? fern : GS.zusammen(stand, fern), anders = GS.alsText(neu, D, true) !== GS.alsText(stand, D, true);
+    if (anders) { stand = neu; speichern(); malen(); frischen(); const auch = mitNamen ? lauf : laufV; if (auch) auch.geaendert(); }      // beide Teams laufen eine Weile nebeneinander, bis alle ein Konto haben
+    return !(mitNamen && !darf()) && GS.alsText(neu, D, mitNamen) !== GS.alsText(fern, D, mitNamen);
+  }
+  // Das bisherige Team mit Code: läuft weiter, bis der Teamleiter es beendet
   function teamStart(code, schluessel) {
-    merke(CODE, code); team = { code, art: 'offen', zeit: 0 };
-    lauf = TEAM.laufend({ code, bezirk: BEZIRK, schluessel, eigen: () => GS.alsText(stand, D), nimm, melde: (art) => { if (art === 'ende') { teamEnde(); if (offen === 'team') zu(); melde('Das Team wurde beendet. Dein Stand bleibt auf diesem Handy.', null, 12000); return; } team.art = art; if (art === 'gut') team.zeit = GS.jetzt(); teamZeichen(); } });
+    merke(CODE, code); if (lauf) lauf.stopp(); team = { code, art: 'offen', zeit: 0 };
+    lauf = TEAM.laufend({ lager: TEAM.raum(code, BEZIRK, schluessel), eigen: () => GS.alsText(stand, D), nimm: (text) => nimm(text), melde: (a) => { if (a === 'ende') { teamVorbei(); return; } team.art = a; if (a === 'gut') team.zeit = GS.jetzt(); teamZeichen(); } });
     teamZeichen();
   }
   function teamEnde() { if (lauf) lauf.stopp(); lauf = team = null; merke(CODE, null); teamZeichen(); }
+  function teamVorbei() {
+    const drin = verein && verein.drin(); teamEnde(); if (offen === 'team' && !drin) zu(); umstellen(); frischen();
+    if (!verein) melde('Das Team wurde beendet. Dein Stand bleibt auf diesem Handy.', null, 12000); else if (!drin) melde('Das Team mit dem Code wurde beendet, weiter geht es mit Konto. Dein Stand bleibt auf diesem Handy.', ['Konto', () => verein.reiter()], 20000); else if (!darf()) melde('Das Team mit dem Code wurde beendet. Zum Abhaken fehlt Dir noch die Freigabe.', ['Ansehen', () => verein.teamBlatt(BEZIRK)], 20000);
+  }
+
+  // Mit Konto: Welcher Stand jetzt gilt, hängt an Anmeldung und Freigabe. Wer noch im bisherigen Team ist, arbeitet dort weiter, bis er freigegeben ist.
+  const artJetzt = () => (!verein || !verein.drin() ? 'eigen' : verein.darf(BEZIRK) ? 'bearbeiten' : TEAM.liesCode(merke(CODE)) ? 'eigen' : 'lesen');
+  function umstellen() {
+    const neu = artJetzt(); if (neu === art || !map) return; const vorher = art, mein = stand; if (modus) modusAus(); if (laufV) laufV.stopp(); laufV = null; art = neu; stand = laden();
+    if (neu === 'bearbeiten' && vorher === 'eigen' && team) { stand = GS.zusammen(stand, mein); merke(GEFRAGT, '1'); }      // das bisherige Team zieht samt Stand um
+    if (neu !== 'eigen') speichern(); else try { for (const k of Object.keys(localStorage)) if (k === ABLAGE + '/verein' || !verein.drin() && /^gelbe-saecke\/[^/]+\/2\/verein$/.test(k)) localStorage.removeItem(k); } catch (e) { /* dann bleibt nur ein alter Zwischenstand liegen */ }
+    vereinStart(); malen(); frischen(); teamZeichen();
+  }
+  function vereinStart() {
+    if (art === 'eigen') return; lageV = { art: 'offen', zeit: 0 };
+    laufV = TEAM.laufend({ lager: KONTO.lager(BEZIRK), eigen: () => GS.alsText(stand, D, true), nimm: (text) => nimm(text, true), danach: (t) => { const f = GS.fortschritt(D, stand); verein.meldeFortschritt(t, f.wf, f.w); },
+      melde: (a) => { if (a === 'verboten') verein.hole(true); lageV.art = a; if (a === 'gut') { lageV.zeit = GS.jetzt(); eigenesMitnehmen(); } teamZeichen(); } });
+  }
+  // Auf dem Handy stand schon etwas, bevor es ins Team ging: einmal fragen, nichts stillschweigend mischen
+  function eigenesMitnehmen() {
+    if (art !== 'bearbeiten' || merke(GEFRAGT) || modus || !$('blatt').hidden) return; const mein = laden(ABLAGE), z = GS.zusammen(stand, mein), t = zaehle(mein); merke(GEFRAGT, '1'); if (!t.length || GS.alsText(z, D) === GS.alsText(stand, D)) return;
+    blatt('Eigene Einträge mitnehmen?', [satz(`Auf diesem Handy war schon etwas eingetragen: ${t.join(', ')}.`), taste('blau', 'Ins Team mitnehmen', () => { const zurueck = tat(() => { stand = GS.zusammen(stand, mein); }); zu(); melde('Deine Einträge sind jetzt im Team.', ['Rückgängig', zurueck], 12000); }), taste('rand', 'Nicht mitnehmen', () => zu())], { art: 'mitnehmen' });
+  }
+  const sicher = (titel, text, ja, tun) => blatt(titel, [satz(text), taste('rot', ja, tun), taste('rand', 'Nein', () => zu())]);
+  function alleHaken(alle) { const l = D.e.filter((e) => GS.da(stand, e)); if (!l.length) { melde('Es ist noch nichts abgehakt.'); return; } sicher('Alle Häkchen löschen?', alle ? 'Damit sind bei allen im Team alle Straßen wieder offen.' : 'Am besten vorher den Stand teilen, dann gibt es eine Sicherung.', 'Ja, alle Häkchen löschen', () => { const z = tat(() => setze(l, 0)); zu(); melde('Alle Straßen sind wieder offen', ['Rückgängig', z], 10000); }); }
+  function vereinAn() {
+    verein = VEREIN({ GS, BEZIRK, ADRESSE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen, nachrichtBlatt, zeichen: teamZeichen, offen: () => offen, imModus: () => !!modus, wechsel: () => { umstellen(); if (laufV && lageV.art === 'abgemeldet' && !verein.abgelaufen()) laufV.jetzt(); teamZeichen(); frischen(); },
+      fortschritt: () => GS.fortschritt(D, stand), gemeinsam: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen(), oeffne: (b) => { location.href = location.pathname + '?b=' + b; }, altesTeam: () => !!team, altesVerlassen: verlassenBlatt, zuruecksetzen: () => alleHaken(true), namenDa: () => GS.namenDa(stand),
+      namenLoeschen: () => sicher('Namen löschen?', 'Entfernt bei allen, von wem ein Häkchen oder Kommentar ist. Häkchen, Kommentare und Uhrzeiten bleiben. Gedacht für das Ende der Aktion; rückgängig machen lässt es sich nicht.', 'Ja, Namen löschen', () => { tat(() => { GS.ohneNamen(stand); }); zu(); melde('Die Namen sind gelöscht.'); }),
+      altesBeenden: () => sicher('Bisheriges Team beenden?', 'Löscht den gemeinsamen Stand des Teams mit dem Code. Alles daraus ist im neuen Team. Wer noch kein Konto hat, bekommt auf seiner Karte Bescheid.', 'Ja, beenden', async (e) => { const k = e.target; k.disabled = true; try { if (team.art !== 'gut' || lageV.art !== 'gut') throw new Error('offen'); await TEAM.loesche(await TEAM.oeffne(team.code, BEZIRK)); teamEnde(); verein.teamBlatt(BEZIRK); melde('Bisheriges Team beendet und dort alles gelöscht.', null, 9000); } catch (x) { k.disabled = false; melde(x.message === 'offen' ? 'Es wird gerade noch abgeglichen. Bitte gleich noch einmal versuchen.' : netzfehler); } }) });
+  }
   const netzfehler = 'Das braucht gerade Internet. Bitte gleich noch einmal versuchen.';
   async function teamAnlegen(knopf) {
     knopf.disabled = true; knopf.textContent = 'Team wird angelegt …';
     try { const code = TEAM.neuerCode(), s = await TEAM.oeffne(code, BEZIRK); await TEAM.lege(s, GS.alsText(stand, D)); teamStart(code, s); teamBlatt(); melde('Team angelegt. Jetzt die anderen einladen.'); } catch (e) { knopf.disabled = false; knopf.textContent = 'Team anlegen'; melde(e.message === 'voll' ? 'Der Stand ist zu groß für den gemeinsamen Speicher. Bitte alte Kommentare löschen.' : netzfehler); }
   }
   async function beitreten(code) {
+    if (art !== 'eigen') { if (nurLesen()) return; teamStart(code); melde('Der Stand aus dem bisherigen Team wird übernommen.'); return; }
     if (team && team.code === code) { teamBlatt(); melde('In diesem Team bist Du schon.'); return; }
     const titel = 'Team beitreten', dort = () => offen === 'beitritt'; blatt(titel, [satz('Der Stand des Teams wird geholt …')], { art: 'beitritt' }); let s, r, fern;
     try { s = await TEAM.oeffne(code, BEZIRK); r = await TEAM.hole(s); } catch (e) { if (dort()) blatt(titel, [satz(netzfehler), taste('blau', 'Noch einmal versuchen', () => beitreten(code))], { art: 'beitritt' }); return; }
@@ -497,8 +548,8 @@
       taste('rot', 'Team für alle beenden', async (e) => { const k = e.target; k.disabled = true; try { await TEAM.loesche(await TEAM.oeffne(team.code, BEZIRK)); teamEnde(); zu(); melde('Team beendet und gemeinsamer Stand gelöscht.'); } catch (x) { k.disabled = false; melde(netzfehler); } })], { art: 'team' });
   }
   function ausAdresse() {
-    const h = location.hash, s = GS.ausText(h), c = GS.teamAusText(h); if (h) history.replaceState(history.state, '', location.pathname + location.search);
-    if (c) { const k = TEAM.liesCode(c); if (k) beitreten(k); else blatt('Team beitreten', [satz('Der Link ist unvollständig. Bitte noch einmal schicken lassen.')]); } else if (s) uebernehmen(s); return !!(s || c);
+    const h = location.hash, s = GS.ausText(h), c = GS.teamAusText(h), v = verein && GS.kennwortAusText(h); if (h) history.replaceState(history.state, '', location.pathname + location.search);
+    if (c) { const k = TEAM.liesCode(c); if (k) beitreten(k); else blatt('Team beitreten', [satz('Der Link ist unvollständig. Bitte noch einmal schicken lassen.')]); } else if (s) uebernehmen(s); else if (v) { merke(ERSTER, '1'); verein.einladung(v); } return !!(s || c || v);
   }
   window.addEventListener('hashchange', () => { if (document.body.dataset.fertig) ausAdresse(); });
 
@@ -536,9 +587,9 @@
   // iPhone: als App vom Home-Bildschirm wird der Standort oft gesperrt, in Safari geht er. Das Symbol soll deshalb Safari öffnen.
   function iphoneBlatt(standort) {
     const schritte = (...l) => el('ol', { className: 'schritte' }, l.map((t) => el('li', {}, t))), ablegen = ['Auf das Teilen-Zeichen tippen (Kästchen mit Pfeil nach oben; bei neuen iPhones hinter den drei Punkten).', '„Zum Home-Bildschirm“ wählen.', 'Den Schalter „Als Web-App öffnen“ ausschalten, falls er da ist. Dann „Hinzufügen“.'];
-    const i = [], mit = () => (team ? EINLADUNG() : ADRESSE + (zaehle(stand).length ? '#s=' + GS.packen(stand, D) : ''));
+    const i = [], mit = () => (art !== 'eigen' ? ADRESSE : team ? EINLADUNG() : ADRESSE + (zaehle(stand).length ? '#s=' + GS.packen(stand, D) : ''));
     if (WEBAPP) i.push(satz(standort ? 'Vom Home-Bildschirm gestartet läuft die Karte als eigene App. Dort sperrt das iPhone den Standort oft, auch wenn er erlaubt ist. In Safari klappt er.' : 'Die Karte läuft gerade als eigene App. In Safari funktioniert der Standort zuverlässiger.'), satz('So öffnet das Symbol künftig Safari:', 'fett'),
-      schritte(el('span', {}, 'Karte in Safari öffnen, Dein Stand kommt mit:', taste('blau', 'In Safari öffnen', () => { location.href = 'x-safari-' + mit(); }), leise('Passiert nichts? Dann den Link kopieren und in Safari oben einfügen:'), taste('rand', 'Link kopieren', async () => { if (await kopiere(mit())) melde('Link kopiert. Jetzt in Safari oben in die Adresszeile einfügen.', null, 9000); })), 'Wenn die Karte in Safari da ist: dieses alte Symbol vom Home-Bildschirm löschen.', ...ablegen.map((q, n) => (n ? q : 'In Safari auf' + q.slice(3)))));
+      schritte(el('span', {}, art === 'eigen' ? 'Karte in Safari öffnen, Dein Stand kommt mit:' : 'Karte in Safari öffnen und dort einmal anmelden (Team), dann ist alles wieder da:', taste('blau', 'In Safari öffnen', () => { location.href = 'x-safari-' + mit(); }), leise('Passiert nichts? Dann den Link kopieren und in Safari oben einfügen:'), taste('rand', 'Link kopieren', async () => { if (await kopiere(mit())) melde('Link kopiert. Jetzt in Safari oben in die Adresszeile einfügen.', null, 9000); })), 'Wenn die Karte in Safari da ist: dieses alte Symbol vom Home-Bildschirm löschen.', ...ablegen.map((q, n) => (n ? q : 'In Safari auf' + q.slice(3)))));
     else { if (standort) i.push(satz('Safari darf den Standort gerade nicht benutzen. Bitte in den iPhone-Einstellungen nachsehen:'), schritte('Apps → Safari → Standort: „Fragen“ oder „Erlauben“.', 'Datenschutz & Sicherheit → Ortungsdienste: eingeschaltet, und bei „Safari-Websites“ „Beim Verwenden der App“.', 'Danach diese Seite neu laden.')); else i.push(satz('Damit der Standort funktioniert, soll das Symbol die Karte in Safari öffnen, nicht als eigene App:'), schritte(...ablegen)); }
     blatt(standort ? 'Standort gesperrt' : 'Auf den Home-Bildschirm', i, { hoch: true, art: 'iphone' });
   }
@@ -547,18 +598,18 @@
   function infoBlatt(erstes) {
     const linie = (svg, t) => { const d = el('div', { className: 'zeichen' }); const s = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 24">${svg}</svg>`, 'image/svg+xml').documentElement; d.append(document.importNode(s, true), el('span', {}, t)); return d; };
     const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t);
-    const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Bezirksgrenze. Blass: Nachbarbezirk.'), linie('<path d="M23 16V3M17 8l6-6 6 6M12 13v8h22v-8" fill="none" stroke="#1b1b1b" stroke-width="2.5"/>', '„Teilen“: Im Team haben alle denselben Stand.')];
-    if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe, leise(team ? 'Testversion. Dein Standort bleibt immer auf Deinem Handy.' : 'Testversion. Alles bleibt auf Deinem Handy, bis Du es teilst.'), taste('blau', 'Los geht’s', () => zu())], { art: 'start' }); merke(ERSTER, '1'); return; }
+    const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Bezirksgrenze. Blass: Nachbarbezirk.'), linie(verein ? `<path transform="translate(11)" d="${LEUTE}" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>` : '<path d="M23 16V3M17 8l6-6 6 6M12 13v8h22v-8" fill="none" stroke="#1b1b1b" stroke-width="2.5"/>', verein ? '„Team“: Mit einem Konto haben alle denselben Stand.' : '„Teilen“: Im Team haben alle denselben Stand.')];
+    if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe, leise(gemeinsam() ? 'Testversion. Dein Standort bleibt immer auf Deinem Handy.' : 'Testversion. Alles bleibt auf Deinem Handy, bis Du es teilst.'), taste('blau', 'Los geht’s', () => zu()), verein && !verein.drin() ? taste('rand', 'Konto anlegen oder anmelden', () => verein.reiter()) : null], { art: 'start' }); merke(ERSTER, '1'); return; }
     const datum = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), aufnahme = D.luftbild ? `, aufgenommen am ${D.luftbild.map(datum).join(' und ')}` : '';
     const netz = leise(''); if ('caches' in window) caches.match(new URL(`daten/bezirk-${BEZIRK}.json`, location.href).href).then((r) => { netz.textContent = r ? 'Die Karte ist auf diesem Handy gespeichert und läuft auch ohne Netz.' : ''; }).catch(() => {});
-    const sicher = (titel, text, ja, tun) => blatt(titel, [satz(text), taste('rot', ja, tun), taste('rand', 'Nein', () => zu())]), eigene = Object.keys(stand.a).filter((i) => stand.a[i][0]), alle = team ? ' Das gilt für das ganze Team.' : '';
+    const eigene = Object.keys(stand.a).filter((i) => stand.a[i][0]), alle = gemeinsam() ? ' Das gilt für das ganze Team.' : '', vorn = art === 'eigen' || verein.leitet(BEZIRK);      // im Team mit Konto setzt nur der Teamleiter zurück
     blatt('Info', [D.druck ? el('a', { className: 'knopf dino', href: 'druck/' + D.druck, target: '_blank', rel: 'noopener' }, el('img', { src: 'bild/dino.svg', alt: '' }), el('span', {}, 'Karte zum Ausdrucken ', el('small', {}, '(PDF, 2 × A4)'))) : null, IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, linie('<path d="M23 2 9 9l14 7 14-7zM9 13l14 7 14-7" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>', '„Luftbild“ rechts am Rand: dieselbe Karte auf dem Foto. Lädt übers Netz, rund 0,3 MB je Bildschirm. Was Du schon angesehen hast, geht auch ohne Netz.'), netz,
       el('h3', {}, 'Wohneinheiten'), leise('Geschätzt aus dem Zensus 2022: Bekannt ist die Zahl der Wohnungen je 100-Meter-Feld, verteilt nach Größe und Art der Häuser. In der Summe passt das gut, beim einzelnen Haus kann es danebenliegen. Neubauten seit 2022 können fehlen.'),
-      el('h3', {}, 'Von vorn anfangen'), leise('Setzt alle Straßen wieder auf offen. Problemstellen, Kommentare und Abschnitte bleiben.' + alle), taste('rand', 'Alle Häkchen löschen', () => { const l = D.e.filter((e) => GS.da(stand, e)); if (!l.length) { melde('Es ist noch nichts abgehakt.'); return; } sicher('Alle Häkchen löschen?', team ? 'Damit sind bei allen im Team alle Straßen wieder offen.' : 'Am besten vorher den Stand teilen, dann gibt es eine Sicherung.', 'Ja, alle Häkchen löschen', () => { const z = tat(() => setze(l, 0)); zu(); melde('Alle Straßen sind wieder offen', ['Rückgängig', z], 10000); }); }),
-      eigene.length ? taste('rand', 'Alle Abschnitte wie am Anfang', () => { const z = tat(() => { for (const i of eigene) stand.a[i] = [null, GS.neueZeit(stand.a[i])]; }); zu(); melde('Wieder die ursprüngliche Einteilung', ['Rückgängig', z], 10000); }) : null,
-      IPHONE && !team ? leise('iPhone: Safari kann den gespeicherten Stand löschen, wenn die Karte sieben Tage lang nicht benutzt wurde. Im Team ist er sicher: einfach die Einladung noch einmal antippen.') : null,
-      el('h3', {}, 'Datenschutz'), satz('Keine Anmeldung, keine Zählung, keine Werbung. Dein Standort bleibt immer auf Deinem Handy. Häkchen, Abschnitte, Problemstellen und Kommentare bleiben dort, bis Du sie teilst.'),
-      el('p', {}, 'Im Team liegen sie verschlüsselt in einer Firebase Realtime Database von Google (Google LLC, Speicherort Belgien); den Schlüssel haben nur Handys mit dem Team-Code. Bei jedem Abgleich erhält Google technisch bedingt die IP-Adresse des Handys; dabei können Daten in die USA gelangen (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), '). „Team für alle beenden“ löscht den gemeinsamen Stand.'),
+      vorn ? [el('h3', {}, 'Von vorn anfangen'), leise('Setzt alle Straßen wieder auf offen. Problemstellen, Kommentare und Abschnitte bleiben.' + alle), taste('rand', 'Alle Häkchen löschen', () => alleHaken(gemeinsam())),
+        eigene.length ? taste('rand', 'Alle Abschnitte wie am Anfang', () => { const z = tat(() => { for (const i of eigene) stand.a[i] = [null, GS.neueZeit(stand.a[i])]; }); zu(); melde('Wieder die ursprüngliche Einteilung', ['Rückgängig', z], 10000); }) : null] : null,
+      IPHONE && (verein ? art === 'eigen' : !team) ? leise('iPhone: Safari kann den gespeicherten Stand löschen, wenn die Karte sieben Tage lang nicht benutzt wurde. Im Team ist er sicher: ' + (verein ? 'einfach wieder anmelden.' : 'einfach die Einladung noch einmal antippen.')) : null,
+      el('h3', {}, 'Datenschutz'), verein ? [satz('Dein Standort bleibt immer auf Deinem Handy, ohne Konto auch alles andere, bis Du es teilst. Mit Konto gilt:'), taste('rand', 'Datenschutz im Team', () => verein.datenschutzBlatt(() => infoBlatt()))] : satz('Keine Anmeldung, keine Zählung, keine Werbung. Dein Standort bleibt immer auf Deinem Handy. Häkchen, Abschnitte, Problemstellen und Kommentare bleiben dort, bis Du sie teilst.'),
+      verein && !team ? null : el('p', {}, (verein ? 'Im bisherigen Team mit Code liegen Häkchen, Abschnitte, Problemstellen und Kommentare' : 'Im Team liegen sie') + ' verschlüsselt in einer Firebase Realtime Database von Google (Google LLC, Speicherort Belgien); den Schlüssel haben nur Handys mit dem Team-Code. Bei jedem Abgleich erhält Google technisch bedingt die IP-Adresse des Handys; dabei können Daten in die USA gelangen (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), '). „Team für alle beenden“ löscht den gemeinsamen Stand.'),
       satz('Das Luftbild holt Dein Handy direkt beim Landesamt für Geoinformation und Landentwicklung (LGL), aber nur, wenn Du es einschaltest. Das Amt erhält dabei die IP-Adresse des Handys und den angesehenen Kartenausschnitt.'),
       satz('Bitte keine Namen oder Telefonnummern in Kommentare schreiben. Die Seite liegt bei GitHub; dort wird beim Aufruf wie bei jeder Webseite die Internetadresse des Handys übertragen.'),
       el('h3', {}, 'Kartendaten'), el('p', { className: 'leise' }, 'Straßen, Gebäude: © ', link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-Mitwirkende'), ' (ODbL), ', link('https://overturemaps.org', 'Overture Maps Foundation'), '. Hausnummern: Datenquelle LGL, ', link('https://www.lgl-bw.de', 'www.lgl-bw.de'), ', ', link('https://www.govdata.de/dl-de/by-2-0', 'dl-de/by-2-0'), `. Wohneinheiten: Schätzung aus dem Zensus 2022, © Statistisches Bundesamt, BKG, dl-de/by-2-0. Bearbeitet, Stand ${D.stand}. Luftbild: LGL-BW (${new Date().getFullYear()}) Datenlizenz Deutschland – Namensnennung – Version 2.0, www.lgl-bw.de${aufnahme}. Kartenanzeige: MapLibre.`), leise(`Testversion, ohne Gewähr. Fassung ${KENNUNG}`)], { hoch: true, art: 'info' });
@@ -574,17 +625,20 @@
   async function los() {
     const warte = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
     const r = await fetch(`daten/bezirk-${BEZIRK}.json?f=${KENNUNG}`); if (!r.ok) throw new Error('Daten'); D = await r.json(); if (D.fassung !== FASSUNG) throw new Error('Fassung');
-    M = vermessen(); const alt = !merke(ABLAGE) && merke(ALT); stand = laden(); if (alt) speichern(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
+    M = vermessen(); if (window.KONTO && KONTO.an) vereinAn(); const alt = !merke(ABLAGE) && merke(ALT); if (alt) { stand = laden(); speichern(); } art = artJetzt(); stand = laden(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
     if (document.fonts) await warte(Promise.all(['500 20px "Karte Medium"', '600 20px "Karte Semibold"', '700 20px "Karte Bold"', '500 20px "Karte Medium Italic"'].map((f) => document.fonts.load(f, 'Aß1'))), 4000);
     const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s);
     map = new maplibregl.Map({ container: 'karte', style: stil(), bounds: [[w2, s2], [o2, n2]], fitBoundsOptions: { padding: polster([...M.hin([w2, s2]), ...M.hin([o2, n2])], 14) }, maxBounds: [[w - dx, s - dy], [o + dx, n + dy]], maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150, locale: {} });
     window.karte = map; map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.setMinZoom(11.5);
     await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
     map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
-    luftbildAn(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c);
-    if (!ausAdresse() && !merke(ERSTER)) infoBlatt(true);
+    luftbildAn(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c); vereinStart(); teamZeichen();
+    if (!ausAdresse() && !merke(ERSTER)) infoBlatt(true); if (verein) verein.start();
   }
-  $('k-zu').onclick = () => zu(); $('k-info').onclick = () => infoBlatt(); $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-teilen').onclick = () => teilenBlatt(); $('k-ort').onclick = ortTaste; $('k-nah').onclick = () => map.zoomIn(); $('k-weit').onclick = () => map.zoomOut();
+  $('k-zu').onclick = () => zu(); $('k-info').onclick = () => infoBlatt(); $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-teilen').onclick = () => teilenBlatt();
+  // Tastatur offen: So viel Platz unter dem Blatt lassen, dass sich jedes Feld und jede Taste darüberschieben lässt
+  if (window.visualViewport) { const v = window.visualViewport, f = () => { const h = document.documentElement.clientHeight - v.height - v.offsetTop; document.documentElement.style.setProperty('--tastatur', (v.scale > 1.01 || h < 80 ? 0 : Math.round(h)) + 'px'); }; v.addEventListener('resize', f); v.addEventListener('scroll', f); }
+  $('k-ort').onclick = ortTaste; $('k-nah').onclick = () => map.zoomIn(); $('k-weit').onclick = () => map.zoomOut();
   los().catch((e) => { console.error(e); const l = $('laden') || document.body.appendChild(el('div', { id: 'laden' })); l.replaceChildren(el('div', {}, satz(e.message === 'Fassung' ? 'Es gibt eine neue Fassung der Karte. Bitte einmal mit gutem Netz neu laden.' : 'Die Karte lässt sich auf diesem Gerät nicht anzeigen.'), taste('blau', 'Neu laden', () => location.reload()), el('a', { className: 'knopf', href: 'druck/' + (D && D.druck || 'Bezirk_6_West_2xA4.pdf') }, 'Karte als PDF öffnen'))); });
 
   // ---------------------------------------------------------------- Neue Fassung

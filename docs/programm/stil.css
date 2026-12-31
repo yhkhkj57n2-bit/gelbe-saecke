@@ -38,6 +38,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #k-teilen[data-lage]:not([data-lage=""])::after{content:"";position:absolute;top:7px;left:calc(50% + 13px);width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#d98200}
 #k-teilen[data-lage=gut]::after{background:#23913c}
 #k-teilen[data-lage=schlecht]::after{background:var(--rot)}
+#k-teilen[data-zahl]:not([data-zahl=""])::before{content:attr(data-zahl);position:absolute;top:5px;right:calc(50% + 9px);box-sizing:border-box;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--blau);color:#fff;font-size:15px;line-height:22px}
 
 #tasten{position:absolute;right:calc(10px + var(--rechts));bottom:calc(78px + var(--unten));display:flex;flex-direction:column;gap:9px;z-index:2}
 #zoom{display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #0006}
@@ -54,8 +55,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #blattkopf{display:flex;align-items:flex-start;gap:8px;padding:12px calc(8px + var(--rechts)) 4px calc(18px + var(--links))}
 #blattkopf h2{flex:1;margin:5px 0 0;font-size:24px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
 #k-zu{width:48px;height:48px;font-size:36px;line-height:1;flex:none}
-#blattinhalt{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 calc(18px + var(--rechts)) calc(18px + var(--unten)) calc(18px + var(--links))}
-#blattinhalt p{margin:4px 0 12px}
+#blattinhalt{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 calc(18px + var(--rechts)) calc(18px + var(--unten) + var(--tastatur,0px)) calc(18px + var(--links))}
+#blattinhalt p{margin:4px 0 12px;overflow-wrap:break-word}
 #blattinhalt h3{margin:20px 0 6px;font-size:19px;font-weight:700}
 .leise{color:var(--leise)}
 .fett{font-weight:700}
@@ -99,6 +100,44 @@ input::placeholder,textarea::placeholder{color:#767676;opacity:1}
 .zeichen{display:flex;align-items:center;gap:12px;margin:9px 0}
 .zeichen svg{flex:none;width:46px;height:24px}
 #blattinhalt a:not(.knopf):not(.blau):not(.rand){color:var(--blau)}
+
+/* Konto, Teams, Freigaben */
+.feldname{display:block;margin:15px 0 5px;font-weight:700}
+#blattinhalt .unter{margin:4px 0 0;font-size:16px;line-height:1.25;color:var(--leise)}
+#blattinhalt .mitte{margin-top:8px;text-align:center}
+#blattinhalt .fehler{margin:14px 0 0;padding:10px 12px;border-radius:9px;background:#fdecec;color:#8f0c17;font-weight:500}
+form .blau,form .rot,form .rand:not(.flach){margin-top:18px}
+button:disabled{cursor:default}
+.blau:disabled,.rot:disabled,.gruen:disabled,.rand:disabled{opacity:.55}
+.mitTaste{display:flex;gap:8px}
+.zeigen{flex:none;min-width:92px;border:2px solid #8a8a8a;border-radius:10px;font-size:17px;font-weight:500}
+.imText{min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px;color:var(--blau)}
+#blattinhalt .absatz{margin-top:14px}
+#blattinhalt .angemeldet{margin:-6px 0 0}
+#teamlage{margin:0 0 6px!important;font-size:16px}
+.deins{display:block;width:100%;margin:8px 0 4px;padding:12px 14px 13px;border:2px solid var(--tinte);border-radius:12px;background:#fffbe6;text-align:left}
+.deins b{display:block;font-size:21px;line-height:1.2}
+.deins small{display:block;font-size:16px;color:var(--leise)}
+.lauf{height:9px;margin:9px 0 6px;border-radius:5px;background:#dcd8cf;overflow:hidden}
+.lauf i{display:block;height:100%;background:var(--gelb);border-right:2px solid var(--tinte)}
+.zahl{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;margin-left:8px;padding:0 6px;border-radius:13px;background:var(--blau);color:#fff;font-size:16px;font-weight:700;line-height:1;vertical-align:2px}
+.klein{flex:none;align-self:center;min-height:44px;margin-left:10px;padding:0 13px;border:2px solid var(--tinte);border-radius:9px;font-weight:700;font-size:16.5px}
+.klein.still{display:flex;align-items:center;padding:0;border:0;font-weight:500;color:var(--leise)}
+.grau b,.grau small{color:#767676!important}
+.gut{color:var(--gruen);font-weight:700}
+ul.liste li.person{flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;padding:7px 0;min-height:60px}
+.mensch{flex:1 1 84px;min-width:0;overflow-wrap:anywhere}
+.wahl{flex:none;display:flex;border:2px solid var(--tinte);border-radius:9px;overflow:hidden}
+.wahl button{min-height:44px;padding:0 11px;font-size:16.5px;font-weight:500}
+.wahl button+button{border-left:1px solid var(--linie)}
+.wahl .an{background:var(--tinte);color:#fff;font-weight:700}
+.wahl.wartet{opacity:.5}
+.bitte{margin:8px 0 0;padding:10px 14px 14px;border:2px solid var(--blau);border-radius:12px;background:#f2f7ff}
+#blattinhalt .bitte p{margin:0}
+.bitte .paar button{min-height:48px;font-size:17.5px;padding:6px}
+.kennung{font-size:17px;overflow-wrap:anywhere}
+ul.punkte{margin:6px 0 12px;padding-left:22px}
+ul.punkte li{margin:0 0 7px}
 
 #meldung{position:absolute;left:calc(12px + var(--links));right:calc(12px + var(--rechts));bottom:calc(80px + var(--unten));display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 8px 8px 16px;border-radius:10px;background:var(--tinte);color:#fff;font-weight:500;line-height:1.25;box-shadow:0 2px 10px #0007;z-index:6}
 #meldung.oben{bottom:auto;top:calc(76px + var(--oben))}

@@ -14,23 +14,48 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Straßenabschnitte anpassen: an einem Haus teilen, Straßenseiten trennen, Häuser dazunehmen oder wegnehmen
 - Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
 - Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
-- Team: alle Handys gleichen sich von selbst ab. Ohne Team verschickt „Teilen“ den Stand als Nachricht mit Link
+- Teams: Mit einem Konto haben alle denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
+- ohne Konto geht die Karte auch, dann nur für einen selbst; der Stand lässt sich als Nachricht mit Link verschicken
 
-Ohne Team bleibt alles auf dem Handy, bis es jemand verschickt. Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
+Ohne Konto bleibt alles auf dem Handy, bis es jemand verschickt. Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
 
 ### iPhone: Standort vom Home-Bildschirm
 Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er erlaubt ist. Deshalb soll das Symbol die Karte in Safari öffnen: in Safari Teilen → „Zum Home-Bildschirm“, dort den Schalter „Als Web-App öffnen“ ausschalten. Die Karte erklärt das selbst, sobald der Standort gesperrt ist, und nimmt den Stand mit nach Safari.
 
-## Team-Abgleich
-- `docs/programm/team.js` benutzt eine Firebase Realtime Database über einfache Netzaufrufe, ohne Google-Skripte. Eingestellt ist zurzeit die Datenbank des Strom-Beraters (kostenloser Tarif, Standort Belgien). Für den Dauerbetrieb des Vereins ist ein eigenes Firebase-Projekt besser: Adresse in `docs/programm/team.js` und in der CSP in `docs/index.html` austauschen.
-- Der Team-Code (16 Zeichen) verlässt die Handys nur in der Einladung. Aus ihm entstehen Schlüssel und Ablageort (PBKDF2, 300.000 Runden), gespeichert wird nur Verschlüsseltes (AES-GCM). Wer den Code hat, sieht alles und kann alles ändern.
-- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
-- Nötige Regeln der Datenbank:
+## Konto, Teams und Rechte
+Solange in `docs/programm/dienst.js` keine Zugangsdaten stehen, ist das alles abgeschaltet, und die Karte arbeitet wie früher mit dem Team-Code (siehe unten).
 
-```json
-{"rules":{"raum":{"$id":{".read":true,".write":"$id.length === 64",".validate":"newData.hasChildren(['t','d'])",
-  "t":{".validate":"newData.val() === now"},"d":{".validate":"newData.isString() && newData.val().length < 30000"},"$anderes":{".validate":false}}}}}
-```
+| Wer | darf |
+| --- | --- |
+| ohne Konto | die Karte für sich allein benutzen |
+| Mitglied | alle Bezirke mitlesen und beim Teamleiter anfragen |
+| freigegeben | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern |
+| Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen, Namen löschen; auch zwei je Bezirk |
+| Verwalter | Teamleiter ernennen, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
+
+- **Mitglied werden:** Vorname, Mailadresse, Passwort und Vereinskennwort eingeben, dann den Link in der Bestätigungsmail antippen. Jeden Vornamen gibt es nur einmal („Jonas K“).
+- **Die Datenbank prüft selbst**, wer was lesen und ändern darf (`firebase/regeln.js`). Die Karte blendet nur aus, was ohnehin abgelehnt würde.
+- **Mailadressen** kennt nur der Anmeldedienst (Firebase Authentication, von Google auf dem Transport und in der Ablage verschlüsselt, Passwörter nur als Prüfwert). In der Datenbank der Karte stehen sie nicht, deren Regeln weisen jedes zusätzliche Feld ab. Kein Mitglied und kein Fremder kann sie abfragen. Einsehen kann sie nur, wer das Firebase-Projekt besitzt: Dieses Google-Konto deshalb mit der Bestätigung in zwei Schritten sichern.
+- Auf dem Handy liegen Vorname, Kennung und ein Schlüssel zum Angemeldetbleiben, weder Mailadresse noch Passwort.
+- An Häkchen und Kommentaren stehen in der Datenbank nur die ersten sechs Zeichen der Kennung. Den Namen dazu holt sich die Karte aus der Mitgliederliste; wer sein Konto löscht, dessen Name verschwindet überall.
+
+### Einrichten
+1. In der [Firebase-Konsole](https://console.firebase.google.com/) ein Projekt anlegen, Realtime Database in Belgien (`europe-west1`, gesperrter Modus), Authentication mit E-Mail-Adresse und Passwort.
+2. `node firebase/regeln.js regeln.txt` (Datei außerhalb des Repositorys) schreibt die Regeln und nennt einen Gründercode. Den Text unter Realtime Database → Regeln einfügen und veröffentlichen.
+3. `apiKey` und `databaseURL` in `docs/programm/dienst.js` eintragen, die Adresse der Datenbank zusätzlich in `docs/index.html` bei `connect-src`, dann `node skripte/fassung.js`. Beide Werte sind nicht geheim. In `dienst.js` gehört auch `verantwortlich` (Name und Kontakt des Vereins für den Datenschutzhinweis).
+4. Wer sich als Erster anmeldet und dabei statt des Vereinskennworts den Gründercode eingibt, wird Verwalter. Danach ist der Code wertlos.
+5. Empfohlen: unter Authentication → Einstellungen → Autorisierte Domains `yhkhkj57n2-bit.github.io` eintragen. Dann führt nach dem Bestätigen der Mail eine Taste zurück zur Karte.
+
+Nach Änderungen an `firebase/regeln.js` die Regeln in der Konsole neu einfügen; ein vorhandener Verwalter bleibt es. Entfernte Mitglieder sind sofort ausgesperrt, ihre Mailadresse löscht der Projektbesitzer in der Konsole unter Authentication.
+
+### Ablauf auf dem Handy
+- `konto.js` spricht Anmeldedienst und Datenbank über einfache Netzaufrufe an, ohne Google-Skripte. `verein.js` ist die Oberfläche dazu, `team.js` der laufende Abgleich.
+- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab, jede Minute die Freigaben. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
+- Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, die Karte bittet nur um eine neue.
+- Neue Bezirke: Karte bauen, in `verein.js` bei `KARTEN` eintragen und in `skripte/fassung.js` in die Liste aufnehmen.
+
+### Bisheriges Team mit Code
+Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen) steht nur in der Einladung, gespeichert wird nur Verschlüsseltes (AES-GCM). Ein laufendes Team arbeitet weiter. Sobald dessen Teamleiter ein Konto hat, wandert der Stand ins neue Team, und sein Handy gleicht beide ab, bis er unter Team → Bezirk „Bisheriges Team beenden“ wählt. Das löscht den alten Stand. Danach können dieser Teil von `team.js` und die Adresse des Strom-Beraters in `docs/index.html` weg.
 
 ## Regeln
 - Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Die dicke Linie liegt neben der Straße.
@@ -46,8 +71,9 @@ Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er 
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `team.js` (Abgleich), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
-| `test/` | Tests der Handy-Karte |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
+| `firebase/regeln.js` | Regeln der Datenbank: wer darf was |
+| `test/` | Tests der Handy-Karte und der Regeln |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
 
 ## Karten bauen
@@ -93,13 +119,17 @@ Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy mer
 - Häuser, Häkchen, Abschnitte und Problemstellen sind Koordinaten und liegen unverändert auf dem Foto, nur die Farben wechseln (`LUFTFARBEN` in `app.js`). Straßen und Wege bleiben als feine Linien stehen: Unter Bäumen sieht man sie auf dem Foto sonst nicht, zum Beispiel das Waldsträßchen am Bläsibad.
 
 ## Testen
-    node test/alle.js                 # alle Tests im nachgestellten Handy, ein bis zwei Minuten
-    node test/handy.js team           # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
+    node test/alle.js                 # alle Tests im nachgestellten Handy, etwa vier Minuten
+    KONTO=1 node test/alle.js         # die Karte, wie sie jemand sieht, der kein Konto hat
+    node test/handy.js mitmachen      # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
+    node test/regeln.js               # nur die Regeln der Datenbank; --luecken prüft, ob der Test Lücken bemerkt
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)
     LUFT=1 node test/alle.js          # alle Tests im Luftbild-Modus, mit nachgestelltem Landesamt
     node test/logik.js                # nur der Rechenteil
     SEITE=https://yhkhkj57n2-bit.github.io/gelbe-saecke/ node test/alle.js      # die veröffentlichte Karte prüfen
     node test/server.js 8080          # Karte am eigenen Rechner: http://localhost:8080/gelbe-saecke/
+
+Konten und Regeln prüft Googles eigener Nachbau von Firebase auf dem Rechner. Er braucht Java und `npm install -g firebase-tools` (sonst `FIREBASE=/pfad/zu/firebase` setzen); fehlt er, werden diese Gruppen übersprungen. Es entstehen dabei keine echten Konten und keine Mails.
 
 ## Kartengrundlagen laden (nach `daten/`)
 Overture Maps, Ausgabe 2026-12-16.0, Ausschnitt 8.93,48.465,9.17,48.60 (Sulzau liegt außerhalb, Ausschnitt dafür erweitern):

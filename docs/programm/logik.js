@@ -6,6 +6,7 @@
   const jetzt = () => Math.round((Date.now() - START) / 1000);            // Sekunden seit 1.1.2026
   const zwei = (n) => String(n).padStart(2, '0');
   const zeit = (s) => { const d = new Date(START + s * 1000); return `${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}., ${zwei(d.getHours())}:${zwei(d.getMinutes())} Uhr`; };
+  const wann = (s) => { const tag = new Date(START + s * 1000).toDateString(), d = new Date(), heute = d.toDateString(); d.setDate(d.getDate() - 1); return tag === heute || tag === d.toDateString() ? (tag === heute ? 'heute' : 'gestern') + zeit(s).slice(7) : zeit(s); };      // „heute 14:10 Uhr“
   const zufall = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0');
   const zahl = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');          // 2.369
   const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -22,24 +23,27 @@
   }
 
   // --- Stand. Jede Angabe hat einen Zeitstempel; beim Zusammenführen gilt die neuere. So werden sich alle Handys einig.
-  // h = Hausnummern {"Straße|Nr": [1 erledigt | 0 offen, Zeit]}
+  // h = Hausnummern {"Straße|Nr": [1 erledigt | 0 offen, Zeit, wer]}; wer = Kurzkennung der Person, nur mit Konto (konto.js), sonst fehlt sie
   // a = eigene Abschnitte {Schlüssel: [["Straße|Nr", …] | null, Zeit]}
-  // p = Problemstellen {Schlüssel: {n: [Name | null, Zeit], u: [Umriss | null, Zeit], w: [1 entfernt | 0, Zeit], k: {id: [Zeit, Text, gelöscht]}}}
+  // p = Problemstellen {Schlüssel: {n: [Name | null, Zeit], u: [Umriss | null, Zeit], w: [1 entfernt | 0, Zeit], k: {id: [Zeit, Text, gelöscht, wer]}}}
   const leer = () => ({ h: {}, a: {}, p: {} });
-  const neuer = (a, b) => (!a ? b : !b ? a : a[1] !== b[1] ? (a[1] > b[1] ? a : b) : JSON.stringify(a) >= JSON.stringify(b) ? a : b);
+  // Bei gleicher Zeit entscheidet der Inhalt, danach gewinnt die Angabe mit Namen (aus dem bisherigen Team mit Code kommt dieselbe ohne)
+  const mitWer = (a, b, n) => { const x = JSON.stringify(a.slice(0, n)), y = JSON.stringify(b.slice(0, n)); return x !== y ? x > y : (a[n] || '') >= (b[n] || ''); };
+  const neuer = (a, b) => (!a ? b : !b ? a : a[1] !== b[1] ? (a[1] > b[1] ? a : b) : mitWer(a, b, 2) ? a : b);
+  const kommentar = (a, b) => (!a ? b : !b ? a : a[2] || b[2] ? (a[2] ? a : b) : a[0] !== b[0] ? (a[0] > b[0] ? a : b) : mitWer(a, b, 3) ? a : b);
   const neueZeit = (alt) => Math.max(jetzt(), alt ? alt[1] + 1 : 0);
   function zusammen(a, b) {
     const z = leer(); for (const f of ['h', 'a']) { Object.assign(z[f], a[f]); for (const k in b[f]) z[f][k] = neuer(z[f][k], b[f][k]); }
     for (const s of new Set([...Object.keys(a.p), ...Object.keys(b.p)])) {
       const x = a.p[s] || {}, y = b.p[s] || {}, q = {}; for (const f of ['n', 'u', 'w']) { const v = neuer(x[f], y[f]); if (v) q[f] = v; }
-      q.k = { ...x.k }; for (const i in y.k) { const v = q.k[i], w = y.k[i]; q.k[i] = !v ? w : v[2] ? v : w[2] || JSON.stringify(w) > JSON.stringify(v) ? w : v; }
+      q.k = { ...x.k }; for (const i in y.k) q.k[i] = kommentar(q.k[i], y.k[i]);
       z.p[s] = q;
     }
     return z;
   }
   // Rückgängig: setzt nur das zurück, was sich zwischen vor und nach geändert hat, und zwar als neue Änderung (sonst gewänne beim Abgleich die alte)
   function zuruecknehmen(vor, nach, stand) {
-    for (const f of ['h', 'a']) for (const k in nach[f]) if (!gleich(vor[f][k], nach[f][k])) stand[f][k] = [vor[f][k] ? vor[f][k][0] : f === 'h' ? 0 : null, neueZeit(stand[f][k])];
+    for (const f of ['h', 'a']) for (const k in nach[f]) if (!gleich(vor[f][k], nach[f][k])) { const v = vor[f][k]; stand[f][k] = [v ? v[0] : f === 'h' ? 0 : null, neueZeit(stand[f][k]), ...(v && v[2] ? [v[2]] : [])]; }
     for (const s in nach.p) {
       const x = vor.p[s] || {}, y = nach.p[s], z = stand.p[s] = stand.p[s] || { k: {} };
       for (const f of ['n', 'u', 'w']) if (!gleich(x[f], y[f])) z[f] = [x[f] ? x[f][0] : f === 'w' ? 0 : null, neueZeit(z[f])];
@@ -47,6 +51,12 @@
     }
     return stand;
   }
+  // Namen an Häkchen und Kommentaren entfernen, wenn die Aktion vorbei ist. Zählt als neuere Angabe, sonst kämen sie von den anderen Handys zurück.
+  function ohneNamen(stand) {
+    for (const k in stand.h) { const v = stand.h[k]; if (v[2]) stand.h[k] = [v[0], v[1] + 1]; }
+    for (const s in stand.p) for (const i in stand.p[s].k || {}) { const v = stand.p[s].k[i]; if (v[3]) stand.p[s].k[i] = [v[0] + 1, v[1], v[2]]; } return stand;
+  }
+  const namenDa = (stand) => Object.values(stand.h).some((v) => v[2]) || Object.values(stand.p).some((q) => Object.values(q.k || {}).some((v) => v[3]));
   const da = (stand, e) => !!(stand.h[e.k] && stand.h[e.k][0]);
 
   // --- Hausnummern kurz schreiben: Läufe über alle Nummern („2-8“) oder nur gerade bzw. ungerade („1=23“)
@@ -79,7 +89,7 @@
     return [...gr].map(([id, l]) => {
       const str = [...new Set(l.map((e) => e.s))].sort((a, b) => l.filter((e) => e.s === b).length - l.filter((e) => e.s === a).length || (a < b ? -1 : 1)), f = l.filter((e) => da(stand, e));
       l.sort((a, b) => str.indexOf(a.s) - str.indexOf(b.s) || a.z - b.z || a.o - b.o || a.n - b.n);
-      return { id, e: l, strassen: str, s: str.length > 3 ? `${str.slice(0, 2).join(', ')} und ${str.length - 2} weitere` : str.join(', '), eigen: id[0] === 'a', w: summe(l), wf: summe(f), nf: f.length, ganz: f.length === l.length, zeit: f.reduce((m, e) => Math.max(m, stand.h[e.k][1]), 0) };
+      return { id, e: l, strassen: str, s: str.length > 3 ? `${str.slice(0, 2).join(', ')} und ${str.length - 2} weitere` : str.join(', '), eigen: id[0] === 'a', w: summe(l), wf: summe(f), nf: f.length, ganz: f.length === l.length, zeit: f.reduce((m, e) => Math.max(m, stand.h[e.k][1]), 0), wer: [...new Set(f.map((e) => stand.h[e.k]).filter((v) => v[2]).sort((x, y) => y[1] - x[1]).map((v) => v[2]))] };
     }).sort((a, b) => a.s.localeCompare(b.s, 'de') || a.e[0].z - b.e[0].z || a.e[0].o - b.e[0].o);
   }
   const summe = (l) => l.reduce((s, e) => s + e.w, 0);
@@ -131,22 +141,23 @@
   const b64 = (t) => { const b = new TextEncoder().encode(t); let s = ''; for (const c of b) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const ub64 = (t) => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
   const nachStrassen = (l) => { const m = new Map(); for (const k of l) { const i = k.lastIndexOf('|'), s = k.slice(0, i); if (!m.has(s)) m.set(s, []); m.get(s).push(+k.slice(i + 1)); } return [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)); };
-  function alsText(stand, D) {
+  // namen: mit den Kurzkennungen (Fassung 3, nur für die Datenbank des Vereins). Links und das bisherige Team bekommen Fassung 2, ohne.
+  function alsText(stand, D, namen) {
     einheiten(D); const alle = (s, n) => D.str.get(s) || n.slice().sort((a, b) => a - b), auf = (o) => Object.keys(o).sort();
-    const h = nachStrassen(Object.keys(stand.h)).map(([s, n]) => { const m = new Map(); for (const x of n) { const [v, t] = stand.h[s + '|' + x], k = (v ? '' : '-') + t.toString(36); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, l]) => k + ':' + nummernText(alle(s, l), l)).sort().join(' ')]; });
+    const h = nachStrassen(Object.keys(stand.h)).map(([s, n]) => { const m = new Map(); for (const x of n) { const [v, t, wer] = stand.h[s + '|' + x], k = (v ? '' : '-') + t.toString(36) + (namen && wer ? '*' + wer : ''); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, l]) => k + ':' + nummernText(alle(s, l), l)).sort().join(' ')]; });
     const a = auf(stand.a).map((i) => [i, stand.a[i][1], stand.a[i][0] ? nachStrassen(stand.a[i][0]).map(([s, n]) => [s, nummernText(alle(s, n), n)]) : 0]);
     const p = auf(stand.p).map((s) => {
       const q = stand.p[s], o = { s }; if (q.n) o.n = [q.n[0] === null ? 0 : q.n[0], q.n[1]]; if (q.w) o.w = q.w; if (q.u) o.u = [q.u[0] ? q.u[0].map(linieText) : 0, q.u[1]];
-      const k = auf(q.k || {}).map((i) => [i, ...q.k[i]]); if (k.length) o.k = k; return o;
+      const k = auf(q.k || {}).map((i) => [i, ...q.k[i].slice(0, namen ? 4 : 3)]); if (k.length) o.k = k; return o;
     }).filter((o) => Object.keys(o).length > 1);
-    return JSON.stringify({ v: 2, b: D.kennung, h, a, p });
+    return JSON.stringify({ v: namen ? 3 : 2, b: D.kennung, h, a, p });
   }
   const packen = (stand, D) => b64(alsText(stand, D));
   // Alles, was von anderen kommt, streng prüfen und nur Bekanntes übernehmen. Fassung 1 (Häkchen je Abschnitt, Zeit in Minuten) wird umgerechnet.
   // milde (Team-Abgleich): eine unpassende Angabe überspringen statt alles zu verwerfen
   function lesen(text, D, milde) {
     const j = JSON.parse(text), z = leer(), E = einheiten(D), grenze = jetzt() + 90000, je = j.v === 1 ? 60 : 1;
-    if (j.v !== 1 && j.v !== 2) throw new Error('version'); if (j.b !== D.kennung) throw new Error('bezirk');
+    if (![1, 2, 3].includes(j.v)) throw new Error('version'); if (j.b !== D.kennung) throw new Error('bezirk');
     const t = (v) => { if (!Number.isInteger(v) || v < 0 || v > 4e9) throw new Error('Zeit'); return Math.min(v * je, grenze); };
     const satz = (v, n) => { if (typeof v !== 'string') throw new Error('Text'); return sauber(v, n); };
     const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []), jede = (l, f) => { for (const q of l) try { f(q); } catch (e) { if (!milde) throw e; } };
@@ -154,7 +165,7 @@
       const nachId = new Map(D.abschnitte.map((a, i) => [a.id, i]));
       for (const s of String(j.e || '').split(',').filter(Boolean).slice(0, 5000)) { const m = /^(-?)([0-9a-z]{1,5})\.([0-9a-z]{1,6})$/.exec(s); if (!m) throw new Error('Abschnitt'); const i = nachId.get(parseInt(m[2], 36)); for (const e of E) if (e.z === i) z.h[e.k] = [m[1] ? 0 : 1, t(parseInt(m[3], 36))]; }
     } else {
-      jede(liste(j.h, 500), ([s, l]) => { const alle = D.str.get(s); if (typeof l !== 'string') throw new Error('Hausnummern'); if (alle) for (const q of l.split(' ')) { const m = /^(-?)([0-9a-z]{1,7}):([\d,=-]+)$/.exec(q); if (!m) throw new Error('Hausnummern'); for (const n of textNummern(alle, m[3])) z.h[s + '|' + n] = neuer(z.h[s + '|' + n], [m[1] ? 0 : 1, t(parseInt(m[2], 36))]); } });
+      jede(liste(j.h, 500), ([s, l]) => { const alle = D.str.get(s); if (typeof l !== 'string') throw new Error('Hausnummern'); if (alle) for (const q of l.split(' ')) { const m = /^(-?)([0-9a-z]{1,7})(?:\*([0-9A-Za-z_-]{6}))?:([\d,=-]+)$/.exec(q); if (!m) throw new Error('Hausnummern'); for (const n of textNummern(alle, m[4])) z.h[s + '|' + n] = neuer(z.h[s + '|' + n], [m[1] ? 0 : 1, t(parseInt(m[2], 36)), ...(m[3] ? [m[3]] : [])]); } });
       jede(liste(j.a, 1000), ([i, w, l]) => { if (!/^a[0-9a-z]{4,14}$/.test(i)) throw new Error('Abschnitt'); z.a[i] = [l ? liste(l, 100).flatMap(([s, n]) => (D.str.has(s) ? textNummern(D.str.get(s), String(n)).map((x) => s + '|' + x) : [])) : null, t(w)]; });
     }
     const [w, s, o, n] = D.rahmen, drin = (r) => r.length >= 4 && r.length <= 400 && r.every(([x, y]) => x >= w && x <= o && y >= s && y <= n);
@@ -165,7 +176,7 @@
       if (q.w) x.w = [q.w[0] ? 1 : 0, t(q.w[1])];
       if (q.u && q.u[0] === 0) x.u = [null, t(q.u[1])];
       else if (q.u) { if (!Array.isArray(q.u[0]) || !q.u[0].length || q.u[0].length > 6) throw new Error('Umriss'); const r = q.u[0].map((l) => textLinie(String(l))); if (!r.every(drin)) throw new Error('Umriss liegt außerhalb'); x.u = [r, t(q.u[1])]; }
-      for (const k of liste(q.k, 200)) { if (!/^[0-9a-z]{1,16}$/.test(k[0])) throw new Error('Kommentar'); x.k[k[0]] = [t(k[1]), satz(k[2], 600), k[3] ? 1 : 0]; }
+      for (const k of liste(q.k, 200)) { if (!/^[0-9a-z]{1,16}$/.test(k[0])) throw new Error('Kommentar'); x.k[k[0]] = [t(k[1]), satz(k[2], 600), k[3] ? 1 : 0, ...(/^[0-9A-Za-z_-]{6}$/.test(k[4]) ? [k[4]] : [])]; }
       z.p[q.s] = x;
     });
     return z;
@@ -176,8 +187,9 @@
     const e = Object.keys(j.e).map((i) => (j.e[i][0] ? '' : '-') + (+i).toString(36) + '.' + j.e[i][1].toString(36)).join(',');
     return lesen(JSON.stringify({ v: 1, b: D.kennung, e, p: Object.keys(j.p).map((s) => { const q = j.p[s]; return { s, n: q.n, w: q.w, u: q.u && [q.u[0].map(linieText), q.u[1]], k: Object.keys(q.k || {}).map((i) => [i, ...q.k[i]]) }; }) }), D);
   }
-  // Findet den Stand (s) oder die Team-Einladung (g) in einem Link oder in einer ganzen Nachricht
+  // Findet den Stand (s), die Einladung ins Team mit Code (g) oder in den Verein (v) in einem Link oder in einer ganzen Nachricht
   const ausText = (t) => { const m = /[#&?]s=([A-Za-z0-9_-]{8,})/.exec(String(t).replace(/\s*\n\s*(?=[A-Za-z0-9_-]{20,}\s*$)/, '')); return m ? m[1] : null; };
+  const kennwortAusText = (t) => { const m = /[#&?]v=([^&\s]{6,120})/.exec(String(t)); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } };      // Einladung in den Verein
   const teamAusText = (t) => { const m = /[#&?]g=([0-9A-Za-z-]{16,24})/.exec(String(t)); return m ? m[1] : null; };
 
   // --- Problemstellen: Grundbestand aus der Karte plus eigene Änderungen
@@ -192,7 +204,7 @@
       if (q.n && q.n[0] !== null) { p.umbenannt = !p.neu && q.n[0] !== p.name; p.name = q.n[0]; }
       if (q.u && q.u[0]) { p.versetzt = !p.neu; p.umriss = q.u[0]; p.vonHand = true; }
       p.weg = !!(q.w && q.w[0]);
-      p.kommentare = Object.keys(q.k || {}).filter((i) => !q.k[i][2]).map((i) => ({ id: i, t: q.k[i][0], text: q.k[i][1] })).filter((k) => !p.hinweis.includes(k.text)).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+      p.kommentare = Object.keys(q.k || {}).filter((i) => !q.k[i][2]).map((i) => ({ id: i, t: q.k[i][0], text: q.k[i][1], wer: q.k[i][3] || '' })).filter((k) => !p.hinweis.includes(k.text)).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     }
     return aus;
   }
@@ -226,6 +238,6 @@
     return z.join('\n');
   }
 
-  const GS = { jetzt, zeit, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, da, laeufe, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, packen, auspacken, ausFassung1, ausText, teamAusText, probleme, neuerSchluessel, fortschritt, prozent, einheitenText, nachricht };
+  const GS = { jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, ohneNamen, namenDa, da, laeufe, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, packen, auspacken, ausFassung1, ausText, teamAusText, kennwortAusText, probleme, neuerSchluessel, fortschritt, prozent, einheitenText, nachricht };
   if (typeof module !== 'undefined' && module.exports) module.exports = GS; else g.GS = GS;
 })(typeof window !== 'undefined' ? window : globalThis);

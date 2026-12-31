@@ -2,10 +2,12 @@
 // node skripte/fassung.js [Ordner]              schreibt
 // node skripte/fassung.js --pruefen [Ordner]    meldet nur, ob die Liste noch stimmt
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), arg = process.argv.slice(2), nur = arg.includes('--pruefen'), O = arg.find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'docs');
-const LIB = 'lib/maplibre-gl-5.24.2/', DATEIEN = ['./', ...['app.js', 'logik.js', 'formen.js', 'team.js', 'luftbild.js', 'stil.css'].map((d) => 'programm/' + d), 'daten/bezirk-6_west.json', 'manifest.webmanifest', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css', 'bild/zeichen-192.png', 'bild/dino.svg', ...[400, 500, 600, 700].map((w) => `schrift/roboto-condensed-latin-${w}-normal.woff2`)];
+const LIB = 'lib/maplibre-gl-5.24.2/', DATEIEN = ['./', ...['app.js', 'logik.js', 'formen.js', 'team.js', 'luftbild.js', 'dienst.js', 'konto.js', 'verein.js', 'stil.css'].map((d) => 'programm/' + d), 'daten/bezirk-6_west.json', 'manifest.webmanifest', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css', 'bild/zeichen-192.png', 'bild/dino.svg', ...[400, 500, 600, 700].map((w) => `schrift/roboto-condensed-latin-${w}-normal.woff2`)];
 const ort = (d) => path.join(O, d === './' ? 'index.html' : d), sha = (b, art) => crypto.createHash('sha256').update(b).digest(art);
 const ohne = (t) => t.replace(/\?f=[0-9a-f]*/g, '?f=').replace(/data-fassung="[0-9a-f]*"/, 'data-fassung=""');
 const seite = fs.readFileSync(ort('./'), 'utf8'), liste = Object.fromEntries(DATEIEN.slice(1).map((d) => [d, sha(fs.readFileSync(ort(d)), 'base64')])), sw = fs.readFileSync(path.join(O, 'sw.js'), 'utf8');
+// Die Datenbank aus dienst.js muss auch in index.html (connect-src) stehen, sonst sperrt der Browser sie
+const ablage = /ablage: '([^']*)'/.exec(fs.readFileSync(ort('programm/dienst.js'), 'utf8'))[1]; if (ablage && !new RegExp(`connect-src [^;]*${ablage.replace(/[.]/g, '\\.')}[ ;]`).test(seite)) { console.log(`In docs/index.html fehlt ${ablage} bei connect-src.`); process.exit(1); }
 const f = sha(ohne(seite) + JSON.stringify(liste) + sw.replace(/\/\*<\*\/[^]*\/\*>\*\//, ''), 'hex').slice(0, 10);
 const neueSeite = ohne(seite).replace(/\?f=/g, '?f=' + f).replace('data-fassung=""', `data-fassung="${f}"`), alle = { './': sha(neueSeite, 'base64'), ...liste };
 const neuesSw = sw.replace(/\/\*<\*\/[^]*\/\*>\*\//, `/*<*/ FASSUNG = '${f}', DATEIEN = {\n${Object.entries(alle).map(([d, s]) => `  '${d}': '${s}',`).join('\n')}\n}; /*>*/`);
