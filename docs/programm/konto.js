@@ -16,7 +16,7 @@
   }
   const neuesKennwort = () => 'Gelb-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (z) => ZEICHEN[z & 31]).join('');
   // --- Vorname, höchstens 20 Zeichen, nur Buchstaben, Leerzeichen und Bindestrich („Jonas K“); null, wenn es keiner ist
-  const nameAus = (t) => { const s = String(t || '').normalize('NFC').replace(/[.\s]+/g, ' ').trim().replace(/(^|[ -])([a-zà-öø-þ])/g, (_, a, b) => a + b.toUpperCase()); return /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ -]{1,19}$/.test(s) ? s : null; };
+  const nameAus = (t) => { const s = String(t || '').normalize('NFC').replace(/[.\s]+/g, ' ').trim().replace(/(^|[ -])(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase()); return s.length <= 20 && /^\p{L}[\p{L}\p{M} -]+$/u.test(s) ? s : null; };
   const kurz = (uid) => String(uid || '').slice(0, 6);                    // steht an Häkchen und Kommentaren; den Namen dazu kennt nur die Mitgliederliste
 
   // --- Netz. Fehler kommen als kurzes Wort: 'netz', 'verboten', 'inzwischen', 'abgemeldet' oder die Kennung des Anmeldedienstes (EMAIL_EXISTS …)

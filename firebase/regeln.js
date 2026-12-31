@@ -7,13 +7,13 @@
 // eintritt/<Person>                {t, k} letzter Versuch mit dem Vereinskennwort, nur der Prüfwert; höchstens einer alle 10 Sekunden
 // zugang/<Person>                  true = das Vereinskennwort war richtig
 // namen/<vorname klein>            gehört dieser Person; dadurch gibt es jeden Namen nur einmal
-// mitglieder/<Person>              {name, seit}. Mehr nicht: Die Mailadresse kennt nur der Anmeldedienst, hier wird sie abgewiesen.
+// mitglieder/<Person>              {name, seit}. Mehr nicht: Die Mailadresse kennt nur der Anmeldedienst, hier wird sie abgewiesen, auch als Name (kein @, kein Punkt, keine Ziffern).
 // rechte/<bezirk>/<Person>         leitung, bearbeiten, lesen oder anfrage. Ohne Eintrag: lesen
 // stand/<bezirk>                   {t, von, d} Häkchen, Problemstellen, Kommentare, Abschnitte als ein Text
 // fortschritt/<bezirk>             {t, e, g} erledigte und alle Wohneinheiten, für die Liste der Teams
 const wo = (p, wer = 'auth.uid') => `root.child('${p}').child(${wer})`, DA = 'auth != null', ICH = `${DA} && auth.uid === $uid`, MITGLIED = `${DA} && ${wo('mitglieder')}.exists()`, VERWALTER = `${DA} && ${wo('verwaltung')}.exists()`, FREI = `!${wo('gesperrt')}.exists()`;
 const VERSUCH = `${wo('eintritt')}.child('k').val()`, RECHT = "root.child('rechte').child($team).child(auth.uid).val()", BEZIRK = '$team.matches(/^[0-9a-z_]{1,20}$/)', NICHTS = { '.validate': false };
-const BUCHSTABEN = 'A-Za-zÄÖÜäöüßÀ-ÖØ-öø-ÿ', SCHREIBT = `${MITGLIED} && newData.exists() && (${RECHT} === 'leitung' || ${RECHT} === 'bearbeiten')`;
+const NAME = '/^[^0-9@._%+]{2,20}$/', SCHREIBT = `${MITGLIED} && newData.exists() && (${RECHT} === 'leitung' || ${RECHT} === 'bearbeiten')`;
 
 const regeln = (gruender) => {
   const erster = `!root.child('verwaltung').exists() && ${VERSUCH} === '${gruender}'`;
@@ -34,11 +34,11 @@ const regeln = (gruender) => {
     } },
     // Ein belegter Name wird erst durch die Mitgliedschaft fest; wer seine Mail nie bestätigt, hält ihn anderen nicht vor
     namen: { $name: {
-      '.write': `${DA} && (!data.exists() || data.val() === auth.uid || newData.exists() && !root.child('mitglieder').child(data.val()).exists()) && (!newData.exists() || newData.val() === auth.uid && ${FREI} && ${wo('zugang')}.exists()) || ${VERWALTER} && !newData.exists()`, '.validate': '$name === $name.toLowerCase() && $name.length <= 20',
+      '.write': `${DA} && (!data.exists() || data.val() === auth.uid || newData.exists() && !root.child('mitglieder').child(data.val()).exists()) && (!newData.exists() || newData.val() === auth.uid && ${FREI} && ${wo('zugang')}.exists()) || ${VERWALTER} && !newData.exists()`, '.validate': `$name === $name.toLowerCase() && $name.matches(${NAME})`,
     } },
     mitglieder: { '.read': MITGLIED, $uid: {
       '.read': ICH, '.write': `${ICH} && (!newData.exists() || auth.token.email_verified === true && ${FREI} && (data.exists() || ${wo('zugang')}.exists())) || ${VERWALTER} && $uid !== auth.uid && !newData.exists()`, '.validate': "newData.hasChildren(['name', 'seit'])",
-      name: { '.validate': `newData.isString() && newData.val().matches(/^[${BUCHSTABEN}][${BUCHSTABEN} -]{1,19}$/) && newData.parent().parent().parent().child('namen').child(newData.val().toLowerCase()).val() === $uid` },
+      name: { '.validate': `newData.isString() && newData.val().matches(${NAME}) && newData.parent().parent().parent().child('namen').child(newData.val().toLowerCase()).val() === $uid` },
       seit: { '.validate': 'newData.val() === now || newData.val() === data.val()' }, $anderes: NICHTS,
     } },
     // Teamleiter ernennt nur der Verwalter. Der Teamleiter gibt „lesen“ oder „bearbeiten“, aber nicht an andere Teamleiter. Selbst kann man nur anfragen oder gehen.

@@ -35,7 +35,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #leiste button.an{background:#e3edfd;color:var(--blau)}
 #leiste button.folgt{background:var(--blau);color:#fff}
 #k-teilen{position:relative}
-#k-teilen[data-lage]:not([data-lage=""])::after{content:"";position:absolute;top:7px;left:calc(50% + 13px);width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#d98200}
+#k-teilen[data-lage]::after{content:"";position:absolute;top:7px;left:calc(50% + 13px);width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#d98200}
+#k-teilen[data-lage=""]::after{content:none}
 #k-teilen[data-lage=gut]::after{background:#23913c}
 #k-teilen[data-lage=schlecht]::after{background:var(--rot)}
 #k-teilen[data-zahl]:not([data-zahl=""])::before{content:attr(data-zahl);position:absolute;top:5px;right:calc(50% + 9px);box-sizing:border-box;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--blau);color:#fff;font-size:15px;line-height:22px}
