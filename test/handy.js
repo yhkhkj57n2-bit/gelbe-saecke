@@ -110,7 +110,9 @@ const GRUPPEN = {
 };
 if (!GRUPPEN[GRUPPE]) { console.log(Object.keys(GRUPPEN).join(' ')); process.exit(GRUPPE ? 1 : 0); }
 (async () => {
-  s = await server(); url = `http://localhost:${s.address().port}/gelbe-saecke/`; b = await chromium.launch();
+  // SEITE=https://… prüft die veröffentlichte Karte statt des Ordners docs/
+  if (process.env.SEITE) url = process.env.SEITE; else { s = await server(); url = `http://localhost:${s.address().port}/gelbe-saecke/`; }
+  b = await chromium.launch(process.env.SEITE && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
   try { await GRUPPEN[GRUPPE](); } catch (e) { fehler++; console.log('ABBRUCH ' + e.stack.split('\n').slice(0, 6).join('\n')); }
-  pruefe('Keine Fehlermeldungen, keine fremden Adressen', !log.length, log.slice(0, 8)); console.log(`${GRUPPE} auf ${GERAET}: ${fehler ? fehler + ' Fehler' : 'alles gut'}`); await b.close(); s.close(); process.exit(fehler ? 1 : 0);
+  pruefe('Keine Fehlermeldungen, keine fremden Adressen', !log.length, log.slice(0, 8)); console.log(`${GRUPPE} auf ${GERAET}: ${fehler ? fehler + ' Fehler' : 'alles gut'}`); await b.close(); if (s) s.close(); process.exit(fehler ? 1 : 0);
 })();

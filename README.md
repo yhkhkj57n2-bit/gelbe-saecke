@@ -57,10 +57,14 @@ Die Nachricht aus „Teilen“ in eine Datei legen, dann:
 
 Das übernimmt Umrisse, Namen, neue und entfernte Problemstellen und Kommentare. Danach Problemstellen, Druckkarte und Handy-Karte neu bauen.
 
+## Veröffentlichen
+Jeder Push auf `main` geht nach ein bis zwei Minuten von selbst online (GitHub Pages: Branch `main`, Ordner `/docs`). Handys holen sich die neue Fassung beim nächsten Öffnen mit Netz. Häkchen und Kommentare bleiben dabei erhalten.
+
 ## Testen
     node test/alle.js                 # alle Tests im nachgestellten Handy, gut eine Minute
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)
     node test/logik.js                # nur der Rechenteil
+    SEITE=https://yhkhkj57n2-bit.github.io/gelbe-saecke/ node test/alle.js      # die veröffentlichte Karte prüfen
     node test/server.js 8080          # Karte am eigenen Rechner: http://localhost:8080/gelbe-saecke/
 
 ## Kartengrundlagen laden (nach `daten/`)
