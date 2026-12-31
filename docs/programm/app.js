@@ -11,7 +11,7 @@
     for (const k of kinder.flat(9)) if (k != null && k !== false) e.append(k);
     return e;
   }
-  const taste = (klasse, text, tun, mehr) => el('button', { type: 'button', className: klasse, onclick: tun, ...mehr }, ...[text].flat()), satz = (text, klasse) => el('p', { className: klasse || '' }, text), leise = (text) => satz(text, 'leise');
+  const taste = (klasse, text, tun, mehr) => el('button', { type: 'button', className: klasse, onclick: tun, ...mehr }, ...[text].flat().map((z) => (typeof z === 'string' ? z.replace(/ …$/, '\u00a0…') : z))), satz = (text, klasse) => el('p', { className: klasse || '' }, text), leise = (text) => satz(text, 'leise');
   const BEZIRK = (/^[0-9a-z_]{1,30}$/.exec(new URLSearchParams(location.search).get('b') || '') || ['6_west'])[0], FASSUNG = 2;
   const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', GEFRAGT = ALT + '/gefragt', ERSTER = 'gelbe-saecke/start', ANSICHT = 'gelbe-saecke/ansicht', KENNUNG = document.documentElement.dataset.fassung || '';
   const IPHONE = navigator.standalone !== undefined && navigator.maxTouchPoints > 0, WEBAPP = IPHONE && navigator.standalone === true;      // WEBAPP: vom Home-Bildschirm als eigene App gestartet

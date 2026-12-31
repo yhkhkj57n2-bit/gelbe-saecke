@@ -76,6 +76,8 @@ ol.schritte li{margin:0 0 12px;padding-left:4px}
 .blau{background:var(--blau);border-color:var(--blau);color:#fff}
 .flach{border-color:transparent;text-decoration:underline;text-underline-offset:3px;font-weight:500;min-height:48px}
 .paar{display:flex;gap:10px}
+.paar .flach{flex:1 1 auto;width:auto;padding-left:0;padding-right:0}
+@media (max-width:350px){.paar .flach{font-size:16px}}
 .nr{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--rot);color:#fff;font-weight:700;font-size:18px}
 .stelle{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 12px;margin:12px 0 0;border:2px solid var(--rot);border-radius:10px;text-align:left;font-weight:500}
 .fertig{display:flex;align-items:center;gap:10px;margin:8px 0 4px;font-weight:700;color:var(--gruen)}
