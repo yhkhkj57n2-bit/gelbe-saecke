@@ -1,12 +1,12 @@
 # Daten für die Handy-Karte eines Bezirks: gleiche Grundlage wie die Druckkarte, als GeoJSON in Grad
-# Aufruf: python webkarte.py ../bezirke/6_west.json  -> ../docs/daten/6_west.json
+# Aufruf: python webkarte.py ../bezirke/6_west.json  -> ../docs/daten/bezirk-6_west.json; danach node fassung.js
 import sys, json, networkx as nx; from geo import *
 from shapely.geometry import Polygon, Point, LineString, box
 from shapely.strtree import STRtree
-from problemstellen import umbenennen
+from problemstellen import umbenennen; from reihenfolge import lage
 RAND,WEIT=420,1300                         # so weit reichen Häuser bzw. Straßen und Flächen über den Bezirk hinaus (m)
 f=sys.argv[1]; base=f[:-5]; kurz=os.path.basename(base); C=json.load(open(f)); lade=lambda t: json.load(open(f"{base}_{t}.json"))
-grenze=Polygon(lade("grenze")); ADR=[a for a in lade("adressen") if not a["garten"]]; AB=lade("abschnitte")["abschnitte"]; PST=lade("problemstellen"); Z=lade("zahlen")
+grenze=Polygon(lade("grenze")); ADR=[a for a in lade("adressen") if not a["garten"]]; AB=lade("abschnitte")["abschnitte"]; PST=lade("problemstellen"); WE=lade("wohneinheiten")
 e0,n0,e1,n1=grenze.bounds; nah=box(e0-RAND,n0-RAND,e1+RAND,n1+RAND); fr=box(e0-WEIT,n0-WEIT,e1+WEIT,n1+WEIT); ll=grad(*fr.bounds)
 def koord(c): return [[round(float(x),6),round(float(y),6)] for x,y in c]
 def geo(g):
@@ -17,7 +17,9 @@ def geo(g):
     l=[koord(B(q).coords) for q in lines(g)]; return dict(type="LineString",coordinates=l[0]) if len(l)==1 else dict(type="MultiLineString",coordinates=l)
 def merkmal(g,**p): return dict(type="Feature",properties={k:v for k,v in p.items() if v is not None},geometry=geo(g))
 def sammlung(l): return dict(type="FeatureCollection",features=l)
-zu_abschnitt={(z["strasse"],n):z["id"] for z in AB for n in z["nummern"]}
+# Einheiten: jede Hausnummer (12 samt 12/1, 12/2) bekommt eine laufende Nummer, Abschnitt für Abschnitt
+zu_abschnitt={(z["strasse"],n):z["id"] for z in AB for n in z["nummern"]}; einheit={k:i for i,k in enumerate(zu_abschnitt)}; ohne_zusatz=lambda t: re.sub(r"\s*\(.*?\)","",t).strip()
+assert len({(ohne_zusatz(s),n) for s,n in einheit})==len(einheit),"Straßenname nach dem Kürzen doppelt"
 # Flächen
 fl=[]
 for name,flt,art in (("land",lambda r:r["subtype"]=="forest","wald"),("land_use",lambda r:r["class"] in GRUEN,"gruen"),("land_use",lambda r:r["class"]=="cemetery","friedhof"),("land_use",lambda r:r["class"] in("pitch","track"),"sport"),("water",lambda r:True,"wasser")):
@@ -62,18 +64,23 @@ for n,gs in sorted(namen.items()):
         for teil,hier in ((l.intersection(innen),True),(l.difference(innen),False)) if drin else ((l,False),):
             for t in lines(teil):
                 if t.length>18: schrift.append(merkmal(t.simplify(1.5),name=n,hier=int(hier),l=round(t.length)))
-# Häuser mit ihrem Abschnitt
-B_=[b for b in buildings(grad(*nah.bounds)) if b["g"].intersects(nah)]; G=[b["g"] for b in B_]; bt=STRtree(G); zu=collections.defaultdict(collections.Counter)
-for a in ADR:
-    if not a["drin"]: continue
-    p=Point(a["x"],a["y"]); j=[i for i in bt.query(p.buffer(6)) if G[i].distance(p)<=6]
-    if j: zu[int(min(j,key=lambda i:G[i].distance(p)))][zu_abschnitt[a["s"],a["n"]]]+=1
-haus=[merkmal(b["g"],a=zu[i].most_common(1)[0][0] if i in zu else None,k=1 if (b["cls"] in KLEIN or b["g"].area<30) and i not in zu else None) for i,b in enumerate(B_)]
+# Häuser mit ihren Einheiten
+B_=[b for b in buildings(grad(*nah.bounds)) if b["g"].intersects(nah)]; G=[b["g"] for b in B_]; bt=STRtree(G); zu=collections.defaultdict(set)
+drin_=[(Point(a["x"],a["y"]),einheit[a["s"],a["n"]]) for a in ADR if a["drin"]]; daneben=[]
+for p,u in drin_:
+    j=[(G[i].distance(p),int(i)) for i in bt.query(p.buffer(6)) if G[i].distance(p)<=6]
+    if j and min(j)[0]<.5: zu[min(j)[1]].add(u)
+    elif j: daneben.append((u,sorted(j)))
+fest={i:set(v) for i,v in zu.items()}                                       # Punkt neben dem Haus: nicht an ein Haus hängen, in dem schon eine andere Nummer liegt
+for u,j in daneben:
+    i=next((i for _,i in j if fest.get(i,{u})=={u}),None)
+    if i is not None: zu[i].add(u)
+haus=[merkmal(b["g"],e=sorted(zu[i]) if i in zu else None,k=1 if (b["cls"] in KLEIN or b["g"].area<30) and i not in zu else None) for i,b in enumerate(B_)]
 # Hausnummern: r = Rang für die Beschriftung (0 Hauptnummer, 1 Zusatz wie 12/1, 2 Nebengebäude, 3 Nachbarbezirk)
 nr=[]; haupt={(a["s"],a["n"]) for a in ADR if a["drin"] and not a["u"]}
 for a in ADR:
     p=Point(a["x"],a["y"]); t=str(a["n"])+("/"+a["u"] if a["u"] else "")
-    if a["drin"]: nr.append(merkmal(p,t=t,s=a["s"],a=zu_abschnitt[a["s"],a["n"]],r=0 if not a["u"] else 2 if (a["s"],a["n"]) in haupt and (a["neben"] or a["fl"]<45 or a["kl"] in KLEIN) else 1))
+    if a["drin"]: nr.append(merkmal(p,t=t,s=ohne_zusatz(a["s"]),e=einheit[a["s"],a["n"]],r=0 if not a["u"] else 2 if (a["s"],a["n"]) in haupt and (a["neben"] or a["fl"]<45 or a["kl"] in KLEIN) else 1))
     elif not a["u"] and grenze.distance(p)<150: nr.append(merkmal(p,t=t,r=3))
 pk=[]; schon=set()
 for n,g in orte(ll,B_,C):
@@ -82,15 +89,21 @@ for n,g in orte(ll,B_,C):
 mit_linie={norm(z["strasse"]) for z in AB if z["linien"]}; ohne=collections.defaultdict(list)          # Abschnitte ohne eigene Straßenlinie bekommen ihren Namen als Punkt
 for a in ADR:
     if a["drin"] and not a["u"] and norm(a["s"]) not in mit_linie and not next(z for z in AB if z["id"]==zu_abschnitt[a["s"],a["n"]])["linien"]: ohne[zu_abschnitt[a["s"],a["n"]]].append((a["x"],a["y"]))
-gruppe=[merkmal(Point(np.mean(v,0)),name=re.sub(r"\s*\(.*?\)","",next(z["strasse"] for z in AB if z["id"]==k))) for k,v in ohne.items()]
+gruppe=[merkmal(Point(np.mean(v,0)),name=ohne_zusatz(next(z["strasse"] for z in AB if z["id"]==k))) for k,v in ohne.items()]
+# Lage jeder Nummer an der Straße und Straßenstücke mit der Nummer links und rechts (t: ab Punkt i, links, rechts)
+ort_=collections.defaultdict(list); [ort_[a["s"],a["n"]].append(a) for a in ADR if a["drin"]]
+mitte={k:tuple(np.mean([(a["x"],a["y"]) for a in ([q for q in v if not q["u"]] or v)],0)) for k,v in ort_.items()}; abschnitte=[]; strecken=[]
+for z in AB:
+    S_,N=z["strasse"],z["nummern"]; o,stk=lage(z,{n:mitte[S_,n] for n in N}); abschnitte.append(dict(id=z["id"],s=ohne_zusatz(S_),n=N,w=[WE[S_][str(n)] for n in N],o=[o[n][0] for n in N],g=[o[n][1] for n in N]))
+    for t in stk:
+        c=[]; wo=[]
+        for l,li,re_ in t:
+            k=koord(B(l).coords); wo.append([max(0,len(c)-1),einheit[S_,li],einheit[S_,re_]]); c+=k if not c else k[1:]
+        strecken.append(dict(c=c,t=wo))
 w,s,o,n=grad(*fr.bounds)
-D=dict(kennung=kurz,name=C["name"],ort=C["ort"],stand=C["stand"].replace("Stand ",""),hausnummern=len({(a["s"],a["n"]) for a in ADR if a["drin"]}),wohneinheiten=Z.get("wohneinheiten"),rahmen=[round(v,5) for v in (w,s,o,n)],bezirk=[round(v,5) for v in grad(*grenze.bounds)],
-    grenze=koord(B(grenze).exterior.coords),druck=C.get("druck"),
-    abschnitte=[dict(id=z["id"],s=re.sub(r"\s*\(.*?\)","",z["strasse"]),n=z["nummern"],l=[koord(B(LineString(q).simplify(.4)).coords) for q in z["linien"]]) for z in AB],
+D=dict(fassung=2,kennung=kurz,name=C["name"],ort=C["ort"],stand=C["stand"].replace("Stand ",""),rahmen=[round(v,5) for v in (w,s,o,n)],bezirk=[round(v,5) for v in grad(*grenze.bounds)],
+    grenze=koord(B(grenze).exterior.coords),druck=C.get("druck"),abschnitte=abschnitte,strecken=strecken,
     probleme=[dict(nr=p["nr"],name=p["name"],**{k:v for q in C["problemstellen"] if q["nr"]==p["nr"] for k,v in q.items() if k in("hinweis","kennung") and v},umriss=[koord(B(Polygon(q)).exterior.coords) for q in p["umriss"]]) for p in PST],
     flaechen=sammlung(fl),wege=sammlung(wege),haeuser=sammlung(haus),nummern=sammlung(nr),strassennamen=sammlung(schrift),orte=sammlung(pk+[]),gruppen=sammlung(gruppe))
-for z in D["abschnitte"]: z["s"]=z["s"].strip()
-for x in D["nummern"]["features"]:
-    if "s" in x["properties"]: x["properties"]["s"]=re.sub(r"\s*\(.*?\)","",x["properties"]["s"]).strip()
-ziel=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","docs","daten"); os.makedirs(ziel,exist_ok=True); t=json.dumps(D,ensure_ascii=False,separators=(",",":")); open(f"{ziel}/{kurz}.json","w").write(t)
-print(kurz,round(len(t)/1e3),"kB |",{k:len(v["features"]) for k,v in D.items() if isinstance(v,dict) and "features" in v},"| Abschnitte",len(AB),"| Hausnummern",D["hausnummern"],"| Häuser mit Abschnitt",sum("a" in x["properties"] for x in haus),"| Rahmen",D["rahmen"])
+ziel=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","docs","daten"); os.makedirs(ziel,exist_ok=True); t=json.dumps(D,ensure_ascii=False,separators=(",",":")); open(f"{ziel}/bezirk-{kurz}.json","w").write(t)
+print(kurz,round(len(t)/1e3),"kB |",{k:len(v["features"]) for k,v in D.items() if isinstance(v,dict) and "features" in v},"| Abschnitte",len(AB),"| Einheiten",len(einheit),"| Wohneinheiten",sum(sum(z["w"]) for z in abschnitte),"| Straßenstücke",sum(len(q["t"]) for q in strecken),"| Häuser mit Einheit",sum("e" in x["properties"] for x in haus),"| Rahmen",D["rahmen"])

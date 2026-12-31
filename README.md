@@ -9,15 +9,32 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 
 ## Was die Handy-Karte kann
 - eigener Standort, Suche nach Straße und Hausnummer, läuft nach dem ersten Öffnen auch ohne Netz
-- Straße antippen und auf „erledigt“ setzen, Fortschritt in Hausnummern
-- Problemstellen rot umrandet, mit Kommentaren; mit dem Finger neu einkreisen oder neue anlegen
-- „Teilen“ verschickt den Stand als Nachricht mit Link; wer den Link öffnet, führt beide Stände zusammen
+- Haus oder Straße antippen und auf „erledigt“ setzen, Fortschritt in Wohneinheiten
+- Säcke ausgegangen: „Nur bis Nr. … erledigt“, wahlweise vom anderen Ende her oder nur eine Straßenseite
+- Straßenabschnitte anpassen: an einem Haus teilen, Straßenseiten trennen, Häuser dazunehmen oder wegnehmen
+- Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
+- Team: alle Handys gleichen sich von selbst ab. Ohne Team verschickt „Teilen“ den Stand als Nachricht mit Link
 
-Es gibt keinen Server und keine Anmeldung. Alles bleibt auf dem Handy, bis es jemand verschickt. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**, dieses Repository ist öffentlich.
+Ohne Team bleibt alles auf dem Handy, bis es jemand verschickt. Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
+
+### iPhone: Standort vom Home-Bildschirm
+Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er erlaubt ist. Deshalb soll das Symbol die Karte in Safari öffnen: in Safari Teilen → „Zum Home-Bildschirm“, dort den Schalter „Als Web-App öffnen“ ausschalten. Die Karte erklärt das selbst, sobald der Standort gesperrt ist, und nimmt den Stand mit nach Safari.
+
+## Team-Abgleich
+- `docs/programm/team.js` benutzt eine Firebase Realtime Database über einfache Netzaufrufe, ohne Google-Skripte. Eingestellt ist zurzeit die Datenbank des Strom-Beraters (kostenloser Tarif, Standort Belgien). Für den Dauerbetrieb des Vereins ist ein eigenes Firebase-Projekt besser: Adresse in `docs/programm/team.js` und in der CSP in `docs/index.html` austauschen.
+- Der Team-Code (16 Zeichen) verlässt die Handys nur in der Einladung. Aus ihm entstehen Schlüssel und Ablageort (PBKDF2, 300.000 Runden), gespeichert wird nur Verschlüsseltes (AES-GCM). Wer den Code hat, sieht alles und kann alles ändern.
+- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt.
+- Nötige Regeln der Datenbank:
+
+```json
+{"rules":{"raum":{"$id":{".read":true,".write":"$id.length === 64",".validate":"newData.hasChildren(['t','d'])",
+  "t":{".validate":"newData.val() === now"},"d":{".validate":"newData.isString() && newData.val().length < 30000"},"$anderes":{".validate":false}}}}}
+```
 
 ## Regeln
 - Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Die dicke Linie liegt neben der Straße.
 - Zwei A4-Blätter je Bezirk, Maßstab etwa 1:4.700.
+- Wohneinheiten sind geschätzt: Der Zensus 2022 nennt je 100-m-Feld die Wohnungen und die Gebäude nach Größe, verteilt wird nach Geschossfläche. Jedes Wohnhaus zählt mindestens 1, Garagen, Schulen und Gewerbe zählen 0.
 - Problemstellen werden als Straße mit ihren Häusern oder als Gebäudegruppe umrandet. In 6 West sind sie noch nicht mit allen Erfahrenen abgestimmt.
 
 ## Aufbau
@@ -27,7 +44,7 @@ Es gibt keinen Server und keine Anmeldung. Alles bleibt auf dem Handy, bis es je
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `team.js` (Abgleich), `app.js` (Bedienung) |
 | `test/` | Tests der Handy-Karte |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
 
@@ -36,13 +53,15 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 
     cd skripte; mkdir -p ../ausgabe
     python grenze.py ../bezirke/6_west.json            # Bezirksgrenze und Zuordnung der Häuser
-    python wohneinheiten.py ../bezirke/6_west.json     # Schätzung aus dem Zensus
+    python wohneinheiten.py ../bezirke/6_west.json     # Schätzung aus dem Zensus, je Hausnummer
     python problemstellen.py ../bezirke/6_west.json    # rote Umrandungen
     python abschnitte.py ../bezirke/6_west.json        # Straßenabschnitte zum Abhaken
     python karte.py ../bezirke/6_west.json ../ausgabe/6_west
     node drucken.js ../ausgabe/6_west.html ../docs/druck/Bezirk_6_West_2xA4.pdf
-    python webkarte.py ../bezirke/6_west.json          # schreibt docs/daten/6_west.json
+    python webkarte.py ../bezirke/6_west.json          # schreibt docs/daten/bezirk-6_west.json
+    node fassung.js                                    # neue Fassung: nach jeder Änderung in docs/ nötig
 
+- `webkarte.py` benutzt `reihenfolge.py`: Reihenfolge der Häuser entlang der Straße und Straßenseite, nötig für „bis Nr. …“ und zum Teilen.
 - Ausgaben von `grenze.py` und `abschnitte.py` nicht mit `head` abschneiden, sonst fehlen die Ergebnisdateien.
 - `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen müssen leer sein.
 - `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst passen verschickte Stände nicht mehr.
@@ -51,17 +70,20 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 In `bezirke/6_west.json` unter `problemstellen`: `haeuser` (Straße, wahlweise `nummern` oder `ohne`), `strassen` (deren Verlauf mit umrandet wird), wahlweise `schluss` (Lücken bis zu dieser Breite schließen, m) und `rand` (Abstand der Linie, m). Ein von Hand gezeichneter `umriss` geht vor.
 
 ### Änderungen vom Handy übernehmen
-Die Nachricht aus „Teilen“ in eine Datei legen, dann:
+Die Nachricht aus „Teilen“ → „Stand als Nachricht schicken“ in eine Datei legen, dann:
 
     python uebernehmen.py ../bezirke/6_west.json nachricht.txt
 
-Das übernimmt Umrisse, Namen, neue und entfernte Problemstellen und Kommentare. Danach Problemstellen, Druckkarte und Handy-Karte neu bauen.
+Das übernimmt Umrisse, Namen, neue und entfernte Problemstellen und Kommentare. Danach Problemstellen, Druckkarte und Handy-Karte neu bauen. Eigene Abschnitte bleiben in den Handys, sie werden noch nicht in die Grundkarte übernommen.
 
 ## Veröffentlichen
-Jeder Push auf `main` geht nach ein bis zwei Minuten von selbst online (GitHub Pages: Branch `main`, Ordner `/docs`). Handys holen sich die neue Fassung beim nächsten Öffnen mit Netz. Häkchen und Kommentare bleiben dabei erhalten.
+Vorher `node skripte/fassung.js` aufrufen, sonst bleiben die Handys bei der alten Fassung. Jeder Push auf `main` geht nach ein bis zwei Minuten von selbst online (GitHub Pages: Branch `main`, Ordner `/docs`).
+
+Die Karte startet immer aus der Ablage auf dem Handy, also auch bei schlechtem Netz sofort. Eine neue Fassung lädt das Handy im Hintergrund und wechselt erst, wenn alle Dateien vollständig da sind (`docs/sw.js`): beim nächsten Öffnen von selbst, mitten in der Arbeit nur auf Tipp. Häkchen, Abschnitte und Kommentare bleiben dabei erhalten. Häkchen hängen an Straße und Hausnummer, nicht am Abschnitt.
 
 ## Testen
-    node test/alle.js                 # alle Tests im nachgestellten Handy, gut eine Minute
+    node test/alle.js                 # alle Tests im nachgestellten Handy, ein bis zwei Minuten
+    node test/handy.js team           # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)
     node test/logik.js                # nur der Rechenteil
     SEITE=https://yhkhkj57n2-bit.github.io/gelbe-saecke/ node test/alle.js      # die veröffentlichte Karte prüfen
@@ -77,7 +99,7 @@ Overture Maps, Ausgabe 2026-12-16.0, Ausschnitt 8.93,48.465,9.17,48.60 (Sulzau l
     python skripte/daten_holen/fetch.py base land_use daten/land_use.parquet
     python skripte/daten_holen/fetch.py base water daten/water.parquet
 
-Zensus 2022, 100-m-Gitter: `https://raw.githubusercontent.com/JsLth/z22data/main/z22_data_100m/`, Dateien `dwelling_building_size_1` bis `_10` als `z22_dbs_1` bis `_10.parquet` und `households_0` als `z22_households_0.parquet`. Wohneinheiten = Summe der zehn Gebäudegrößen.
+Zensus 2022, 100-m-Gitter: `https://raw.githubusercontent.com/JsLth/z22data/main/z22_data_100m/`, Dateien `dwelling_building_size_1` bis `_10` als `z22_dbs_1` bis `_10.parquet` (Wohnungen je Gebäudegröße), `building_dwellings_1` bis `_5` als `z22_bd_1` bis `_5.parquet` (Gebäude je Zahl der Wohnungen) und `households_0` als `z22_households_0.parquet`.
 
 ## Neues Blatt übernehmen
 1. `pdftoppm -r 300 -f SEITE -l SEITE -gray -png Gebiete_Details.pdf blatt`, Blatt aufrecht drehen.

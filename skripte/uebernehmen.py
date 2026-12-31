@@ -1,10 +1,10 @@
-# Änderungen an Problemstellen aus einer Handy-Nachricht in die Bezirksdatei übernehmen (Umriss, Name, Entfernen, Kommentare)
+# Änderungen an Problemstellen aus einer Handy-Nachricht in die Bezirksdatei übernehmen (Umriss, Name, Entfernen, Kommentare); liest Fassung 1 und 2
 # Aufruf: python uebernehmen.py ../bezirke/6_west.json "NACHRICHT ODER LINK"   (oder Dateiname); danach problemstellen.py, karte.py, webkarte.py
 import sys, json, base64, re; from geo import *
 def ausText(t):
     m=re.search(r"[#&?]s=([A-Za-z0-9_-]{8,})",re.sub(r"\s*\n\s*(?=[A-Za-z0-9_-]{20,}\s*$)","",t)); s=m.group(1); return json.loads(base64.urlsafe_b64decode(s+"="*(-len(s)%4)))
 def linie(t):
-    """Gegenstück zu linieText in docs/logik.js: Schritte von 0,00001 Grad"""
+    """Gegenstück zu linieText in docs/programm/logik.js: Schritte von 0,00001 Grad"""
     z=[]; i=0
     while i<len(t):
         r=s=0
@@ -23,10 +23,10 @@ if __name__=="__main__":
             if p: P_.remove(p); print("entfernt:",p["nr"],p["name"])
             continue
         if p is None:
-            if not neu or "u" not in q: print("übersprungen:",q["s"]); continue
+            if not neu or not q.get("u",[0])[0]: print("übersprungen:",q["s"]); continue
             p=dict(nr=max([x["nr"] for x in P_]+[0])+1,name="",haeuser=[],kennung=q["s"]); P_.append(p); print("neu:",p["nr"],q["n"][0])
-        if "n" in q and q["n"][0]!=p["name"]: p["name"]=q["n"][0]
-        if "u" in q: p["umriss"]=[linie(l) for l in q["u"][0]]; print("Umriss:",p["nr"],p["name"],[len(l) for l in p["umriss"]],"Punkte")
+        if q.get("n",[0])[0] and q["n"][0]!=p["name"]: p["name"]=q["n"][0]
+        if q.get("u",[0])[0]: p["umriss"]=[linie(l) for l in q["u"][0]]; print("Umriss:",p["nr"],p["name"],[len(l) for l in p["umriss"]],"Punkte")
         k=[x[2] for x in q.get("k",[]) if not x[3]]
         if k: alt=p.get("hinweis",""); p["hinweis"]="; ".join([alt] * bool(alt)+[x for x in k if x not in alt]); print("Hinweis:",p["nr"],p["name"],"->",p["hinweis"])
     json.dump(C,open(f,"w"),ensure_ascii=False,indent=1); print("geschrieben:",f)

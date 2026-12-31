@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-fassung="e8e9060c6c">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; child-src blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; child-src blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://strom-berater-default-rtdb.europe-west1.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1b1b1b">
@@ -13,11 +13,12 @@
 <meta name="description" content="Verteilkarte Gelbe Säcke, Tübingen (Testversion)">
 <meta property="og:title" content="Gelbe Säcke, Bezirk 6 West">
 <meta property="og:description" content="Verteilkarte fürs Handy (Testversion)">
+<meta name="apple-mobile-web-app-title" content="Gelbe Säcke">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="bild/zeichen-192.png">
 <link rel="apple-touch-icon" href="bild/zeichen-180.png">
 <link rel="stylesheet" href="lib/maplibre-gl-5.24.2/maplibre-gl.css">
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="programm/stil.css?f=e8e9060c6c">
 </head>
 <body>
 <div id="karte"></div>
@@ -39,19 +40,21 @@
   <button id="k-ort" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/></svg>Standort</button>
   <button id="k-strassen" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h2M3 12h2M3 18h2M9 6h12M9 12h12M9 18h12"/></svg>Straßen</button>
   <button id="k-probleme" type="button"><svg viewBox="0 0 24 24"><path d="M5 7c3-4 11-5 14 0s2 11-4 12S2 16 3 12"/><path d="M12 8v5M12 16v.2"/></svg>Probleme</button>
-  <button id="k-teilen" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg>Teilen</button>
+  <button id="k-teilen" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg><span>Teilen</span></button>
 </nav>
 
 <section id="blatt" hidden aria-live="polite"><div id="blattkopf"><h2 id="blatttitel"></h2><button id="k-zu" type="button" aria-label="Schließen">×</button></div><div id="blattinhalt"></div></section>
 
-<div id="malkopf" hidden><strong id="maltitel"></strong><span id="maltext"></span></div>
-<div id="malfuss" hidden><button id="k-malab" type="button" class="rand">Abbrechen</button><button id="k-malneu" type="button" class="rand">Nochmal</button><button id="k-malfertig" type="button" class="rot">Passt so</button></div>
+<div id="malkopf" hidden><strong id="maltitel"></strong><span id="maltext" aria-live="polite"></span></div>
+<div id="malfuss" hidden></div>
 
 <div id="meldung" role="status" hidden><span></span><button type="button" hidden></button></div>
 <div id="laden"><p>Karte wird geladen …</p></div>
 
 <script src="lib/maplibre-gl-5.24.2/maplibre-gl.js"></script>
-<script src="logik.js"></script>
-<script src="app.js"></script>
+<script src="programm/logik.js?f=e8e9060c6c"></script>
+<script src="programm/formen.js?f=e8e9060c6c"></script>
+<script src="programm/team.js?f=e8e9060c6c"></script>
+<script src="programm/app.js?f=e8e9060c6c"></script>
 </body>
 </html>

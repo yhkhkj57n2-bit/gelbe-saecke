@@ -1,25 +1,39 @@
-// Legt die Karte auf dem Handy ab, damit sie ohne Netz läuft. Mit Netz kommt immer die neueste Fassung.
-// Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', SPEICHER = VORSATZ + '1', LIB = 'lib/maplibre-gl-5.24.2/';
-const DATEIEN = ['./', 'app.js', 'logik.js', 'stil.css', 'manifest.webmanifest', 'daten/6_west.json', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css', 'bild/zeichen-192.png',
-  ...[400, 500, 600, 700].map((w) => `schrift/roboto-condensed-latin-${w}-normal.woff2`)];
-const FEST = /\/(lib|schrift)\//;                         // ändert sich nie unter gleichem Namen
+// Legt die Karte auf dem Handy ab: Sie startet immer von dort, also sofort und auch ohne Netz.
+// Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
+// Liste und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'e8e9060c6c', DATEIEN = {
+  './': 'f3IN1EKjlHA2PDwNk3auYHym38Ky/Gtdz/nmX5oA6sE=',
+  'programm/app.js': 'X9vkeQvn0ictOxSJcchoj+U7xlUcW0RPoFey9Qqn42o=',
+  'programm/logik.js': 'zxtGG81P7GPmEvtLrlwTw3+mXig90YU6jZaoXKXrda4=',
+  'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
+  'programm/team.js': '9G89+Z/bAqn3xIulNBkZjgqgE7yQHEB/JuYxJAhFZx0=',
+  'programm/stil.css': 'Mm+V3jAgveNwPwu1ELfINwbWMhCU3gOIrYDC5ro2Yo4=',
+  'daten/bezirk-6_west.json': 'XEjmCOWogjH2GqqWnniuX0bOcrJZUGzk9ZiSM3UnL5Y=',
+  'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
+  'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',
+  'lib/maplibre-gl-5.24.2/maplibre-gl.css': 'qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=',
+  'bild/zeichen-192.png': 'zbxFf43w8YqeCGOn0gc5pb3sE5sb6TxPxd7RDLLUyz0=',
+  'schrift/roboto-condensed-latin-400-normal.woff2': 'kDwc0WkG2EklhnNBgeezPJgqkBZWr7Zc/Y4BZ8ODSqQ=',
+  'schrift/roboto-condensed-latin-500-normal.woff2': 'CxqmWbwB2sq9bAi/TDS4vNUbSIF9oP29N+Z8mS4SESY=',
+  'schrift/roboto-condensed-latin-600-normal.woff2': 'sz8M/ImUlz0qRtRxKJdtLXZLyyt/ViGlvaQsxnLA96o=',
+  'schrift/roboto-condensed-latin-700-normal.woff2': 'vG/Yss1/2GPl2m/E5ZQhwxtXes2RuE2T1n9bLg7JX9k=',
+}; /*>*/
+const ganz = (d) => new URL(d, self.location).href, NAME = VORSATZ + FASSUNG, ORTE = new Map(Object.keys(DATEIEN).map((d) => [ganz(d), d]));
+const summe = async (r) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.arrayBuffer()))));
 
-self.addEventListener('install', (e) => e.waitUntil(caches.open(SPEICHER).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.filter((k) => k.startsWith(VORSATZ) && k !== SPEICHER).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
-
+// Unveränderte Dateien kommen aus der alten Ablage, das spart Datenvolumen. Bricht es ab, macht der nächste Versuch dort weiter.
+async function hole(c, d) {
+  const u = ganz(d), alt = await caches.match(u); if (alt && await summe(alt.clone()) === DATEIEN[d]) return c.put(u, alt);
+  const r = await fetch(u, { cache: 'no-cache', integrity: 'sha256-' + DATEIEN[d] }); if (!r.ok) throw new Error(d + ' ' + r.status); return c.put(u, r);
+}
+self.addEventListener('install', (e) => e.waitUntil((async () => {
+  const c = await caches.open(NAME); await Promise.all(Object.keys(DATEIEN).map((d) => hole(c, d)));
+  if (await caches.has(VORSATZ + '1')) await self.skipWaiting();          // die allererste Fassung kann noch nicht fragen; ihre Dateien heißen anders, da mischt sich nichts
+})()));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.filter((k) => k.startsWith(VORSATZ) && k !== NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// Die Seite entscheidet, wann gewechselt wird (siehe app.js, Neue Fassung)
+self.addEventListener('message', (e) => { if (e.data === 'fassung') e.ports[0].postMessage(FASSUNG); else if (e.data === 'uebernimm') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url), hier = new URL('./', self.location).href;
-  if (e.request.method !== 'GET' || !u.href.startsWith(hier) || u.pathname.includes('/druck/')) return;
-  const schluessel = u.pathname.endsWith('/index.html') || e.request.mode === 'navigate' ? hier : u.origin + u.pathname;
-  e.respondWith((async () => {
-    const c = await caches.open(SPEICHER), alt = await c.match(schluessel);
-    if (alt && FEST.test(u.pathname)) return alt;
-    const netz = fetch(schluessel, { cache: 'no-cache' }).then((r) => { if (r.ok) c.put(schluessel, r.clone()); return r; });
-    if (!alt) return netz;
-    netz.catch(() => {});
-    const warten = new Promise((ok) => setTimeout(() => ok(null), 3500));         // schlechtes Netz: nicht ewig warten
-    const r = await Promise.race([netz.catch(() => null), warten]);
-    return r && r.ok ? r : alt;
-  })());
+  if (e.request.method !== 'GET') return; const u = new URL(e.request.url), a = (u.origin + u.pathname).replace(/\/index\.html$/, '/'); if (!ORTE.has(a)) return;
+  e.respondWith(caches.open(NAME).then((c) => c.match(a)).then((r) => r || fetch(e.request)));
 });

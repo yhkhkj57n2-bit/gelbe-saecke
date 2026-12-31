@@ -1,0 +1,569 @@
+// Handy-Karte: Anzeige, Antippen, Teilstände, Abschnitte, Problemstellen, Standort, Team. Rechenteil in logik.js, Formen in formen.js, Abgleich in team.js.
+// Nach jeder Änderung in docs/: node skripte/fassung.js
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  // Elemente bauen; Texte immer als Text, nie als HTML (Kommentare kommen auch von anderen)
+  function el(art, eig, ...kinder) {
+    const e = document.createElement(art);
+    for (const k in eig || {}) { const v = eig[k]; if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); }
+    for (const k of kinder.flat()) if (k != null && k !== false) e.append(k);
+    return e;
+  }
+  const taste = (klasse, text, tun, mehr) => el('button', { type: 'button', className: klasse, onclick: tun, ...mehr }, ...[text].flat()), satz = (text, klasse) => el('p', { className: klasse || '' }, text), leise = (text) => satz(text, 'leise');
+  const BEZIRK = (/^[0-9a-z_]{1,30}$/.exec(new URLSearchParams(location.search).get('b') || '') || ['6_west'])[0], FASSUNG = 2;
+  const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', ERSTER = 'gelbe-saecke/start', KENNUNG = document.documentElement.dataset.fassung || '';
+  const IPHONE = navigator.standalone !== undefined && navigator.maxTouchPoints > 0, WEBAPP = IPHONE && navigator.standalone === true;      // WEBAPP: vom Home-Bildschirm als eigene App gestartet
+  if (IPHONE) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }       // sonst legt das iPhone die Karte als App ab, und dort sperrt es den Standort
+  const FARBE = { rot: '#c1121f', gruen: '#1f7a33', blau: '#0b57d0' };
+  let D, M, stand = GS.leer(), map, P = [], AB = [], zuAb = [], auswahl = null, modus = null, offen = null, neuZeichnen = null, meldezeit, speicherfehler = false, lauf = null, team = null;
+
+  // ---------------------------------------------------------------- Speichern
+  function laden() {
+    try { const j = JSON.parse(localStorage.getItem(ABLAGE)); if (j && j.v === 2) return { h: j.h || {}, a: j.a || {}, p: j.p || {} }; } catch (e) { /* dann der alte oder ein leerer Stand */ }
+    try { const j = JSON.parse(localStorage.getItem(ALT)); if (j && j.e && j.p) return verschoenern(GS.ausFassung1(j, D)); } catch (e) { /* unlesbar */ }
+    return GS.leer();
+  }
+  function speichern() { try { localStorage.setItem(ABLAGE, JSON.stringify({ v: 2, ...stand })); speicherfehler = false; } catch (e) { if (!speicherfehler) melde('Achtung: Dieses Handy speichert den Stand nicht (privates Fenster?). Vor dem Schließen bitte „Teilen“.', null, 9000); speicherfehler = true; } }
+  function sichern() { speichern(); malen(); if (lauf) lauf.geaendert(); }
+  const kopieVon = (o) => JSON.parse(JSON.stringify(o));
+  // Ändert den Stand und gibt zurück, wie es rückgängig geht (als neue Änderung, damit es auch bei den anderen im Team ankommt)
+  function tat(f) { const vor = kopieVon(stand); f(); const nach = kopieVon(stand); sichern(); return () => { GS.zuruecknehmen(vor, nach, stand); sichern(); frischen(); }; }
+  const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+  window.addEventListener('storage', (e) => { if (e.key === ABLAGE && map) { stand = laden(); malen(); frischen(); } });
+
+  // ---------------------------------------------------------------- Meldung unten
+  function melde(text, knopf, dauer = 6000) {
+    clearTimeout(meldezeit); const m = $('meldung'), b = m.querySelector('button'); m.querySelector('span').textContent = text;
+    b.hidden = !knopf; if (knopf) { b.textContent = knopf[0]; b.onclick = () => { m.hidden = true; knopf[1](); }; }
+    m.classList.toggle('oben', !$('blatt').hidden && !$('blatt').classList.contains('hoch')); m.hidden = false; meldezeit = setTimeout(() => { m.hidden = true; }, dauer);
+  }
+
+  // ---------------------------------------------------------------- Blatt von unten; Zurück-Taste schließt es
+  // Ein offenes Blatt ist ein eigener Schritt im Verlauf. Schließt es die Karte selbst, geht sie den Schritt zurück (rueckweg).
+  let rueckweg = false, strich = null;
+  const seiteMerken = () => { if (!rueckweg && !(history.state && history.state.blatt)) history.pushState({ blatt: 1 }, ''); };
+  const seiteWeg = () => { if (rueckweg || !(history.state && history.state.blatt)) return; rueckweg = true; history.back(); setTimeout(() => { rueckweg = false; }, 500); };
+  window.addEventListener('popstate', () => { if (rueckweg) { rueckweg = false; if (modus || !$('blatt').hidden) seiteMerken(); return; } if (modus) modusAus(); else zu(); });
+  // opt: nr (rote Nummer), hoch (ganzer Bildschirm), art, neu (zeichnet das Blatt neu, wenn das Team etwas ändert)
+  function blatt(titel, inhalt, opt = {}) {
+    const b = $('blatt'); $('blatttitel').textContent = titel; if (opt.nr) $('blatttitel').prepend(el('span', { className: 'nr', style: 'margin-right:10px' }, String(opt.nr)));
+    const i = $('blattinhalt'); i.replaceChildren(...inhalt.flat().filter(Boolean)); i.scrollTop = 0; b.classList.toggle('hoch', !!opt.hoch); if (!opt.still) $('meldung').hidden = true;
+    b.hidden = false; seiteMerken(); offen = opt.art || 'text'; neuZeichnen = opt.neu || null;
+  }
+  function zu() { if ($('blatt').hidden) return; $('blatt').hidden = true; offen = neuZeichnen = null; waehle(null); seiteWeg(); }
+  function frischen() {
+    if (!neuZeichnen || $('blatt').hidden || modus) return; if (offen === 'liste') { liste_(); return; }
+    const f = document.activeElement; if (f && /INPUT|TEXTAREA/.test(f.tagName) && $('blatt').contains(f)) return; const i = $('blattinhalt'), y = i.scrollTop; neuZeichnen(); i.scrollTop = y;
+  }
+  const blattHoehe = () => { const b = $('blatt'); if (b.hidden || b.classList.contains('hoch')) return 0; const r = b.getBoundingClientRect(); return r.width > innerWidth * 0.8 ? r.height : 0; };
+  const polster = () => { const r = $('blatt').getBoundingClientRect(), schmal = r.width > innerWidth * 0.8; return { top: 86, bottom: 84 + (blattHoehe() ? blattHoehe() - 64 : 0), left: !$('blatt').hidden && !schmal ? r.width + 16 : 24, right: 24 }; };
+
+  // ---------------------------------------------------------------- Karte
+  const meterbreit = (m, klein) => ['interpolate', ['exponential', 2], ['zoom'], 13, Math.max(klein, m / 6.33), 20, m / 0.0495];
+  // Linie nur auf einer Straßenseite (o = -1 links, 1 rechts) oder über die ganze Breite (0)
+  const streifenbreit = (m, klein) => { const w = (z) => ['case', ['==', ['get', 'o'], 0], z, z / 2]; return ['interpolate', ['exponential', 2], ['zoom'], 13, w(Math.max(klein, m / 6.33)), 20, w(m / 0.0495)]; };
+  const streifenlage = (m, klein) => ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', ['get', 'o'], Math.max(klein, m / 6.33) / 4], 20, ['*', ['get', 'o'], m / 0.0495 / 4]];
+  const LEER = { type: 'FeatureCollection', features: [] };
+  const sammlung = (f) => ({ type: 'FeatureCollection', features: f });
+  function stil() {
+    const [w, s, o, n] = D.rahmen, weit = [[w - 1, s - 1], [o + 1, s - 1], [o + 1, n + 1], [w - 1, n + 1], [w - 1, s - 1]], art = (...a) => ['in', ['get', 'art'], ['literal', a]];
+    const q = (d) => ({ type: 'geojson', data: d }), rund = { 'line-cap': 'round', 'line-join': 'round' };
+    const text = (id, quelle, schrift, groesse, farbe, mehr = {}) => ({ id, type: 'symbol', source: quelle, minzoom: mehr.ab || 0, filter: mehr.filter || true, layout: { 'text-field': ['get', mehr.feld || 'name'], 'text-font': [schrift], 'text-size': groesse, 'text-padding': mehr.luft || 2, ...mehr.layout }, paint: { 'text-color': farbe, 'text-halo-color': '#fff', 'text-halo-width': mehr.hof || 1.6 } });
+    const stufen = (...z) => ['interpolate', ['linear'], ['zoom'], ...z];
+    return { version: 8, sources: { flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), wahl: q(LEER), bis: q(LEER), blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), genau: q(LEER), entwurf: q(LEER) },
+      layers: [
+        { id: 'grund', type: 'background', paint: { 'background-color': '#fbf9f4' } },
+        { id: 'flaechen', type: 'fill', source: 'flaechen', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['match', ['get', 'art'], 'wald', '#cfe0bd', 'friedhof', '#dfe6cf', 'sport', '#d9e8c4', 'wasser', '#a5cfe8', '#e6eed8'] } },
+        { id: 'baeche', type: 'line', source: 'flaechen', filter: ['==', ['geometry-type'], 'LineString'], layout: rund, paint: { 'line-color': '#7fb7d8', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, ['match', ['get', 'art'], 'fluss', 1.6, .8], 20, ['match', ['get', 'art'], 'fluss', 60, 30]] } },
+        { id: 'wege', type: 'line', source: 'wege', minzoom: 14.5, filter: art('weg'), paint: { 'line-color': '#a5764c', 'line-width': stufen(14.5, .8, 17, 1.6, 20, 3), 'line-dasharray': [3, 1.8] } },
+        { id: 'treppen', type: 'line', source: 'wege', minzoom: 14.5, filter: art('treppe'), paint: { 'line-color': '#a5764c', 'line-width': stufen(14.5, 1.6, 17, 3.5, 20, 9), 'line-dasharray': [.5, .4] } },
+        { id: 'rand-zufahrt', type: 'line', source: 'wege', minzoom: 14, filter: art('zufahrt'), layout: rund, paint: { 'line-color': '#a79d8f', 'line-width': meterbreit(4.6, 1.2) } },
+        { id: 'rand-strasse', type: 'line', source: 'wege', filter: art('strasse', 'haupt'), layout: rund, paint: { 'line-color': '#857b6d', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, ['match', ['get', 'art'], 'haupt', 4.2, 2.4], 20, ['match', ['get', 'art'], 'haupt', 222, 158]] } },
+        { id: 'zufahrt', type: 'line', source: 'wege', minzoom: 14, filter: art('zufahrt'), layout: rund, paint: { 'line-color': '#fff', 'line-width': meterbreit(3.8, .7) } },
+        { id: 'strasse', type: 'line', source: 'wege', filter: art('strasse'), layout: rund, paint: { 'line-color': '#fff', 'line-width': meterbreit(7.2, 1.4) } },
+        { id: 'haupt', type: 'line', source: 'wege', filter: art('haupt'), layout: rund, paint: { 'line-color': '#ffe08a', 'line-width': meterbreit(10.4, 3) } },
+        { id: 'bahn', type: 'line', source: 'wege', filter: art('bahn'), paint: { 'line-color': '#333', 'line-width': stufen(13, 2, 17, 5, 20, 12) } },
+        { id: 'bahn-weiss', type: 'line', source: 'wege', filter: art('bahn'), paint: { 'line-color': '#fff', 'line-width': stufen(13, .9, 17, 2.8, 20, 8), 'line-dasharray': [4, 4] } },
+        { id: 'wahl-strasse', type: 'line', source: 'wahl', layout: rund, paint: { 'line-color': '#8fb3ec', 'line-width': streifenbreit(9, 7), 'line-offset': streifenlage(9, 7) } },
+        { id: 'fertig', type: 'line', source: 'gruen', layout: rund, paint: { 'line-color': '#70bf73', 'line-width': streifenbreit(6.6, 4), 'line-offset': streifenlage(6.6, 4) } },
+        { id: 'haeuser', type: 'fill', source: 'haeuser', minzoom: 13.5, paint: { 'fill-color': ['match', ['coalesce', ['feature-state', 'f'], 0], 2, '#7cc47f', 1, '#bfdcae', ['case', ['has', 'k'], '#eee8dd', '#dccfba']] } },
+        { id: 'haeuser-rand', type: 'line', source: 'haeuser', minzoom: 15, paint: { 'line-color': ['case', ['has', 'k'], '#c9bfae', '#94866f'], 'line-width': stufen(15, .4, 17, 1, 20, 2) } },
+        { id: 'blass', type: 'fill', source: 'blass', paint: { 'fill-color': '#fff', 'fill-opacity': .62, 'fill-antialias': false } },
+        { id: 'grenze', type: 'line', source: 'grenze', layout: { 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-width': stufen(13, 3.5, 17, 7, 20, 12) } },
+        { id: 'wahl-haeuser', type: 'line', source: 'haeuser', filter: ['==', ['id'], -1], paint: { 'line-color': FARBE.blau, 'line-width': stufen(13, 1.5, 17, 3.5, 20, 6) } },
+        { id: 'problem-flaeche', type: 'fill', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': FARBE.rot, 'fill-opacity': ['case', ['has', 'alt'], 0, .05] } },
+        { id: 'problem-hof', type: 'line', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .75, 'line-width': stufen(13, 4.5, 17, 8, 20, 11) } },
+        { id: 'problem-linie', type: 'line', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-opacity': ['case', ['has', 'alt'], .35, 1], 'line-width': stufen(13, 2.5, 17, 5, 20, 7) } },
+        { id: 'genau', type: 'fill', source: 'genau', paint: { 'fill-color': FARBE.blau, 'fill-opacity': .13 } },
+        { id: 'entwurf', type: 'line', source: 'entwurf', layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-width': 5 } },
+        // Beschriftung: weiter unten in der Liste = hat Vorrang beim Platz
+        text('t-orte', 'orte', 'Karte Medium Italic', stufen(15, 11, 18, 15), '#4a4a4a', { ab: 15, layout: { 'text-max-width': 7 } }),
+        text('t-bach', 'flaechen', 'Karte Medium', stufen(14, 11, 18, 15), '#1f6a94', { ab: 14, filter: ['all', ['==', ['geometry-type'], 'LineString'], ['has', 'name']], layout: { 'symbol-placement': 'line', 'symbol-spacing': 420 } }),
+        text('t-nachbar-nr', 'nummern', 'Karte Medium', stufen(16.5, 10, 20, 17), '#8b8b8b', { ab: 16.5, feld: 't', hof: 1.2, filter: ['==', ['get', 'r'], 3] }),
+        text('t-neben', 'nummern', 'Karte Medium', stufen(18, 11, 20, 17), '#666', { ab: 18, feld: 't', hof: 1.4, filter: ['==', ['get', 'r'], 2] }),
+        text('t-nachbar', 'namen', 'Karte Medium', stufen(13, 10, 17, 14, 20, 20), '#777', { ab: 14, filter: ['==', ['get', 'hier'], 0], layout: { 'symbol-placement': 'line', 'symbol-spacing': 380, 'symbol-sort-key': ['-', 0, ['get', 'l']] } }),
+        text('t-zusatz', 'nummern', 'Karte Medium', stufen(16.7, 9.5, 18, 13, 20, 19), '#333', { ab: 16.7, feld: 't', hof: 1.5, luft: 1, filter: ['==', ['get', 'r'], 1], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 18.2, true] } }),
+        text('t-nummern', 'nummern', 'Karte Semibold', stufen(15.7, 9.5, 17, 12.5, 18, 15.5, 20, 24), '#111', { ab: 15.7, feld: 't', hof: 1.7, luft: 0, filter: ['==', ['get', 'r'], 0], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 17, true] } }),
+        text('t-gruppen', 'gruppen', 'Karte Bold', stufen(15, 11, 17, 15.5, 20, 22), '#7a1010', { ab: 15, hof: 2, layout: { 'text-variable-anchor': ['bottom', 'top', 'left', 'right'], 'text-radial-offset': 1.2 } }),
+        { id: 'haken', type: 'symbol', source: 'haken', minzoom: 13.6, layout: { 'icon-image': 'haken', 'icon-size': stufen(13.6, .55, 16, .85, 18, 1), 'icon-padding': 0 } },
+        text('t-namen', 'namen', 'Karte Bold', stufen(12.8, 10.5, 15, 12, 16, 13, 17, 15.5, 20, 24), '#7a1010', { ab: 12.8, hof: 2, filter: ['==', ['get', 'hier'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 230, 'text-max-angle': 45, 'symbol-sort-key': ['-', 0, ['get', 'l']] } }),
+        { id: 'bis', type: 'symbol', source: 'bis', minzoom: 14, layout: { 'icon-image': ['get', 'bild'], 'icon-anchor': 'bottom', 'icon-size': stufen(14, .8, 17, 1.05), 'icon-allow-overlap': true, 'icon-padding': 0 } },
+        { id: 'marken', type: 'symbol', source: 'probleme', filter: ['==', ['geometry-type'], 'Point'], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 0 } },
+      ] };
+  }
+  function kreis(text, farbe) {
+    const g = 30, k = 3, c = el('canvas', { width: g * k, height: g * k }), x = c.getContext('2d'); x.scale(k, k);
+    x.beginPath(); x.arc(g / 2, g / 2, g / 2 - 1.5, 0, 7); x.fillStyle = farbe; x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke();
+    if (text === '✓') { x.beginPath(); x.moveTo(8.5, 15.5); x.lineTo(13, 20); x.lineTo(21.5, 10.5); x.lineWidth = 3.6; x.lineCap = x.lineJoin = 'round'; x.stroke(); }
+    else { x.fillStyle = '#fff'; x.font = `700 ${text.length > 1 ? 16 : 19}px "Karte Bold",sans-serif`; x.textAlign = 'center'; x.fillText(text, g / 2, g / 2 + (text.length > 1 ? 5.7 : 6.8)); }
+    return x.getImageData(0, 0, g * k, g * k);
+  }
+  // Gelbes Schild mit Spitze: bis zu dieser Hausnummer ist ein angefangener Abschnitt erledigt
+  function schild(text) {
+    const k = 3, c = el('canvas', { width: 10, height: 10 }); let x = c.getContext('2d'); const schrift = '700 15px "Karte Bold",sans-serif'; x.font = schrift; const b = Math.ceil(x.measureText(text).width) + 15, r = 6, u = 22.5, l = 1.2, o = b - 1.2; c.width = b * k; c.height = 31 * k; x = c.getContext('2d'); x.scale(k, k);
+    x.beginPath(); x.moveTo(l + r, l); x.arcTo(o, l, o, u, r); x.arcTo(o, u, l, u, r); x.lineTo(b / 2 + 5, u); x.lineTo(b / 2, 29.6); x.lineTo(b / 2 - 5, u); x.arcTo(l, u, l, l, r); x.arcTo(l, l, o, l, r); x.closePath(); x.fillStyle = '#ffd400'; x.fill(); x.lineWidth = 1.6; x.lineJoin = 'round'; x.strokeStyle = '#1b1b1b'; x.stroke();
+    x.fillStyle = '#1b1b1b'; x.font = schrift; x.textAlign = 'center'; x.fillText(text, b / 2, 17.2); return x.getImageData(0, 0, b * k, 31 * k);
+  }
+
+  // ---------------------------------------------------------------- Kartendaten in Metern, für Antippen und Umrisse
+  function vermessen() {
+    const m = FORM.meter(D.rahmen), E = GS.einheiten(D), haeuser = [], gebaeude = [], stuecke = [], ort = [];
+    D.haeuser.features.forEach((f, i) => { f.id = i; const e = f.properties.e; if (f.properties.k && !e) return; for (const p of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) { const r = p[0].map(m.hin), h = { i, e: e || [], r, k: FORM.kasten(r) }; gebaeude.push(h); if (e) haeuser.push(h); } });
+    const nummern = D.nummern.features.filter((f) => f.properties.r < 3).map((f) => ({ ...f.properties, p: m.hin(f.geometry.coordinates), g: f.geometry.coordinates }));
+    for (const q of nummern) if (!ort[q.e] || (!q.r && ort[q.e].r)) ort[q.e] = q;
+    for (const q of D.strecken) q.t.forEach((t, i) => { const l = q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1).map(m.hin); stuecke.push({ li: t[1], re: t[2], l, k: FORM.kasten(l) }); });
+    const wege = D.wege.features.filter((f) => ['strasse', 'haupt', 'zufahrt'].includes(f.properties.art)).flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates)).map((c) => { const l = c.map(m.hin); return { l, k: FORM.kasten(l) }; });
+    const mit = new Set(haeuser.flatMap((h) => h.e)); return { ...m, haeuser, gebaeude, nummern, ort, stuecke, wege, ohneHaus: E.filter((e) => !mit.has(e.i)).map((e) => e.i) };
+  }
+  function aufLinie(l, t) { let r = FORM.laenge(l) * t; for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (r <= d) return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * r / (d || 1), l[i - 1][1] + (l[i][1] - l[i - 1][1]) * r / (d || 1)]; r -= d; } return l[l.length - 1]; }
+  const proPunkt = () => 40075016.7 * Math.cos(D.rahmen[1] * Math.PI / 180) / (512 * Math.pow(2, map.getZoom()));         // Meter je Bildpunkt
+  const links = (p, l) => { let m = Infinity, s = 0; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = FORM.abstand(p, a, b); if (d < m) { m = d; s = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); } } return s > 0; };
+  // Welche Hausnummer ist gemeint? nur: Menge der erlaubten. strasse: getippt wurde auf die Straße, nicht auf ein Haus
+  function treffer(lngLat, nur, weit = 30) {
+    const p = M.hin([lngLat.lng, lngLat.lat]); let best = null, m = weit * proPunkt();
+    const nah = (k) => p[0] > k[0] - m && p[0] < k[2] + m && p[1] > k[1] - m && p[1] < k[3] + m, frei = (i) => !nur || nur.has(i), weg = (i) => Math.hypot(M.ort[i].p[0] - p[0], M.ort[i].p[1] - p[1]);
+    for (const h of M.haeuser) if (nah(h.k)) { const l = h.e.filter(frei); if (!l.length) continue; const d = FORM.innen(p, h.r) ? 0 : FORM.zurLinie(p, h.r); if (d < m) { m = d; best = { e: l.sort((a, b) => weg(a) - weg(b))[0] }; } }
+    for (const i of M.ohneHaus) if (frei(i)) { const d = Math.max(.005, weg(i) - 5); if (d < m) { m = d; best = { e: i }; } }
+    for (const q of M.stuecke) if (m > 0 && nah(q.k)) { const d = Math.max(.01, FORM.zurLinie(p, q.l) - 4); if (d < m) { const l = links(p, q.l) ? [q.li, q.re] : [q.re, q.li], e = l.find(frei); if (e !== undefined) { m = d; best = { e, strasse: true }; } } }
+    return best;
+  }
+  const huelle = (l) => [Math.min(...l.map((k) => k[0])), Math.min(...l.map((k) => k[1])), Math.max(...l.map((k) => k[2])), Math.max(...l.map((k) => k[3]))];
+  function kastenVon(l) { const s = new Set(l); return huelle([...M.haeuser.filter((h) => h.e.some((i) => s.has(i))), ...M.stuecke.filter((q) => s.has(q.li) || s.has(q.re))].map((q) => q.k).concat(l.map((i) => [...M.ort[i].p, ...M.ort[i].p]))); }
+  const ringe = (p) => (p.vonHand ? p.umriss.map((r) => { const q = FORM.glatt(r.map(M.hin)); return [...q, q[0]].map(M.her); }) : p.umriss);
+  // Nummer sitzt auf der roten Linie, möglichst weit weg von Hausnummern
+  function markenpunkt(r) {
+    const m = r.map(M.hin), k = FORM.kasten(m), nah = M.nummern.filter((q) => q.r < 2 && q.p[0] > k[0] - 30 && q.p[0] < k[2] + 30 && q.p[1] > k[1] - 30 && q.p[1] < k[3] + 30); let best = null;
+    const l = [...m, m[0]], n = Math.max(12, Math.min(140, Math.round(FORM.laenge(l) / 5)));
+    for (let i = 0; i < n; i++) { const q = aufLinie(l, i / n); let d = 45; for (const h of nah) d = Math.min(d, Math.hypot(h.p[0] - q[0], h.p[1] - q[1])); const wert = d + (q[1] - k[1]) / (k[3] - k[1] + 1) * 6; if (!best || wert > best[0]) best = [wert, q]; }
+    return M.her(best[1]);
+  }
+  const gerundet = (r) => r.map(M.her).map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]);
+  // Früher von Hand gezogene Umrisse bekommen auch eine schöne Form
+  function verschoenern(z) { for (const s in z.p) { const u = z.p[s].u; if (u && u[0]) u[0] = u[0].map((r) => { const q = FORM.strichFlaeche(r.map(M.hin)); return q ? gerundet(FORM.formen(q, M.gebaeude, M.wege)[0].ring) : r; }); } return z; }
+
+  // ---------------------------------------------------------------- Stand auf die Karte bringen
+  const punkt = (g, eig) => ({ type: 'Feature', properties: eig || {}, geometry: { type: 'Point', coordinates: g } });
+  // Straßenlinien, soweit die Häuser links oder rechts dazugehören
+  function streifen(ist) {
+    const aus = [];
+    for (const q of D.strecken) for (let i = 0, j; i < q.t.length; i = j) {
+      const art = (t) => (ist(t[1]) ? 1 : 0) + (ist(t[2]) ? 2 : 0), a = art(q.t[i]); for (j = i + 1; j < q.t.length && art(q.t[j]) === a;) j++;
+      if (a) aus.push({ type: 'Feature', properties: { o: [0, -1, 1, 0][a] }, geometry: { type: 'LineString', coordinates: q.c.slice(q.t[i][0], (j < q.t.length ? q.t[j][0] : q.c.length - 1) + 1) } });
+    }
+    return aus;
+  }
+  const hakenOrte = new Map(), hausStand = [];
+  function hakenort(a) {                                                 // Mitte des längsten Straßenstücks, bei nur einer Seite dorthin gerückt
+    const s = a.id + a.e.length + a.e[0].k + a.e[a.e.length - 1].k; if (hakenOrte.has(s)) return hakenOrte.get(s); const meine = new Set(a.e.map((e) => e.i)); let best = null, p;
+    for (const f of streifen((i) => meine.has(i))) { const l = f.geometry.coordinates.map(M.hin), L = FORM.laenge(l); if (!best || L > best.L) best = { l, L, o: f.properties.o }; }
+    if (best) { p = aufLinie(best.l, .5); if (best.o) { const u = aufLinie(best.l, .47), v = aufLinie(best.l, .53), d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; p = [p[0] + (v[1] - u[1]) / d * 7 * best.o, p[1] - (v[0] - u[0]) / d * 7 * best.o]; } } else p = a.e.reduce((q, e) => [q[0] + M.ort[e.i].p[0] / a.e.length, q[1] + M.ort[e.i].p[1] / a.e.length], [0, 0]);
+    hakenOrte.set(s, M.her(p)); return hakenOrte.get(s);
+  }
+  function malen() {
+    const f = GS.fortschritt(D, stand); AB = GS.abschnitte(D, stand); for (const a of AB) for (const e of a.e) zuAb[e.i] = a;
+    $('stand').textContent = f.nf ? `✓ ${GS.zahl(f.wf)} von ca. ${GS.zahl(f.w)} Wohneinheiten` : GS.einheitenText(f.w); $('balken').firstElementChild.style.width = (f.ganz ? 100 : GS.prozent(f.wf, f.w)) + '%';
+    P = GS.probleme(D, stand); if (!map || !map.getSource('haken')) return;
+    const z = (modus && modus.probe) || stand, ab = z === stand ? AB : GS.abschnitte(D, z), da = D.e.map((e) => GS.da(z, e));      // probe: Vorschau, noch nicht gespeichert
+    D.haeuser.features.forEach((h, i) => { const e = h.properties.e; if (!e) return; const n = e.filter((q) => da[q]).length, neu = n === e.length ? 2 : n ? 1 : 0; if ((hausStand[i] || 0) !== neu) { hausStand[i] = neu; map.setFeatureState({ source: 'haeuser', id: i }, { f: neu }); } });
+    map.getSource('gruen').setData(sammlung(streifen((i) => da[i]))); map.getSource('haken').setData(sammlung(ab.filter((a) => a.ganz).map((a) => punkt(hakenort(a)))));
+    map.getSource('bis').setData(sammlung(ab.filter((a) => a.nf && !a.ganz).flatMap((a) => GS.kanten(a, z)).map((k) => { const t = 'bis ' + k.e.n; if (!map.hasImage(t)) map.addImage(t, schild(t), { pixelRatio: 3 }); return punkt(M.ort[k.e.i].g, { bild: t }); })));
+    const fl = [], pk = [];
+    for (const p of P) {
+      if (p.weg) continue; const alt = modus && modus.art === 'malen' && modus.s === p.s, r = ringe(p); if (!map.hasImage('nr-' + p.nr)) map.addImage('nr-' + p.nr, kreis(String(p.nr), FARBE.rot), { pixelRatio: 3 });
+      for (const q of r) { fl.push({ type: 'Feature', properties: alt ? { alt: 1 } : {}, geometry: { type: 'Polygon', coordinates: [q] } }); if (!alt) pk.push(punkt(markenpunkt(q), { nr: p.nr, s: p.s })); }
+    }
+    map.getSource('probleme').setData(sammlung([...fl, ...pk]));
+  }
+  function waehle(l) {                                                   // l: Hausnummern (Einheiten), blau hervorheben
+    auswahl = l && l.length ? new Set(l.map((e) => e.i)) : null; if (!map || !map.getSource('haken')) return;
+    map.getSource('wahl').setData(auswahl ? sammlung(streifen((i) => auswahl.has(i))) : LEER); map.setFilter('wahl-haeuser', ['in', ['id'], ['literal', auswahl ? [...new Set(M.haeuser.filter((h) => h.e.some((i) => auswahl.has(i))).map((h) => h.i))] : []]]);
+  }
+  // Ausschnitt so legen, dass das Gewählte neben oder über dem Blatt zu sehen ist
+  function hin(k, zoom = 18, immer = false) {
+    const p = polster(), c = map.getContainer(), so = [map.project(M.her([k[0], k[3]])), map.project(M.her([k[2], k[1]]))];
+    const sichtbar = so[0].x >= p.left - 12 && so[0].y >= p.top - 12 && so[1].x <= c.clientWidth - p.right + 12 && so[1].y <= c.clientHeight - p.bottom + 12, gross = Math.max(so[1].x - so[0].x, so[1].y - so[0].y);
+    if (!immer && sichtbar && gross > 60) return;
+    map.fitBounds([M.her([k[0], k[1]]), M.her([k[2], k[3]])], { padding: p, maxZoom: zoom, duration: 600 });
+  }
+
+  // ---------------------------------------------------------------- Straße / Abschnitt
+  const indizes = (l) => l.map((e) => e.i), offene = (l) => l.filter((e) => !GS.da(stand, e)), problem = (s) => P.find((p) => p.s === s);
+  function setze(l, wert) { for (const e of l) if (GS.da(stand, e) !== !!wert) stand.h[e.k] = [wert ? 1 : 0, GS.neueZeit(stand.h[e.k])]; }
+  // Häuser auf erledigt oder offen setzen, mit Meldung und Rückgängig
+  function abhaken(l, wert, text) {
+    const z = tat(() => setze(l, wert)); if (wert && navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});
+    if (offen === 'liste') liste_(); else zu(); melde(text, ['Rückgängig', z]);
+  }
+  const gross = (t) => t[0].toUpperCase() + t.slice(1);
+  const ganzeStrasse = (name) => (/(straße|weg|gasse|platz|gässle)$/i.test(name) ? name : 'Straße ' + name);
+  // w: haus = angetippte Hausnummer, adresse = gesuchte Adresse, still = nur auffrischen
+  function abschnittBlatt(id, w = {}) {
+    const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const name = a.s, inhalt = [], eine = a.strassen.length === 1, str = eine ? D.e.filter((e) => e.s === name) : [], rest = offene(a.e), haus = w.haus && a.e.includes(w.haus) ? w.haus : null; waehle(a.e);
+    if (w.adresse) inhalt.push(satz(`Haus Nr. ${w.adresse}${haus ? ' · ' + GS.einheitenText(haus.w) : ''}`, 'fett')); inhalt.push(leise(`${w.adresse ? 'Abschnitt ' : ''}${GS.nummern(D, a)} · ${GS.einheitenText(a.w)}`));
+    if (a.ganz) inhalt.push(satz(`✓ Erledigt am ${GS.zeit(a.zeit)}`, 'fertig'), taste('rand', 'Doch noch offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)));
+    else {
+      if (a.nf) { const k = GS.kantenText(a, stand); inhalt.push(satz('✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`].filter(Boolean).join(', ') || 'Teilweise erledigt'), 'fertig')); }
+      inhalt.push(taste('gruen', a.nf ? '✓ Der Rest ist auch erledigt' : eine && str.length === a.e.length ? '✓ Erledigt' : '✓ Dieser Abschnitt ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)));
+    }
+    const marke = haus && GS.kanten(a, stand).some((k) => k.e === haus);                  // steht hier schon das gelbe Schild?
+    if (a.e.length > 1) inhalt.push(taste('rand', marke ? 'Nur bis zu einem anderen Haus …' : haus ? `Nur bis Nr. ${haus.n} erledigt …` : 'Nur bis zu einem Haus erledigt …', () => bisModus(a, marke ? null : haus)));
+    if (eine && str.length > a.e.length && offene(str).length > rest.length) inhalt.push(taste('rand', [`✓ Ganze ${ganzeStrasse(name)} ist erledigt`, el('small', {}, GS.einheitenText(GS.summe(str)))], () => abhaken(offene(str), 1, `${name} erledigt`)));
+    for (const p of P) if (!p.weg && ringe(p).some((r) => { const m = r.map(M.hin); return a.e.some((e) => FORM.innen(M.ort[e.i].p, m)); })) inhalt.push(stelleKnopf(p));
+    inhalt.push(el('div', { className: 'paar' }, a.nf && !a.ganz ? taste('rand flach', 'Alles wieder offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null, taste('rand flach', 'Abschnitt ändern …', () => aendernBlatt(id))));
+    blatt(name, inhalt, { art: 'abschnitt', still: w.still, neu: () => { const b = zuAb[(haus || a.e[0]).i]; abschnittBlatt(b.id, { ...w, still: true }); } }); if (!w.still) hin(kastenVon(indizes(a.e)), 17.4);
+  }
+  const stelleKnopf = (p) => el('button', { type: 'button', className: 'stelle', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, 'Problemstelle ' + p.name), el('br'), el('span', { className: 'leise' }, p.kommentare.length || p.hinweis ? 'Hinweise lesen' : 'Noch kein Hinweis')));
+  const zeile = (titel, klein, tun, haken) => el('li', {}, el('button', { type: 'button', onclick: tun }, el('span', {}, el('b', {}, titel), el('small', {}, klein))), haken ? el('button', { type: 'button', className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), 'aria-pressed': String(!!haken.ganz), 'aria-label': `${haken.name} erledigt`, onclick: haken.tun }, el('i', {}, '✓')) : null);
+  const standText = (q) => (q.ganz ? `${GS.einheitenText(q.w)}, erledigt` : q.nf ? `${GS.zahl(q.wf)} von ${GS.einheitenText(q.w).replace('keine Wohneinheiten bekannt', '0 Wohneinheiten')} erledigt` : GS.einheitenText(q.w));
+
+  const einfach = (t) => t.toLowerCase().replace(/ß/g, 'ss').replace(/strasse|str\.?(?=\s|\d|$)/g, 'str').replace(/[^a-z0-9äöü]/g, '');
+  let suche = '';
+  function liste_() {
+    const f = GS.fortschritt(D, stand), m = /^(.*?[^\d\s\/])\s*(\d+(?:\s*\/\s*\d+)?)\s*$/.exec(suche), wort = einfach(m ? m[1] : suche), nr = m ? m[2].replace(/\s/g, '') : null, ul = $('strassenliste'); if (!ul) return;
+    $('rest').textContent = f.ganz ? 'Alles erledigt.' : f.nf ? `Noch offen: ca. ${GS.zahl(f.w - f.wf)} von ${GS.zahl(f.w)} Wohneinheiten` : `Zusammen ${GS.einheitenText(f.w)}`;
+    const zeilen = []; let passend = f.strassen.filter((s) => einfach(s.name).includes(wort)); if (nr && passend.some((s) => einfach(s.name).startsWith(wort))) passend = passend.filter((s) => einfach(s.name).startsWith(wort));
+    if (nr) for (const h of M.nummern.filter((h) => h.t === nr && passend.some((s) => s.name === h.s)).slice(0, 8)) zeilen.push(zeile(`${h.s} ${h.t}`, 'Haus auf der Karte zeigen', () => zeigeHaus(h)));
+    for (const s of passend) zeilen.push(zeile(s.name, standText(s), () => strasseBlatt(s.name), { ...s, tun: () => abhaken(s.e, s.ganz ? 0 : 1, s.ganz ? `${s.name} ist wieder offen` : `${s.name} erledigt`) }));
+    ul.replaceChildren(...(zeilen.length ? zeilen : [el('li', {}, el('p', { className: 'leise', style: 'padding:14px 0' }, nr ? 'Diese Hausnummer gibt es im Bezirk nicht.' : 'Keine Straße gefunden.'))]));
+  }
+  function strassenBlatt() {
+    suche = ''; const feld = el('input', { type: 'text', inputMode: 'text', placeholder: 'Straße oder Adresse suchen', autocomplete: 'off', 'aria-label': 'Straße oder Adresse suchen', enterKeyHint: 'search', oninput: (e) => { suche = e.target.value.trim(); liste_(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); const b = $('strassenliste').querySelector('li>button'); if (b && suche) b.click(); } } });
+    feld.setAttribute('autocorrect', 'off'); feld.setAttribute('spellcheck', 'false');
+    waehle(null); blatt('Straßen', [el('div', { className: 'feld' }, feld), el('p', { className: 'leise', id: 'rest' }), el('ul', { className: 'liste', id: 'strassenliste' })], { hoch: true, art: 'liste', neu: liste_ }); liste_();
+  }
+  function strasseBlatt(name, still) {
+    const alle = AB.filter((a) => a.strassen.includes(name)); if (alle.length === 1) { abschnittBlatt(alle[0].id, { still }); if (!still) hin(kastenVon(indizes(alle[0].e)), 17.4, true); return; }
+    const l = D.e.filter((e) => e.s === name), rest = offene(l); waehle(l);
+    blatt(name, [leise(`${GS.einheitenText(GS.summe(l))} in ${alle.length} Abschnitten`), rest.length ? taste('gruen', '✓ Ganze Straße ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)) : satz('✓ Alles erledigt', 'fertig'),
+      el('ul', { className: 'liste' }, alle.map((a) => { const n = GS.nummern(D, a); return zeile(n, standText(a), () => abschnittBlatt(a.id), { ...a, name: `${name} ${n}`, tun: () => { const z = tat(() => setze(a.e, a.ganz ? 0 : 1)); strasseBlatt(name, true); melde(`${n} ${a.ganz ? 'wieder offen' : 'erledigt'}`, ['Rückgängig', z]); } }); }))], { art: 'strasse', still, neu: () => strasseBlatt(name, true) });
+    if (!still) hin(kastenVon(indizes(l)), 17.4, true);
+  }
+  function zeigeHaus(h) { abschnittBlatt(zuAb[h.e].id, { haus: D.e[h.e], adresse: h.t }); hin([h.p[0] - 25, h.p[1] - 25, h.p[0] + 25, h.p[1] + 25], 18, true); nadelAn(h.g); }
+  let nadel; const nadelWeg = () => { if (nadel) nadel.remove(); nadel = null; }; function nadelAn(g) { nadelWeg(); nadel = new maplibregl.Marker({ color: FARBE.blau }).setLngLat(g).addTo(map); }
+
+  // ---------------------------------------------------------------- Modus: Häuser auswählen oder einkreisen
+  // Kopf und Leiste verschwinden; oben steht, was zu tun ist, unten sind die Tasten.
+  // m: art, klasse (rot, gruen, blau), titel, tasten() -> Reihen aus Tasten, finger (ein Finger zeichnet), tippt(Ort), strich(Ring), zurueck() nach dem Abbrechen
+  function modusAn(m) {
+    if (!$('blatt').hidden) { $('blatt').hidden = true; offen = neuZeichnen = null; } waehle(null); nadelWeg(); $('meldung').hidden = true; seiteMerken();
+    modus = m; document.body.classList.add('malt'); document.body.classList.toggle('blauer', m.klasse === 'blau'); $('malkopf').className = 'k-' + m.klasse; $('malkopf').hidden = $('malfuss').hidden = false; $('maltitel').textContent = m.titel;
+    if (m.finger) { map.cooperativeGestures.enable(); map.doubleClickZoom.disable(); } malen();
+  }
+  const malText = (t) => { $('maltext').textContent = t; };
+  const malTasten = (...reihen) => $('malfuss').replaceChildren(...reihen.map((r) => el('div', { className: 'paar' }, r)));
+  function modusEnde() { const m = modus; modus = null; strichWeg(); document.body.classList.remove('malt'); $('malkopf').hidden = $('malfuss').hidden = true; map.getSource('entwurf').setData(LEER); if (m.finger) { map.cooperativeGestures.disable(); map.doubleClickZoom.enable(); } waehle(null); malen(); return m; }
+  function modusAus() { if (!modus) return; const m = modusEnde(); seiteWeg(); if (m.zurueck) m.zurueck(); }                  // Abbrechen
+
+  // Teilstand: bis zu welchem Haus sind die Säcke verteilt?
+  function bisModus(a, haus) {
+    const ziele = new Map(), erlaubt = new Set(indizes(a.e)), einseitig = a.e.every((e) => e.g === a.e[0].g); let seite = false, letztes = null, an = [], aus = [], wort = '';
+    const fuer = (e) => e.s + (seite ? '|' + e.g : '');
+    const setz = (e) => { const v = GS.vorschlag(a, e, stand); if (!letztes) seite = v.seite; letztes = e; const alt = ziele.get(fuer(e)); ziele.set(fuer(e), { e, zurueck: alt ? alt.zurueck : v.zurueck }); rechne(); };
+    const rechne = () => {
+      an = []; aus = []; for (const z of ziele.values()) { const [x, y] = GS.bisHaus(a, z.e, { zurueck: z.zurueck, seite }, stand); an.push(...x); aus.push(...y); }
+      const h = { ...stand.h }; for (const e of aus) h[e.k] = [0, 0]; for (const e of an) h[e.k] = [1, 0]; modus.probe = an.length ? { ...stand, h } : null; malen(); const w = GS.summe(a.e.filter((e) => h[e.k] && h[e.k][0]));
+      const z = letztes && ziele.get(fuer(letztes)), ab = z && z.zurueck ? a.e.filter((e) => fuer(e) === fuer(letztes)).pop() : null; wort = z ? GS.bisText(letztes, ab !== letztes && ab) : '';
+      malText(letztes ? `${gross(wort)}: ${a.w ? `ca. ${GS.zahl(w)} von ${GS.zahl(a.w)} Wohneinheiten, ` : ''}auf der Karte grün. Passt es nicht, einfach ein anderes Haus antippen.` : 'Das letzte Haus antippen, das schon Säcke hat.');
+      malTasten(letztes ? [taste('rand', '⇄ Vom anderen Ende her', () => { const z = ziele.get(fuer(letztes)); z.zurueck = !z.zurueck; rechne(); }), einseitig ? null : taste('rand', seite ? 'Beide Straßenseiten' : 'Nur diese Straßenseite', () => { const z = ziele.get(fuer(letztes)); seite = !seite; ziele.clear(); ziele.set(fuer(letztes), z); rechne(); })] : [],
+        [taste('rand', 'Abbrechen', modusAus), taste('gruen', 'Passt so', fertig, { disabled: !an.length })]);
+    };
+    const fertig = () => {
+      const l = letztes; modusEnde(); seiteWeg(); const z = tat(() => { setze(aus, 0); setze(an, 1); }); melde(`${l.s} ${wort} erledigt`, ['Rückgängig', z]);
+    };
+    modusAn({ art: 'bis', klasse: 'gruen', titel: `${a.s}: bis zu welchem Haus?`, zurueck: () => abschnittBlatt(a.id, { still: true, haus }), tippt: (o) => { const t = treffer(o, erlaubt, 60); if (t) setz(D.e[t.e]); else malText('Bitte ein Haus aus diesem Abschnitt antippen (blau umrandet).'); } });
+    waehle(a.e); hin(kastenVon([...erlaubt]), 18, true); if (haus) setz(haus); else rechne();
+  }
+
+  // ---------------------------------------------------------------- Abschnitte anpassen
+  const neuerAbschnitt = (l, id) => { stand.a[id || GS.neuerSchluessel('a')] = [l.map((e) => e.k), Math.max(GS.jetzt(), ...Object.values(stand.a).map((q) => q[1] + 1))]; };
+  const grundabschnitte = (a) => new Set(a.e.map((e) => e.z)), eigeneIn = (z) => Object.keys(stand.a).filter((i) => stand.a[i][0] && stand.a[i][0].some((k) => D.nach.has(k) && z.has(D.e[D.nach.get(k)].z)));
+  function aendernBlatt(id, still) {
+    const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const seite = [0, 1].map((g) => a.e.filter((e) => e.g === g)), eigene = eigeneIn(grundabschnitte(a)); waehle(a.e);
+    const danach = (haus, text, z) => { abschnittBlatt(zuAb[haus.i].id); melde(text, ['Rückgängig', z]); }, inhalt = [leise(`${a.s} ${GS.nummern(D, a)}. Häkchen bleiben erhalten.${team ? ' Gilt für das ganze Team.' : ''}`)];
+    if (a.e.length > 1) inhalt.push(taste('rand', 'An einem Haus teilen …', () => teilModus(a)));
+    if (seite[0].length && seite[1].length) inhalt.push(taste('rand', 'Straßenseiten trennen', () => { const z = tat(() => neuerAbschnitt(seite[1])); danach(seite[1][0], 'Jede Straßenseite ist jetzt ein eigener Abschnitt.', z); }));
+    inhalt.push(taste('rand', 'Häuser dazunehmen oder wegnehmen …', () => haeuserModus(a)));
+    if (eigene.length) inhalt.push(taste('rand flach', 'Zurück zur ursprünglichen Einteilung', () => { const z = tat(() => { for (const i of eigene) stand.a[i] = [null, GS.neueZeit(stand.a[i])]; }); danach(a.e[0], 'Wieder die ursprüngliche Einteilung.', z); }));
+    blatt('Abschnitt ändern', inhalt, { art: 'aendern', still, neu: () => aendernBlatt(id, true) });
+  }
+  function teilModus(a) {
+    const erlaubt = new Set(indizes(a.e)); let erste = [];
+    const zeige = (e) => {
+      erste = e ? a.e.slice(0, a.e.indexOf(e) + 1) : []; const zweite = a.e.slice(erste.length), gut = erste.length && zweite.length; waehle(erste.length ? erste : a.e);
+      malText(!e ? 'Das letzte Haus antippen, das noch zum ersten Teil gehört.' : gut ? `Blau, bis Nr. ${e.n}: ${GS.einheitenText(GS.summe(erste))}. Der andere Teil: ${GS.einheitenText(GS.summe(zweite))}.` : 'Das ist schon das letzte Haus. Bitte eines davor antippen.');
+      malTasten([taste('rand', 'Abbrechen', modusAus), taste('blau', 'Hier teilen', () => { modusEnde(); const z = tat(() => neuerAbschnitt(erste)); abschnittBlatt(zuAb[erste[0].i].id); melde('Geteilt. Das sind jetzt zwei Abschnitte.', ['Rückgängig', z]); }, { disabled: !gut })]);
+    };
+    modusAn({ art: 'teilen', klasse: 'blau', titel: `${a.s} teilen`, zurueck: () => aendernBlatt(a.id, true), tippt: (o) => { const t = treffer(o, erlaubt, 60); if (t) zeige(D.e[t.e]); } }); hin(kastenVon([...erlaubt]), 18, true); zeige(null);
+  }
+  function haeuserModus(a) {
+    const wahl = new Set(indizes(a.e)), liste = () => D.e.filter((e) => wahl.has(e.i)), umschalten = (l) => { const raus = l.every((i) => wahl.has(i)); for (const i of l) if (raus) wahl.delete(i); else wahl.add(i); zeige(); };
+    const zeige = () => {
+      const l = liste(); waehle(l); malText(`Blau gehört dazu: ${GS.einheitenText(GS.summe(l))}. Häuser antippen oder einkreisen. Mit zwei Fingern verschieben.`);
+      malTasten([taste('rand', 'Abbrechen', modusAus), taste('blau', 'Passt so', () => {
+        modusEnde(); if (l.length === a.e.length && a.e.every((e) => wahl.has(e.i))) { abschnittBlatt(a.id); return; }
+        const z = tat(() => neuerAbschnitt(l, a.eigen ? a.id : null)); abschnittBlatt(zuAb[l[0].i].id); melde('Abschnitt geändert', ['Rückgängig', z]);
+      }, { disabled: !l.length })]);
+    };
+    modusAn({ art: 'haeuser', klasse: 'blau', finger: true, titel: `Was gehört zu ${a.s}?`, zurueck: () => aendernBlatt(a.id, true),
+      tippt: (o) => { const t = treffer(o); if (!t) return; if (!t.strasse) { umschalten([t.e]); return; } const b = indizes(zuAb[t.e].e); if (b.every((i) => wahl.has(i))) malText('Zum Wegnehmen bitte die einzelnen Häuser antippen oder einkreisen.'); else { for (const i of b) wahl.add(i); zeige(); } },
+      strich: (r) => { const l = D.e.filter((e) => FORM.innen(M.ort[e.i].p, r)).map((e) => e.i); if (l.length) umschalten(l); } });
+    hin(kastenVon([...wahl]), 17.8, true); zeige();
+  }
+
+  // ---------------------------------------------------------------- Problemstellen
+  const eintrag = (s) => (stand.p[s] = stand.p[s] || { k: {} });
+  function problemListe(still) {
+    waehle(null); const da = P.filter((p) => !p.weg), weg = P.filter((p) => p.weg), z = (p) => el('li', { className: p.weg ? 'weg' : '' }, el('button', { type: 'button', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, p.name), el('small', {}, p.weg ? 'entfernt' : p.kommentare.length ? p.kommentare[p.kommentare.length - 1].text.slice(0, 60) : p.hinweis || 'Noch kein Hinweis'))));
+    blatt('Problemstellen', [el('ul', { className: 'liste' }, da.map(z)), taste('rot', 'Neue Problemstelle einkreisen', () => malModus(null)), weg.length ? el('h3', {}, 'Entfernt') : null, weg.length ? el('ul', { className: 'liste' }, weg.map(z)) : null], { hoch: true, art: 'probleme', still, neu: () => problemListe(true) });
+  }
+  const teilHinweis = () => (team ? 'Gespeichert, die anderen sehen es gleich.' : 'Gespeichert. Mit „Teilen“ kommt es zu den anderen.');
+  function problemBlatt(s, schreiben, still) {
+    const p = problem(s); if (!p) { zu(); return; } waehle(null); const i = [], neu = () => problemBlatt(s, null, true), aendern = (f) => { const z = tat(() => f(eintrag(s))); return () => { z(); if (problem(s)) problemBlatt(s); else zu(); }; };
+    if (p.weg) i.push(satz('Diese Problemstelle ist entfernt.'), taste('rand', 'Wieder einblenden', () => { aendern((x) => { x.w = [0, GS.neueZeit(x.w)]; }); problemBlatt(s); }));
+    else {
+      if (p.hinweis) i.push(satz(p.hinweis));
+      for (const k of p.kommentare) i.push(el('div', { className: 'wort' }, el('p', {}, k.text, el('small', {}, GS.zeit(k.t))), el('button', { type: 'button', 'aria-label': 'Kommentar löschen', onclick: () => { const z = aendern((x) => { x.k[k.id] = [x.k[k.id][0], '', 1]; }); problemBlatt(s); melde('Kommentar gelöscht', ['Rückgängig', z]); } }, 'Löschen')));
+      if (!p.hinweis && !p.kommentare.length && !schreiben) i.push(leise('Noch kein Hinweis. Was müssen die Kameraden hier wissen?'));
+      if (schreiben) {
+        const feld = el('textarea', { maxLength: 500, placeholder: 'Zum Beispiel: Wendeplatte zugeparkt, zu Fuß laufen', 'aria-label': 'Kommentar' }), name = schreiben === 'neu' ? el('input', { type: 'text', maxLength: 50, value: p.name, 'aria-label': 'Name der Problemstelle' }) : null;
+        const speichere = () => { const t = GS.sauber(feld.value, 500).trim(), n = name && GS.sauber(name.value, 50).trim(); if (!t && !(n && n !== p.name)) { problemBlatt(s); return; } aendern((x) => { if (t) x.k[GS.jetzt().toString(36) + GS.zufall()] = [GS.jetzt(), t, 0]; if (n && n !== p.name) x.n = [n, GS.neueZeit(x.n)]; }); problemBlatt(s); melde(teilHinweis()); };
+        i.push(name ? el('div', { style: 'margin:6px 0 10px' }, name) : null, feld, el('div', { className: 'paar' }, taste('rand', 'Abbrechen', () => problemBlatt(s)), taste('blau', 'Speichern', speichere))); blatt(p.name, i, { nr: p.nr, art: 'problem' }); if (schreiben !== 'neu') feld.focus(); return;
+      }
+      i.push(taste('blau', 'Kommentar schreiben', () => problemBlatt(s, 'text')), taste('rand', 'Neu einkreisen', () => malModus(s)),
+        el('div', { className: 'paar' }, taste('rand flach', 'Umbenennen', () => problemBlatt(s, 'neu')), taste('rand flach', 'Entfernen', () => { const z = aendern((x) => { x.w = [1, GS.neueZeit(x.w)]; }); zu(); melde(`Problemstelle ${p.name} entfernt`, ['Rückgängig', z]); })));
+      if (!p.neu && (p.versetzt || p.umbenannt)) i.push(taste('rand flach', 'Zurück zur Grundkarte', () => { const z = aendern((x) => { if (x.u) x.u = [null, GS.neueZeit(x.u)]; if (x.n) x.n = [null, GS.neueZeit(x.n)]; }); problemBlatt(s); melde('Wieder wie in der Grundkarte', ['Rückgängig', z]); }));
+    }
+    blatt(p.name, i, { nr: p.nr, art: 'problem', still, neu });
+    if (p.umriss.length && !still) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6);
+  }
+
+  // Einkreisen mit dem Finger; aus dem Strich wird sofort eine schöne Form
+  function malModus(s) {
+    const p = s && problem(s); let teile = [];
+    const zeige = () => {
+      const n = teile.length; malText(n ? 'Passt die Form? Du kannst auch noch eine zweite Stelle einkreisen.' : 'Mit einem Finger einmal drumherum fahren. Mit zwei Fingern verschieben und zoomen.');
+      map.getSource('entwurf').setData(sammlung(teile.map((t) => { const g = FORM.glatt(t.formen[t.i].ring); return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...g, g[0]].map(M.her)] } }; })));
+      malTasten(n ? [taste('rand', 'Andere Form', () => { const t = teile[n - 1]; t.i = (t.i + 1) % t.formen.length; zeige(); }), taste('rand', 'Nochmal zeichnen', () => { teile = []; zeige(); })] : [], [taste('rand', 'Abbrechen', modusAus), taste('rot', 'Passt so', fertig, { disabled: !n })]);
+    };
+    const fertig = () => {
+      const [w, u, o, n] = D.rahmen, r = teile.map((t) => gerundet(t.formen[t.i].ring)); if (r.some((q) => q.some(([x, y]) => x < w || x > o || y < u || y > n))) { malText('Das liegt außerhalb der Karte. Bitte näher am Bezirk einkreisen.'); return; }
+      const k = s || GS.neuerSchluessel('n'), m = teile[0].strich.reduce((a, q) => [a[0] + q[0] / teile[0].strich.length, a[1] + q[1] / teile[0].strich.length], [0, 0]), nah = D.e.map((e) => [Math.hypot(M.ort[e.i].p[0] - m[0], M.ort[e.i].p[1] - m[1]), e.s]).sort((a, b) => a[0] - b[0])[0][1];
+      modusEnde(); tat(() => { const x = eintrag(k); if (!s) x.n = [nah, GS.jetzt()]; x.u = [r.slice(0, 6), GS.neueZeit(x.u)]; }); problemBlatt(k, s ? undefined : 'neu'); if (s) melde(teilHinweis());
+    };
+    modusAn({ art: 'malen', s, klasse: 'rot', finger: true, titel: p ? `${p.name} neu einkreisen` : 'Neue Problemstelle einkreisen', zurueck: () => { if (s) problemBlatt(s); },
+      zuKlein: () => malText('Das war zu klein. Bitte einmal ganz um die Stelle herumfahren.'),
+      strich: (r) => { teile = teile.filter((t) => !t.strich.some((q) => FORM.innen(q, r)) && !r.some((q) => FORM.innen(q, t.strich))); teile.push({ strich: r, formen: FORM.formen(r, M.gebaeude, M.wege), i: 0 }); zeige(); } });
+    zeige(); if (p) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6, true); else if (map.getZoom() < 15.5) malText('Erst mit zwei Fingern heranzoomen, dann mit einem Finger einmal drumherum fahren.');
+  }
+
+  // Der Finger: kurz tippen oder einen Strich ziehen
+  function strichWeg() { strich = null; $('strich').firstElementChild.setAttribute('d', ''); }
+  function strichAn(p) { strich = [p]; }
+  function strichWeiter(p) { const l = strich[strich.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) < 3) return; strich.push(p); $('strich').firstElementChild.setAttribute('d', 'M' + strich.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L')); }
+  function strichFertig() {
+    const s = strich; strichWeg(); if (!s || !modus) return; const weit = Math.max(...s.map((q) => Math.hypot(q.x - s[0].x, q.y - s[0].y)));
+    if (weit < 10) { if (modus.tippt) modus.tippt(map.unproject([s[0].x, s[0].y])); return; }
+    const r = FORM.strichFlaeche(s.map((p) => { const g = map.unproject([p.x, p.y]); return M.hin([g.lng, g.lat]); })); if (r) modus.strich(r); else if (modus.zuKlein) modus.zuKlein();
+  }
+  function malGesten() {
+    // Sonst rechnet der Browser nach dem Strich noch einen Wischer aus und verschluckt den nächsten Tipp auf „Passt so“
+    const f = map.getCanvasContainer(), malt = () => modus && modus.finger; for (const a of ['touchstart', 'touchmove']) f.addEventListener(a, (e) => { if (malt() && e.cancelable) e.preventDefault(); }, { passive: false });
+    map.on('touchstart', (e) => { if (!malt()) return; if (e.points.length === 1) strichAn(e.point); else strichWeg(); });
+    map.on('touchmove', (e) => { if (!malt() || !strich) return; if (e.points.length !== 1) strichWeg(); else strichWeiter(e.point); });
+    map.on('touchend', () => { if (malt() && strich) strichFertig(); }); map.on('touchcancel', strichWeg);
+    map.on('mousedown', (e) => { if (malt() && e.originalEvent.button === 0) { e.preventDefault(); strichAn(e.point); } }); map.on('mousemove', (e) => { if (malt() && strich) strichWeiter(e.point); }); window.addEventListener('mouseup', () => { if (malt() && strich) strichFertig(); });
+  }
+
+  // ---------------------------------------------------------------- Teilen: im Team von selbst, sonst als Nachricht
+  const zaehle = (z) => { const f = GS.fortschritt(D, z), p = GS.probleme(D, z).filter((q) => q.neu || q.versetzt || q.umbenannt || q.weg || q.kommentare.length).length, a = Object.values(z.a).filter((q) => q[0]).length, t = []; if (f.nf) t.push(f.wf ? `${GS.einheitenText(f.wf)} erledigt` : 'einzelne Häuser erledigt'); if (p) t.push(p === 1 ? 'Angaben zu 1 Problemstelle' : `Angaben zu ${p} Problemstellen`); if (a) t.push(a === 1 ? '1 geänderter Abschnitt' : `${a} geänderte Abschnitte`); return t; };
+  async function kopiere(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const f = el('textarea', { value: t, readOnly: true, style: 'position:fixed;top:0;opacity:0' }); document.body.append(f); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { /* dann eben von Hand */ } f.remove(); return ok; } }
+  async function verschicke(text, kopiert) {
+    const kopieren = async () => { if (await kopiere(text)) melde(kopiert); else blatt('Zum Kopieren', [satz('Text markieren und kopieren:'), el('textarea', { value: text, readOnly: true, style: 'height:260px' })], { hoch: true }); };
+    if (navigator.share) { try { await navigator.share({ text }); } catch (e) { if (e.name !== 'AbortError') await kopieren(); } } else await kopieren();
+  }
+  function teilenBlatt(still) { if (team) teamBlatt(still); else ohneTeamBlatt(); }
+  function ohneTeamBlatt() {
+    waehle(null); const f = el('input', { type: 'text', placeholder: 'XXXX-XXXX-XXXX-XXXX', autocomplete: 'off', 'aria-label': 'Team-Code', maxLength: 200 }); f.setAttribute('autocapitalize', 'characters'); f.setAttribute('autocorrect', 'off'); f.setAttribute('spellcheck', 'false');
+    blatt('Stand teilen', [satz('Im Team sehen alle auf ihrem Handy denselben Stand, ganz von selbst: Häkchen, Problemstellen, Kommentare und geänderte Abschnitte.'), taste('blau', 'Team anlegen', (e) => teamAnlegen(e.target)), el('h3', {}, 'Eingeladen worden?'), leise('Einfach den Link in der Einladung antippen. Oder hier den Code eintippen:'), f,
+      taste('rand', 'Beitreten', () => { const c = TEAM.liesCode(GS.teamAusText(f.value) || f.value); if (c) beitreten(c); else melde('Der Code hat 16 Zeichen. Bitte noch einmal prüfen.'); }), el('h3', {}, 'Ohne Team'), taste('rand', 'Stand als Nachricht schicken', nachrichtBlatt),
+      leise('Im Team liegt der Stand verschlüsselt in einem Speicher bei Google Firebase in Belgien. Lesen kann ihn nur, wer den Link oder den Code hat. Dein Standort wird nie übertragen.')], { art: 'teilen', hoch: true });
+  }
+  function nachrichtBlatt() {
+    waehle(null); const t = zaehle(stand), text = () => GS.nachricht(D, stand, ADRESSE), f = el('input', { type: 'text', placeholder: 'Nachricht oder Link', autocomplete: 'off', 'aria-label': 'Nachricht oder Link einfügen' });
+    blatt('Stand als Nachricht', [satz(t.length ? t.join(', ') + '.' : 'Noch nichts erledigt oder geändert.'), leise('Verschickt eine Nachricht mit Link. Wer den Link öffnet, übernimmt Deinen Stand in seine Karte.'),
+      taste('blau', navigator.share ? 'Verschicken' : 'Nachricht kopieren', () => verschicke(text(), 'Kopiert. Jetzt in WhatsApp oder in eine Mail einfügen.')), navigator.share ? taste('rand', 'Nachricht kopieren', async () => { if (await kopiere(text())) melde('Kopiert. Jetzt in WhatsApp oder in eine Mail einfügen.'); }) : null,
+      el('h3', {}, 'Nur die Karte weitergeben'), taste('rand', 'Link zur Karte kopieren', async () => { if (await kopiere(ADRESSE)) melde('Link zur Karte kopiert (ohne Deinen Stand).'); }),
+      el('h3', {}, 'Nachricht von anderen einfügen'), leise('Nur nötig, wenn das Antippen des Links nicht klappt.'), f, taste('rand', 'Übernehmen', () => { const c = GS.teamAusText(f.value), s = GS.ausText(f.value); if (c) beitreten(TEAM.liesCode(c)); else if (s) uebernehmen(s); else melde('Darin steckt kein Stand. Bitte die ganze Nachricht einfügen.'); })], { art: 'nachricht', hoch: true });
+  }
+  function uebernehmen(text) {
+    let z; try { z = GS.auspacken(text, D); } catch (e) { blatt('Link nicht lesbar', [satz(e.message === 'bezirk' ? 'Dieser Stand gehört zu einem anderen Bezirk.' : e.message === 'version' ? 'Dieser Stand kommt aus einer neueren Karte. Bitte die Seite neu laden.' : 'Der Link ist unvollständig oder beschädigt. Bitte noch einmal schicken lassen.')]); return; }
+    const t = zaehle(z); if (GS.alsText(GS.zusammen(stand, z), D) === GS.alsText(stand, D)) { zu(); melde('Diesen Stand hast Du schon.'); return; }
+    blatt('Stand übernehmen?', [satz((t.length ? 'Die Nachricht enthält: ' + t.join(', ') : 'Die Nachricht enthält Änderungen') + '.'), leise('Deine eigenen Häkchen und Kommentare bleiben erhalten.'), taste('blau', 'Übernehmen', () => { const zurueck = tat(() => { stand = GS.zusammen(stand, z); }); zu(); melde('Stand übernommen', ['Rückgängig', zurueck]); }), taste('rand', 'Nicht übernehmen', () => zu())], { art: 'uebernehmen' });
+  }
+
+  // ---------------------------------------------------------------- Team
+  const EINLADUNG = () => ADRESSE + '#g=' + TEAM.zeigeCode(team.code);
+  const teamLage = () => ({ gut: `✓ Abgeglichen${team.zeit ? ', zuletzt ' + GS.zeit(team.zeit).split(', ')[1] : ''}`, offen: 'Wird gerade übertragen …', netz: 'Gerade kein Netz. Deine Änderungen sind auf dem Handy gespeichert und werden nachgereicht.', voll: 'Der gemeinsame Speicher ist voll. Bitte alte Kommentare löschen.', neuer: 'Das Team benutzt eine neuere Fassung der Karte. Bitte die Seite neu laden.' })[team.art];
+  function teamZeichen() { const b = $('k-teilen'); b.querySelector('span').textContent = team ? 'Team' : 'Teilen'; b.dataset.lage = team ? (team.art === 'gut' ? 'gut' : team.art === 'offen' ? 'offen' : 'schlecht') : ''; const t = $('teamlage'); if (t && team) { t.textContent = teamLage(); t.className = team.art === 'gut' ? 'fertig' : ''; } }
+  // Fremden Stand einarbeiten; true, wenn hier mehr drinsteht als dort
+  function nimm(text) { const fern = GS.lesen(text, D, true), neu = GS.zusammen(stand, fern), a = GS.alsText(neu, D); if (a !== GS.alsText(stand, D)) { stand = neu; speichern(); malen(); frischen(); } return a !== GS.alsText(fern, D); }
+  function teamStart(code, schluessel) {
+    merke(CODE, code); team = { code, art: 'offen', zeit: 0 };
+    lauf = TEAM.laufend({ code, bezirk: BEZIRK, schluessel, eigen: () => GS.alsText(stand, D), nimm, melde: (art) => { if (art === 'ende') { teamEnde(); if (offen === 'team') zu(); melde('Das Team wurde beendet. Dein Stand bleibt auf diesem Handy.', null, 12000); return; } team.art = art; if (art === 'gut') team.zeit = GS.jetzt(); teamZeichen(); } });
+    teamZeichen();
+  }
+  function teamEnde() { if (lauf) lauf.stopp(); lauf = team = null; merke(CODE, null); teamZeichen(); }
+  const netzfehler = 'Das braucht gerade Internet. Bitte gleich noch einmal versuchen.';
+  async function teamAnlegen(knopf) {
+    knopf.disabled = true; knopf.textContent = 'Team wird angelegt …';
+    try { const code = TEAM.neuerCode(), s = await TEAM.oeffne(code, BEZIRK); await TEAM.lege(s, GS.alsText(stand, D)); teamStart(code, s); teamBlatt(); melde('Team angelegt. Jetzt die anderen einladen.'); } catch (e) { knopf.disabled = false; knopf.textContent = 'Team anlegen'; melde(e.message === 'voll' ? 'Der Stand ist zu groß für den gemeinsamen Speicher. Bitte alte Kommentare löschen.' : netzfehler); }
+  }
+  async function beitreten(code) {
+    if (team && team.code === code) { teamBlatt(); melde('In diesem Team bist Du schon.'); return; }
+    const titel = 'Team beitreten', dort = () => offen === 'beitritt'; blatt(titel, [satz('Der Stand des Teams wird geholt …')], { art: 'beitritt' }); let s, r, fern;
+    try { s = await TEAM.oeffne(code, BEZIRK); r = await TEAM.hole(s); } catch (e) { if (dort()) blatt(titel, [satz(netzfehler), taste('blau', 'Noch einmal versuchen', () => beitreten(code))], { art: 'beitritt' }); return; }
+    if (!dort()) return; if (!r) { blatt(titel, [satz('Dieses Team gibt es nicht oder nicht mehr. Bitte die Einladung noch einmal schicken lassen.')], { art: 'beitritt' }); return; }
+    try { fern = GS.lesen(r.text, D, true); } catch (e) { blatt(titel, [satz('Das Team benutzt eine neuere Fassung der Karte. Bitte die Seite neu laden.')], { art: 'beitritt' }); return; }
+    const eigenes = zaehle(stand), dortiges = zaehle(fern), rein = (z, ersetzt) => {
+      const vorher = stand, zurueck = () => { teamEnde(); stand = vorher; speichern(); malen(); melde('Wieder wie vorher, ohne Team.'); }; teamEnde(); stand = z; speichern(); malen(); teamStart(code, s); if (!merke(ERSTER)) infoBlatt(true); else zu();
+      melde('Du bist im Team. Ab jetzt wird von selbst abgeglichen.', ersetzt ? ['Rückgängig', zurueck] : null, ersetzt ? 12000 : 6000);
+    };
+    blatt(titel, [satz(`Stand des Teams: ${dortiges.length ? dortiges.join(', ') : 'noch nichts erledigt'}.`), team ? leise('Dein bisheriges Team verlässt Du damit.') : null,
+      ...(eigenes.length ? [satz(`Auf diesem Handy ist schon etwas eingetragen: ${eigenes.join(', ')}.`), taste('blau', 'Nur den Stand des Teams nehmen', () => rein(fern, true)), taste('rand', 'Meine Einträge ins Team mitnehmen', () => rein(GS.zusammen(stand, fern)))] : [taste('blau', 'Beitreten', () => rein(fern))]), taste('rand flach', 'Abbrechen', () => zu())], { art: 'beitritt' });
+  }
+  function teamBlatt(still) {
+    waehle(null); blatt('Team', [el('p', { id: 'teamlage' }), taste('blau', 'Andere einladen', () => verschicke(`Gelbe Säcke, ${D.name}: unsere gemeinsame Karte. Link antippen und beitreten, dann sehen wir alle denselben Stand.\n${EINLADUNG()}`, 'Einladung kopiert. Jetzt in WhatsApp einfügen.')),
+      leise('Oder den Code eintippen lassen (Teilen → Beitreten):'), satz(TEAM.zeigeCode(team.code), 'code'), leise('Wer Link oder Code hat, sieht alles und kann alles ändern.'), taste('rand', 'Stand als Nachricht schicken', nachrichtBlatt), taste('rand flach', 'Team verlassen …', verlassenBlatt)], { art: 'team', still, neu: () => teamBlatt(true) }); teamZeichen(); if (lauf && !still) lauf.jetzt();
+  }
+  function verlassenBlatt() {
+    blatt('Team verlassen?', [satz('Dein Stand bleibt auf diesem Handy, wird aber nicht mehr abgeglichen.'), taste('rand', 'Nur ich verlasse das Team', () => { teamEnde(); zu(); melde('Du hast das Team verlassen.'); }), el('h3', {}, 'Für alle beenden'), leise('Löscht den gemeinsamen Stand aus dem Speicher, zum Beispiel wenn der Bezirk fertig ist. Bei allen hört der Abgleich auf, ihre Karten bleiben, wie sie sind.'),
+      taste('rot', 'Team für alle beenden', async (e) => { const k = e.target; k.disabled = true; try { await TEAM.loesche(await TEAM.oeffne(team.code, BEZIRK)); teamEnde(); zu(); melde('Team beendet und gemeinsamer Stand gelöscht.'); } catch (x) { k.disabled = false; melde(netzfehler); } })], { art: 'team' });
+  }
+  function ausAdresse() {
+    const h = location.hash, s = GS.ausText(h), c = GS.teamAusText(h); if (h) history.replaceState(history.state, '', location.pathname + location.search);
+    if (c) { const k = TEAM.liesCode(c); if (k) beitreten(k); else blatt('Team beitreten', [satz('Der Link ist unvollständig. Bitte noch einmal schicken lassen.')]); } else if (s) uebernehmen(s); return !!(s || c);
+  }
+  window.addEventListener('hashchange', () => { if (document.body.dataset.fertig) ausAdresse(); });
+
+  // ---------------------------------------------------------------- Standort
+  const ort = { id: null, pos: null, drin: null, folgt: false, marke: null, licht: null, nochmal: false };
+  async function wach(an) { try { if (an && 'wakeLock' in navigator && !ort.licht) { ort.licht = await navigator.wakeLock.request('screen'); ort.licht.addEventListener('release', () => { ort.licht = null; }); } else if (!an && ort.licht) await ort.licht.release(); } catch (e) { /* ohne geht es auch */ } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ort.id !== null) wach(true); });
+  function ortKnopf() { const b = $('k-ort'); b.classList.toggle('an', ort.id !== null && !ort.folgt); b.classList.toggle('folgt', ort.id !== null && ort.folgt); b.setAttribute('aria-pressed', String(ort.id !== null)); }
+  function ortAus() { if (ort.id !== null) navigator.geolocation.clearWatch(ort.id); ort.id = ort.pos = ort.drin = null; ort.folgt = false; if (ort.marke) ort.marke.remove(); ort.marke = null; map.getSource('genau').setData(LEER); wach(false); ortKnopf(); }
+  function ortTaste() {
+    if (!navigator.geolocation) { melde('Dieses Handy verrät dem Browser keinen Standort.'); return; }
+    if (ort.id !== null) { if (ort.pos && !ort.folgt) { ort.folgt = true; ortKnopf(); ortZeigen(true); } else { ortAus(); melde('Standort ist aus', null, 2500); } return; }
+    ort.nochmal = false; ortAn();
+  }
+  function ortAn() {
+    const genau = { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 }, klappt = (p) => { const erst = !ort.pos; ort.pos = p.coords; if (erst) $('meldung').hidden = true; ortZeigen(erst); };
+    ort.folgt = true; melde('Standort wird gesucht …', null, 20000);
+    ort.id = navigator.geolocation.watchPosition(klappt, (f) => {
+      if (f.code !== 1) { if (ort.pos) return; if (WEBAPP) { ortAus(); iphoneBlatt(true); } else melde('Noch kein Standort. Am besten unter freiem Himmel warten.', null, 8000); return; }
+      ortAus(); if (!IPHONE) { melde('Standort ist gesperrt. Bitte in den Einstellungen für den Browser erlauben.', null, 9000); return; }
+      // Als App vom Home-Bildschirm lehnt das iPhone manchmal nur den ersten Versuch ab
+      if (WEBAPP && !ort.nochmal) { ort.nochmal = true; navigator.geolocation.getCurrentPosition(() => ortAn(), () => iphoneBlatt(true), genau); } else iphoneBlatt(true);
+    }, genau);
+    wach(true); ortKnopf();
+  }
+  function ortZeigen(erst) {
+    const { longitude: x, latitude: y, accuracy: g } = ort.pos, [w, s, o, n] = D.rahmen, drin = x > w && x < o && y > s && y < n;
+    if (!ort.marke) ort.marke = new maplibregl.Marker({ element: el('div', { className: 'ich', role: 'img', 'aria-label': 'Dein Standort' }) }); ort.marke.setLngLat([x, y]).addTo(map);
+    const m = M.hin([x, y]); map.getSource('genau').setData(g > 12 && g < 800 ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 49 }, (_, i) => M.her([m[0] + g * Math.cos(i * Math.PI / 24), m[1] + g * Math.sin(i * Math.PI / 24)]))] } } : LEER);
+    // Draußen: einmal melden, Karte stehen lassen. Kommt danach eine Ortung im Bezirk (die erste ist oft ungenau), springt die Karte dorthin.
+    const wechsel = erst || ort.drin !== drin; ort.drin = drin;
+    if (!drin) { if (wechsel) { const k = FORM.kasten(D.grenze.map(M.hin)), d = Math.hypot(Math.max(k[0] - m[0], 0, m[0] - k[2]), Math.max(k[1] - m[1], 0, m[1] - k[3])); melde(`Du bist gerade ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m'} vom Bezirk entfernt.`, null, 7000); } return; }
+    if (ort.folgt && !modus) map.easeTo({ center: [x, y], zoom: wechsel ? Math.max(map.getZoom(), 17) : map.getZoom(), offset: [0, -blattHoehe() / 2], duration: wechsel ? 900 : 500 }, { selbst: true });
+  }
+  // iPhone: als App vom Home-Bildschirm wird der Standort oft gesperrt, in Safari geht er. Das Symbol soll deshalb Safari öffnen.
+  function iphoneBlatt(standort) {
+    const schritte = (...l) => el('ol', { className: 'schritte' }, l.map((t) => el('li', {}, t))), ablegen = ['Auf das Teilen-Zeichen tippen (Kästchen mit Pfeil nach oben; bei neuen iPhones hinter den drei Punkten).', '„Zum Home-Bildschirm“ wählen.', 'Den Schalter „Als Web-App öffnen“ ausschalten, falls er da ist. Dann „Hinzufügen“.'];
+    const i = [], mit = () => (team ? EINLADUNG() : ADRESSE + (zaehle(stand).length ? '#s=' + GS.packen(stand, D) : ''));
+    if (WEBAPP) i.push(satz(standort ? 'Vom Home-Bildschirm gestartet läuft die Karte als eigene App. Dort sperrt das iPhone den Standort oft, auch wenn er erlaubt ist. In Safari klappt er.' : 'Die Karte läuft gerade als eigene App. In Safari funktioniert der Standort zuverlässiger.'), satz('So öffnet das Symbol künftig Safari:', 'fett'),
+      schritte(el('span', {}, 'Karte in Safari öffnen, Dein Stand kommt mit:', taste('blau', 'In Safari öffnen', () => { location.href = 'x-safari-' + mit(); }), leise('Passiert nichts? Dann den Link kopieren und in Safari oben einfügen:'), taste('rand', 'Link kopieren', async () => { if (await kopiere(mit())) melde('Link kopiert. Jetzt in Safari oben in die Adresszeile einfügen.', null, 9000); })), 'Wenn die Karte in Safari da ist: dieses alte Symbol vom Home-Bildschirm löschen.', ...ablegen.map((q, n) => (n ? q : 'In Safari auf' + q.slice(3)))));
+    else { if (standort) i.push(satz('Safari darf den Standort gerade nicht benutzen. Bitte in den iPhone-Einstellungen nachsehen:'), schritte('Apps → Safari → Standort: „Fragen“ oder „Erlauben“.', 'Datenschutz & Sicherheit → Ortungsdienste: eingeschaltet, und bei „Safari-Websites“ „Beim Verwenden der App“.', 'Danach diese Seite neu laden.')); else i.push(satz('Damit der Standort funktioniert, soll das Symbol die Karte in Safari öffnen, nicht als eigene App:'), schritte(...ablegen)); }
+    blatt(standort ? 'Standort gesperrt' : 'Auf den Home-Bildschirm', i, { hoch: true, art: 'iphone' });
+  }
+
+  // ---------------------------------------------------------------- Info
+  function infoBlatt(erstes) {
+    const linie = (svg, t) => { const d = el('div', { className: 'zeichen' }); const s = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 24">${svg}</svg>`, 'image/svg+xml').documentElement; d.append(document.importNode(s, true), el('span', {}, t)); return d; };
+    const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t);
+    const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Bezirksgrenze. Blass: Nachbarbezirk.'), linie('<path d="M23 16V3M17 8l6-6 6 6M12 13v8h22v-8" fill="none" stroke="#1b1b1b" stroke-width="2.5"/>', '„Teilen“: Im Team haben alle denselben Stand.')];
+    if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe, leise(team ? 'Testversion. Dein Standort bleibt immer auf Deinem Handy.' : 'Testversion. Alles bleibt auf Deinem Handy, bis Du es teilst.'), taste('blau', 'Los geht’s', () => zu())], { art: 'start' }); merke(ERSTER, '1'); return; }
+    const netz = leise(''); if ('caches' in window) caches.match(new URL(`daten/bezirk-${BEZIRK}.json`, location.href).href).then((r) => { netz.textContent = r ? 'Die Karte ist auf diesem Handy gespeichert und läuft auch ohne Netz.' : ''; }).catch(() => {});
+    const sicher = (titel, text, ja, tun) => blatt(titel, [satz(text), taste('rot', ja, tun), taste('rand', 'Nein', () => zu())]), eigene = Object.keys(stand.a).filter((i) => stand.a[i][0]), alle = team ? ' Das gilt für das ganze Team.' : '';
+    blatt('Info', [D.druck ? el('a', { className: 'knopf', href: 'druck/' + D.druck, target: '_blank', rel: 'noopener' }, 'Karte zum Ausdrucken (PDF, 2 × A4)') : null, IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, netz,
+      el('h3', {}, 'Wohneinheiten'), leise('Geschätzt aus dem Zensus 2022: Bekannt ist die Zahl der Wohnungen je 100-Meter-Feld, verteilt nach Größe und Art der Häuser. In der Summe passt das gut, beim einzelnen Haus kann es danebenliegen. Neubauten seit 2022 können fehlen.'),
+      el('h3', {}, 'Von vorn anfangen'), leise('Setzt alle Straßen wieder auf offen. Problemstellen, Kommentare und Abschnitte bleiben.' + alle), taste('rand', 'Alle Häkchen löschen', () => { const l = D.e.filter((e) => GS.da(stand, e)); if (!l.length) { melde('Es ist noch nichts abgehakt.'); return; } sicher('Alle Häkchen löschen?', team ? 'Damit sind bei allen im Team alle Straßen wieder offen.' : 'Am besten vorher den Stand teilen, dann gibt es eine Sicherung.', 'Ja, alle Häkchen löschen', () => { const z = tat(() => setze(l, 0)); zu(); melde('Alle Straßen sind wieder offen', ['Rückgängig', z], 10000); }); }),
+      eigene.length ? taste('rand', 'Alle Abschnitte wie am Anfang', () => { const z = tat(() => { for (const i of eigene) stand.a[i] = [null, GS.neueZeit(stand.a[i])]; }); zu(); melde('Wieder die ursprüngliche Einteilung', ['Rückgängig', z], 10000); }) : null,
+      IPHONE && !team ? leise('iPhone: Safari kann den gespeicherten Stand löschen, wenn die Karte sieben Tage lang nicht benutzt wurde. Im Team ist er sicher: einfach die Einladung noch einmal antippen.') : null,
+      el('h3', {}, 'Datenschutz'), satz('Keine Anmeldung, keine Zählung, keine Werbung. Dein Standort bleibt immer auf Deinem Handy. Häkchen, Abschnitte, Problemstellen und Kommentare bleiben dort, bis Du sie teilst.'),
+      el('p', {}, 'Im Team liegen sie verschlüsselt in einer Firebase Realtime Database von Google (Google LLC, Speicherort Belgien); den Schlüssel haben nur Handys mit dem Team-Code. Bei jedem Abgleich erhält Google technisch bedingt die IP-Adresse des Handys; dabei können Daten in die USA gelangen (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), '). „Team für alle beenden“ löscht den gemeinsamen Stand.'),
+      satz('Bitte keine Namen oder Telefonnummern in Kommentare schreiben. Die Seite liegt bei GitHub; dort wird beim Aufruf wie bei jeder Webseite die Internetadresse des Handys übertragen.'),
+      el('h3', {}, 'Kartendaten'), el('p', { className: 'leise' }, 'Straßen, Gebäude: © ', link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-Mitwirkende'), ' (ODbL), ', link('https://overturemaps.org', 'Overture Maps Foundation'), '. Hausnummern: Datenquelle LGL, ', link('https://www.lgl-bw.de', 'www.lgl-bw.de'), ', ', link('https://www.govdata.de/dl-de/by-2-0', 'dl-de/by-2-0'), `. Wohneinheiten: Schätzung aus dem Zensus 2022, © Statistisches Bundesamt, BKG, dl-de/by-2-0. Bearbeitet, Stand ${D.stand}. Kartenanzeige: MapLibre.`), leise(`Testversion, ohne Gewähr. Fassung ${KENNUNG}`)], { hoch: true, art: 'info' });
+  }
+
+  // ---------------------------------------------------------------- Los
+  function tippen(e) {
+    if (modus) { if (!modus.finger && modus.tippt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken'] }); nadelWeg();
+    if (m.length) { problemBlatt(m[0].properties.s); return; }
+    const t = treffer(e.lngLat); if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
+    const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) problemBlatt(p.s); else zu();
+  }
+  async function los() {
+    const warte = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
+    const r = await fetch(`daten/bezirk-${BEZIRK}.json?f=${KENNUNG}`); if (!r.ok) throw new Error('Daten'); D = await r.json(); if (D.fassung !== FASSUNG) throw new Error('Fassung');
+    M = vermessen(); const alt = !merke(ABLAGE) && merke(ALT); stand = laden(); if (alt) speichern(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
+    if (document.fonts) await warte(Promise.all(['500 20px "Karte Medium"', '600 20px "Karte Semibold"', '700 20px "Karte Bold"', '500 20px "Karte Medium Italic"'].map((f) => document.fonts.load(f, 'Aß1'))), 4000);
+    const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s);
+    map = new maplibregl.Map({ container: 'karte', style: stil(), bounds: [[w2, s2], [o2, n2]], fitBoundsOptions: { padding: { top: 76, bottom: 76, left: 14, right: 14 } }, maxBounds: [[w - dx, s - dy], [o + dx, n + dy]], maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150, locale: {} });
+    window.karte = map; map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.setMinZoom(11.5);
+    await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
+    map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
+    $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c);
+    if (!ausAdresse() && !merke(ERSTER)) infoBlatt(true);
+  }
+  $('k-zu').onclick = () => zu(); $('k-info').onclick = () => infoBlatt(); $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-teilen').onclick = () => teilenBlatt(); $('k-ort').onclick = ortTaste; $('k-nah').onclick = () => map.zoomIn(); $('k-weit').onclick = () => map.zoomOut();
+  los().catch((e) => { console.error(e); const l = $('laden') || document.body.appendChild(el('div', { id: 'laden' })); l.replaceChildren(el('div', {}, satz(e.message === 'Fassung' ? 'Es gibt eine neue Fassung der Karte. Bitte einmal mit gutem Netz neu laden.' : 'Die Karte lässt sich auf diesem Gerät nicht anzeigen.'), taste('blau', 'Neu laden', () => location.reload()), el('a', { className: 'knopf', href: 'druck/' + (D && D.druck || 'Bezirk_6_West_2xA4.pdf') }, 'Karte als PDF öffnen'))); });
+
+  // ---------------------------------------------------------------- Neue Fassung
+  // Das Handy lädt eine neue Fassung im Hintergrund ganz herunter (sw.js). Direkt nach dem Öffnen wechselt die Karte von selbst, mittendrin nur auf Tipp.
+  let beruehrt = false, neuLaden = false; window.addEventListener('pointerdown', () => { beruehrt = true; }, { once: true, capture: true });
+  async function neueFassung(w) {
+    const f = await new Promise((ok) => { const k = new MessageChannel(); k.port1.onmessage = (e) => ok(e.data); w.postMessage('fassung', [k.port2]); setTimeout(() => ok(null), 5000); }); if (!f) return;
+    const wechsle = () => { neuLaden = f !== KENNUNG; w.postMessage('uebernimm'); }; if (f === KENNUNG) { wechsle(); return; }
+    let schon; try { schon = sessionStorage.getItem('gelbe-saecke/fassung') === f; sessionStorage.setItem('gelbe-saecke/fassung', f); } catch (e) { schon = true; }      // nie zweimal hintereinander von selbst
+    if (!schon && !beruehrt && !modus && $('blatt').hidden && performance.now() < 20000) wechsle(); else melde('Eine neue Fassung der Karte ist da.', ['Laden', wechsle], 30000);
+  }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', async () => {
+    const sw = navigator.serviceWorker; sw.addEventListener('controllerchange', () => { if (neuLaden) location.reload(); });
+    try {
+      const a = await sw.register('sw.js'); if (!a) return; const da = (w) => { if (w && sw.controller) neueFassung(w); }; let zuletzt = Date.now();
+      a.addEventListener('updatefound', () => { const w = a.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') da(w); }); }); da(a.waiting);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - zuletzt > 1800000) { zuletzt = Date.now(); a.update().catch(() => {}); } });      // lange offene Karte
+    } catch (e) { /* ohne geht es auch, nur nicht ohne Netz */ }
+  });
+})();

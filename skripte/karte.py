@@ -321,11 +321,10 @@ alle={(a["s"],a["n"]) for a in mein if not a["u"]}; da={(s,n) for s,n,u in s1|s2
 # Kästen
 def kasten(q,inhalt,rand=True): add("kasten",q[1]-1,q[1]+q[3]+1,(f'<rect x="{q[0]}" y="{q[1]}" width="{q[2]}" height="{q[3]}" fill="#fff" stroke="#222" stroke-width=".3"/>' if rand else "")+inhalt)
 def tx(x,y,t,fs,wt=400,col="#111",anker="start",ex=""): return f'<text x="{x:.2f}" y="{y:.2f}" font-size="{fs}" font-weight="{wt}" fill="{col}" text-anchor="{anker}" {ex}>{esc(t)}</text>'
-ZR=json.load(open(base+"_zahlen.json")); tp=lambda n:f"{n:,}".replace(",","."); Z=dict(hausnummern=tp(ZR["hausnummern"]),wohneinheiten="ca. "+tp(int(round(ZR["wohneinheiten"],-2 if ZR["wohneinheiten"]>=1000 else -1)))); q=KA["titel"]; x,y,w,h=q
+ZR=json.load(open(base+"_zahlen.json")); tp=lambda n:f"{n:,}".replace(",","."); WZ="ca. "+tp(int(round(ZR["wohneinheiten"],-1))); q=KA["titel"]; x,y,w,h=q
 s=tx(x+2.6,y+8.3,C["name"],9.4,700)+tx(x+2.9,y+12.8,C["ort"],3.8,500,"#444")
 s+=f'<line x1="{x+2.8}" x2="{x+w-2.8}" y1="{y+14.7}" y2="{y+14.7}" stroke="#222" stroke-width=".25"/>'
-s+=tx(x+2.9,y+19.2,Z["hausnummern"],4.3,700)+tx(x+2.9+tw(Z["hausnummern"],4.3)+1.3,y+19.2,"Hausnummern",3.3,400)
-s+=tx(x+2.9,y+23.9,Z["wohneinheiten"],4.3,700)+tx(x+2.9+tw(Z["wohneinheiten"],4.3)+1.3,y+23.9,"Wohneinheiten*",3.3,400)
+s+=tx(x+2.9,y+(14.7+h)/2+1.7,WZ,5,700)+tx(x+2.9+tw(WZ,5)+1.4,y+(14.7+h)/2+1.7,"Wohneinheiten*",3.7,400)
 kasten(q,s)
 q=KA["probleme"]; x,y,w,h=q; s=tx(x+3,y+6,"Problemstellen",4.4,700); yy=y+11.6; sp=KA_sp=C.get("problem_spalten",1); PR=PST; je=math.ceil(len(PR)/sp); zh=min(5.9,(h-(14.6 if C.get("problem_hinweis") else 9.5))/je)
 for i,p in enumerate(PR):
