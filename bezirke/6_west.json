@@ -1,0 +1,430 @@
+{
+ "name": "Bezirk 6 West",
+ "ort": "Tübingen-Derendingen",
+ "alte_linie": [
+  [
+   503010.0,
+   5371930.0
+  ],
+  [
+   503016.7,
+   5372096.1
+  ],
+  [
+   503461.0,
+   5372374.2
+  ],
+  [
+   503568.9,
+   5372480.4
+  ],
+  [
+   503660.2,
+   5372485.8
+  ],
+  [
+   503707.1,
+   5372490.0
+  ],
+  [
+   503780.1,
+   5372484.9
+  ],
+  [
+   504179.7,
+   5372704.7
+  ],
+  [
+   504395.6,
+   5372123.6
+  ],
+  [
+   504443.7,
+   5372132.6
+  ],
+  [
+   504631.2,
+   5372192.3
+  ],
+  [
+   504642.1,
+   5372189.6
+  ],
+  [
+   505258.5,
+   5371088.9
+  ],
+  [
+   505600.0,
+   5371050.0
+  ],
+  [
+   505600.0,
+   5370830.0
+  ],
+  [
+   505400.0,
+   5370800.0
+  ],
+  [
+   505303.0,
+   5370765.6
+  ],
+  [
+   505285.4,
+   5370560.1
+  ],
+  [
+   505112.0,
+   5370308.3
+  ],
+  [
+   505092.0,
+   5370261.0
+  ],
+  [
+   504823.0,
+   5370275.9
+  ],
+  [
+   504665.1,
+   5370744.4
+  ],
+  [
+   504591.6,
+   5370914.9
+  ],
+  [
+   504452.2,
+   5371117.7
+  ],
+  [
+   504396.4,
+   5371099.7
+  ],
+  [
+   503846.4,
+   5371781.4
+  ],
+  [
+   503803.4,
+   5371767.5
+  ],
+  [
+   503297.0,
+   5371524.4
+  ],
+  [
+   503060.0,
+   5371410.0
+  ],
+  [
+   502960.0,
+   5371600.0
+  ]
+ ],
+ "zusatzflaechen": [],
+ "ausschliessen": [
+  [
+   "Hechinger Straße",
+   "156",
+   "1"
+  ]
+ ],
+ "einschliessen": [
+  [
+   "Bläsiberg",
+   "*",
+   null
+  ],
+  [
+   "Bläsibad",
+   "*",
+   null
+  ]
+ ],
+ "gartenstrassen": [
+  "Vordere Halde",
+  "Hintere Halde",
+  "Steinlachallee"
+ ],
+ "keine_gartenstrassen": [
+  "Steinenbrücklesweg"
+ ],
+ "karte": {
+  "mitte": [
+   504126.9,
+   5371775.9
+  ],
+  "drehung": 35,
+  "massstab": 4700
+ },
+ "kaesten": {
+  "titel": [
+   2,
+   7.6,
+   60,
+   25.4
+  ],
+  "probleme": [
+   2,
+   197.5,
+   90,
+   33
+  ],
+  "legende": [
+   2,
+   232,
+   90,
+   25.5
+  ]
+ },
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Stephanstraße",
+   "haeuser": [
+    {
+     "strasse": "Stephanstraße",
+     "ohne": [
+      30
+     ]
+    }
+   ],
+   "strassen": [
+    "Stephanstraße"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Kanalstraße",
+   "haeuser": [
+    {
+     "strasse": "Kanalstraße"
+    }
+   ],
+   "strassen": [
+    "Kanalstraße"
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Wengertweg",
+   "haeuser": [
+    {
+     "strasse": "Wengertweg"
+    }
+   ],
+   "strassen": [
+    "Wengertweg"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Sudhaus",
+   "haeuser": [
+    {
+     "strasse": "Hechinger Straße",
+     "nummern": [
+      203,
+      205
+     ]
+    }
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Bläsibad",
+   "haeuser": [
+    {
+     "strasse": "Bläsibad"
+    }
+   ]
+  },
+  {
+   "nr": 6,
+   "name": "Bläsiberg mit Kelter",
+   "haeuser": [
+    {
+     "strasse": "Bläsiberg",
+     "ohne": [
+      3
+     ]
+    },
+    {
+     "strasse": "Bläsikelter"
+    }
+   ],
+   "schluss": 30,
+   "rand": 9
+  },
+  {
+   "nr": 7,
+   "name": "Steinlachwasen",
+   "haeuser": [
+    {
+     "strasse": "Steinlachwasen",
+     "ohne": [
+      5,
+      7,
+      9,
+      11
+     ]
+    }
+   ],
+   "strassen": [
+    "Steinlachwasen"
+   ],
+   "schluss": 45
+  },
+  {
+   "nr": 8,
+   "name": "Saustall",
+   "haeuser": [
+    {
+     "strasse": "Steinlachwasen",
+     "nummern": [
+      5,
+      7,
+      9,
+      11
+     ]
+    }
+   ],
+   "schluss": 32
+  }
+ ],
+ "problem_spalten": 2,
+ "problem_hinweis": [],
+ "orte_ersetzen": {
+  "Zentrum für Medizinische Forschung (ZMF)": "ZMF",
+  "Gründersaal": "",
+  "Mensa und Tiefgarage am Feuerhägle": "Mensa Feuerhägle",
+  "Technisches Gymnasium / Gewerbliche Schulen": "Gewerbliche Schule",
+  "Bundesanstalt Technisches Hilfswerk": "THW",
+  "THW OV Tübingen": "THW",
+  "DRK Tübingen": "DRK",
+  "Friedhof Derendingen": "Friedhof",
+  "Stadtbücherei – Zweigstelle Derendingen": "Bücherei",
+  "ERBE Elektromedizin": "Erbe",
+  "Turnhalle Feuerhägle": "Turnhalle",
+  "Bildungsakademie Tübingen": "Bildungsakademie",
+  "MacFarlane": ""
+ },
+ "stand": "Stand 31.12.2026",
+ "abzug": [
+  [
+   [
+    504032.9,
+    5372758.2
+   ],
+   [
+    504117.4,
+    5372611.9
+   ],
+   [
+    504272.4,
+    5372701.4
+   ],
+   [
+    504187.9,
+    5372847.7
+   ]
+  ]
+ ],
+ "notizen": [
+  "Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Heinlenstraße (auch Südseite 2–42) und Wilhelm-Keil-Straße 9 -> 5 West.",
+  "Hechinger Straße 156 und 156/1 -> 6 Ost (Blatt 6 Ost zeigt die Linie südlich davon).",
+  "Bläsiberg: alte Linie schneidet am Kartenrand durchs Schloss, deshalb um alle Häuser herumgeführt.",
+  "Westseite: alte Karte offen (Blattrand), bis hinter Weinbergstraße 102 verlängert."
+ ],
+ "strassen_umbenennen": [
+  {
+   "statt": "Stephanstraße",
+   "name": "Spelterweg",
+   "um": [
+    [
+     503310,
+     5371780
+    ],
+    [
+     503390,
+     5371780
+    ],
+    [
+     503390,
+     5371893
+    ],
+    [
+     503310,
+     5371893
+    ]
+   ]
+  },
+  {
+   "statt": "Saibenstraße",
+   "name": "Steinenbrücklesweg",
+   "klasse": "track"
+  }
+ ],
+ "hinweise": [
+  {
+   "x": 138,
+   "y": 380.5,
+   "text": "weiter: siehe Südzipfel links",
+   "pfeil": "un"
+  }
+ ],
+ "nebenkarten": [
+  {
+   "mitte": [
+    504907.1,
+    5370785.1
+   ],
+   "drehung": 35,
+   "massstab": 6800,
+   "rahmen": [
+    2,
+    259.4,
+    95,
+    123.6
+   ],
+   "titel": "Südzipfel, Maßstab 1:6.800",
+   "hinweise": [
+    {
+     "x": 72.6,
+     "y": 316.6,
+     "text": "Bläsiberg, Kelter",
+     "pfeil": "re"
+    }
+   ]
+  },
+  {
+   "mitte": [
+    505408.8,
+    5370926.8
+   ],
+   "drehung": 35,
+   "massstab": 7500,
+   "rahmen": [
+    213.4,
+    351.8,
+    47,
+    30.6
+   ],
+   "titel": "Bläsiberg mit Kelter, 1:7.500"
+  }
+ ],
+ "abschnitte_trennen": [
+  {
+   "strasse": "Steinlachwasen",
+   "nummern": [
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ ],
+ "druck": "Bezirk_6_West_2xA4.pdf"
+}

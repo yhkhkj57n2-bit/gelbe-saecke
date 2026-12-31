@@ -1,0 +1,7 @@
+# Kartengrundlagen sind groß und lassen sich neu laden (siehe README). Nur der Ordner ganz oben, nicht docs/daten!
+/daten/
+# Zwischenergebnisse, Druckproben und Kontrollbilder. Alte Blätter gehören nicht ins Netz.
+/ausgabe/
+/scans/
+__pycache__/
+node_modules/

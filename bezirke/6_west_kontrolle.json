@@ -1,0 +1,9 @@
+{"titel":"Bezirk 6 West: neue Grenze auf eurer alten Karte","hoehe":3508,
+ "text":"Buchstaben: Hier lief die dicke Linie über Häuser oder fehlte, und ich musste entscheiden.",
+ "stellen":[
+ {"k":"A","titel":"Heinlenstraße 2–42:","text":"ganze Straße zu 5 West, auch die Häuser auf der Südseite und das Gemeindezentrum","x":1905,"y":150,"zx":1880,"zy":262},
+ {"k":"B","titel":"Wilhelm-Keil-Straße 9:","text":"mit ihrer Straße zu 5 West","x":1480,"y":120,"zx":1368,"zy":176},
+ {"k":"C","titel":"Hechinger Straße 156:","text":"zu 6 Ost, wie auf eurem Blatt 6 Ost","x":2235,"y":1110,"zx":2123,"zy":1190},
+ {"k":"D","titel":"Bläsiberg:","text":"Linie läuft jetzt außen um alle Häuser, die alte Karte endete mitten im Schloss","x":1400,"y":2380,"zx":1215,"zy":2440},
+ {"k":"E","titel":"Bernhalde 16:","text":"mit ihrer Straße in 6 West","x":1010,"y":1330,"zx":991,"zy":1222},
+ {"k":"F","titel":"Weinbergstraße 100 und 102:","text":"in 6 West, die alte Karte war hier nach Westen offen","x":150,"y":1050,"zx":18,"zy":985}]}
