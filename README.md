@@ -13,6 +13,7 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Säcke ausgegangen: „Nur bis Nr. … erledigt“, wahlweise vom anderen Ende her oder nur eine Straßenseite
 - Straßenabschnitte anpassen: an einem Haus teilen, Straßenseiten trennen, Häuser dazunehmen oder wegnehmen
 - Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
+- Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
 - Team: alle Handys gleichen sich von selbst ab. Ohne Team verschickt „Teilen“ den Stand als Nachricht mit Link
 
 Ohne Team bleibt alles auf dem Handy, bis es jemand verschickt. Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
@@ -33,6 +34,7 @@ Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er 
 
 ## Regeln
 - Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Die dicke Linie liegt neben der Straße.
+- Kreßbach gehört nicht zu 6 West (entschieden am 31.12.2026, kann sich noch ändern). Kommt es doch dazu: die Fläche in `bezirke/6_west.json` unter `zusatzflaechen` eintragen (EPSG:25832) und die Karten neu bauen.
 - Zwei A4-Blätter je Bezirk, Maßstab etwa 1:4.700.
 - Wohneinheiten sind geschätzt: Der Zensus 2022 nennt je 100-m-Feld die Wohnungen und die Gebäude nach Größe, verteilt wird nach Geschossfläche. Jedes Wohnhaus zählt mindestens 1, Garagen, Schulen und Gewerbe zählen 0.
 - Problemstellen werden als Straße mit ihren Häusern oder als Gebäudegruppe umrandet. In 6 West sind sie noch nicht mit allen Erfahrenen abgestimmt.
@@ -44,7 +46,7 @@ Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er 
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `team.js` (Abgleich), `app.js` (Bedienung) |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `team.js` (Abgleich), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
 | `test/` | Tests der Handy-Karte |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
 
@@ -56,6 +58,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
     python wohneinheiten.py ../bezirke/6_west.json     # Schätzung aus dem Zensus, je Hausnummer
     python problemstellen.py ../bezirke/6_west.json    # rote Umrandungen
     python abschnitte.py ../bezirke/6_west.json        # Straßenabschnitte zum Abhaken
+    python luftbild.py ../bezirke/6_west.json          # Aufnahmedatum der Luftbilder, fragt beim Landesamt nach
     python karte.py ../bezirke/6_west.json ../ausgabe/6_west
     node drucken.js ../ausgabe/6_west.html ../docs/druck/Bezirk_6_West_2xA4.pdf
     python webkarte.py ../bezirke/6_west.json          # schreibt docs/daten/bezirk-6_west.json
@@ -81,17 +84,19 @@ Vorher `node skripte/fassung.js` aufrufen, sonst bleiben die Handys bei der alte
 
 Die Karte startet immer aus der Ablage auf dem Handy, also auch bei schlechtem Netz sofort. Eine neue Fassung lädt das Handy im Hintergrund und wechselt erst, wenn alle Dateien vollständig da sind (`docs/sw.js`): beim nächsten Öffnen von selbst, mitten in der Arbeit nur auf Tipp. Häkchen, Abschnitte und Kommentare bleiben dabei erhalten. Häkchen hängen an Straße und Hausnummer, nicht am Abschnitt.
 
-## Luftbild (geprüft, noch nicht eingebaut)
-- Quelle: Luftbilder des Landes mit 20 cm Auflösung, dl-de/by-2-0, `https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C`, Ebene `IMAGES_DOP_20_RGB`, EPSG:3857, JPEG, Kacheln 512 × 512 bis Zoom 18. Direkt im Browser ladbar (CORS offen), in der CSP muss die Adresse dazu.
-- Aufnahmedatum über `WMS_LGL-BW_ATKIS_DOP_20_Bildflugkacheln_Aktualitaet` (GetFeatureInfo): Derendingen, Hirschau, Sulzau August 2025; Hagelloch, Waldhäuser Ost, Lustnau Mai 2026.
-- Menge: ein Bildschirm rund 0,25 MB, ganz 6 West in allen Stufen rund 31 MB.
-- Alle Markierungen sind Koordinaten und liegen unverändert auf dem Foto; in einer Probe liefen alle Funktionen auch im Luftbild-Modus. Nötig sind nur andere Farben: Grünflächen, Straßenränder und Hausfüllung ausblenden, Hausumrisse weiß, Erledigtes hellgrün (#35e04f) und halb durchsichtig, Bezirksgrenze mit weißem Saum.
-- Straßen und Wege als feine, halb durchsichtige Linien stehen lassen: Unter Bäumen sind sie auf dem Foto sonst nicht zu sehen (Beispiel Waldsträßchen am Bläsibad).
+## Luftbild
+Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy merkt sich die Wahl. Voreingestellt ist die Karte, gedruckt wird immer die Karte.
+
+- Quelle: Luftbilder des Landes mit 20 cm Auflösung, `https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C`, Ebene `IMAGES_DOP_20_RGB`. Das Handy holt sie direkt dort, aber erst, wenn jemand umschaltet. Ein Bildschirm sind rund 0,25 MB, ganz 6 West in allen Stufen rund 31 MB.
+- Aufgenommen: Derendingen, Hirschau, Sulzau August 2025; Hagelloch, Waldhäuser Ost, Lustnau Mai 2026. `luftbild.py` trägt das Datum in die Bezirksdatei ein, die Karte zeigt es an.
+- `luftbild.js` hebt bis zu 600 angesehene Bilder auf dem Handy auf (rund 35 MB, die ältesten gehen zuerst). Sie sind auch ohne Netz da und bleiben bei einer neuen Fassung erhalten. Kommt ein Bild nicht, zeigt die Karte so lange, was in gröberer oder feinerer Stufe schon da ist, und fragt nach ein paar Sekunden wieder nach.
+- Häuser, Häkchen, Abschnitte und Problemstellen sind Koordinaten und liegen unverändert auf dem Foto, nur die Farben wechseln (`LUFTFARBEN` in `app.js`). Straßen und Wege bleiben als feine Linien stehen: Unter Bäumen sieht man sie auf dem Foto sonst nicht, zum Beispiel das Waldsträßchen am Bläsibad.
 
 ## Testen
     node test/alle.js                 # alle Tests im nachgestellten Handy, ein bis zwei Minuten
     node test/handy.js team           # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)
+    LUFT=1 node test/alle.js          # alle Tests im Luftbild-Modus, mit nachgestelltem Landesamt
     node test/logik.js                # nur der Rechenteil
     SEITE=https://yhkhkj57n2-bit.github.io/gelbe-saecke/ node test/alle.js      # die veröffentlichte Karte prüfen
     node test/server.js 8080          # Karte am eigenen Rechner: http://localhost:8080/gelbe-saecke/
@@ -121,5 +126,6 @@ Kleine Nebenkarten auf den alten Blättern (wie der Südzipfel) lassen sich nich
 ## Quellen und Lizenzen
 - Straßen, Gebäude, Flächen: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Open Database License (ODbL), über [Overture Maps Foundation](https://overturemaps.org). Die daraus abgeleiteten Dateien in `bezirke/` und `docs/daten/` stehen ebenfalls unter der ODbL.
 - Hausnummern: Datenquelle LGL, [www.lgl-bw.de](https://www.lgl-bw.de), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), bearbeitet.
+- Luftbilder: Datenquelle LGL, [www.lgl-bw.de](https://www.lgl-bw.de), Digitale Orthophotos 20 cm, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Sie liegen nicht in diesem Repository.
 - Wohneinheiten: Schätzung aus dem Zensus 2022, © Statistisches Bundesamt, BKG, dl-de/by-2-0.
 - [MapLibre GL JS](https://maplibre.org) 5.24.2 (BSD-3-Clause) und Roboto Condensed (SIL Open Font License), Lizenztexte liegen bei den Dateien.

@@ -39,10 +39,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #k-teilen[data-lage=gut]::after{background:#23913c}
 #k-teilen[data-lage=schlecht]::after{background:var(--rot)}
 
-#zoom{position:absolute;right:calc(10px + var(--rechts));bottom:calc(78px + var(--unten));display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #0006;z-index:2}
+#tasten{position:absolute;right:calc(10px + var(--rechts));bottom:calc(78px + var(--unten));display:flex;flex-direction:column;gap:9px;z-index:2}
+#zoom{display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #0006}
+#k-luft{width:52px;height:54px;border-radius:10px;background:var(--papier);box-shadow:0 1px 5px #0006;font-size:13px;font-weight:700;line-height:1}
+#k-luft svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.laedt #k-luft svg{animation:puls .7s ease-in-out infinite alternate}
+@keyframes puls{to{opacity:.25}}
 #zoom button{width:52px;height:52px;background:var(--papier);font-size:32px;font-weight:500;line-height:1}
 #zoom button+button{border-top:1px solid var(--linie)}
-#quelle{position:absolute;left:calc(6px + var(--links));bottom:calc(70px + var(--unten));padding:4px 6px;border-radius:5px;background:#ffffffd9;font-size:13px;color:#3c3c3c;z-index:1}
+#quelle{position:absolute;left:calc(6px + var(--links));bottom:calc(70px + var(--unten));max-width:calc(100% - 80px - var(--links) - var(--rechts));text-align:left;padding:4px 6px;border-radius:5px;background:#ffffffd9;font-size:13px;color:#3c3c3c;z-index:1}
 
 #blatt{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:flex;flex-direction:column;background:var(--papier);border-radius:16px 16px 0 0;box-shadow:0 -2px 14px #0005;z-index:4}
 #blatt.hoch{max-height:none;top:calc(74px + var(--oben))}
@@ -99,6 +104,7 @@ input::placeholder,textarea::placeholder{color:#767676;opacity:1}
 #strich{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:none}
 #strich path{fill:none;stroke:var(--rot);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .blauer #strich path{stroke:var(--blau)}
+#strich path:first-child{stroke:#ffffffd0;stroke-width:9}
 .malt #strich{display:block}
 .malt #kopf,.malt #leiste,.malt #quelle,.malt #blatt{display:none}
 .malt #karte canvas{cursor:crosshair}
@@ -111,7 +117,8 @@ input::placeholder,textarea::placeholder{color:#767676;opacity:1}
 #malfuss .paar:empty{display:none}
 #malfuss button{margin:0;flex:1;min-height:50px;font-size:18px;padding:6px}
 #malfuss button:disabled{opacity:.35}
-.malt #zoom{bottom:calc(152px + var(--unten))}
+body:not(.malt) #blatt:not([hidden])~#tasten{visibility:hidden}
+.malt #tasten{bottom:calc(152px + var(--unten))}
 
 .ich{width:22px;height:22px;border-radius:50%;background:var(--blau);border:3.5px solid #fff;box-shadow:0 0 0 1.5px #0b57d0,0 1px 6px #0008}
 
@@ -120,6 +127,7 @@ input::placeholder,textarea::placeholder{color:#767676;opacity:1}
   #blatt,#blatt.hoch{right:auto;width:min(400px,58%);top:calc(74px + var(--oben));bottom:calc(76px + var(--unten));max-height:none;border-radius:0 14px 14px 0}
   #blatt:not(.hoch){top:auto;max-height:calc(100% - 150px - var(--oben) - var(--unten))}
   #meldung{left:50%;right:auto;transform:translateX(-50%);width:min(520px,92%)}
+  body:not(.malt) #blatt:not([hidden])~#tasten{visibility:visible}
   #blatt:not([hidden])~#meldung{left:calc(min(400px,58%) + 12px);right:calc(12px + var(--rechts));transform:none;width:auto;max-width:520px}
 }
 @media (max-height:640px) and (orientation:portrait){#blatt:not(.hoch){max-height:82%}}
@@ -130,5 +138,5 @@ input::placeholder,textarea::placeholder{color:#767676;opacity:1}
   #malfuss button{min-height:46px;font-size:17px}
   #malkopf{padding-top:calc(6px + var(--oben));padding-bottom:7px}
   #malkopf strong{display:inline;margin-right:8px;font-size:18px}
-  .malt #zoom{bottom:calc(72px + var(--unten))}
+  .malt #tasten{bottom:calc(72px + var(--unten))}
 }

@@ -12,7 +12,7 @@
   }
   const taste = (klasse, text, tun, mehr) => el('button', { type: 'button', className: klasse, onclick: tun, ...mehr }, ...[text].flat()), satz = (text, klasse) => el('p', { className: klasse || '' }, text), leise = (text) => satz(text, 'leise');
   const BEZIRK = (/^[0-9a-z_]{1,30}$/.exec(new URLSearchParams(location.search).get('b') || '') || ['6_west'])[0], FASSUNG = 2;
-  const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', ERSTER = 'gelbe-saecke/start', KENNUNG = document.documentElement.dataset.fassung || '';
+  const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', ERSTER = 'gelbe-saecke/start', ANSICHT = 'gelbe-saecke/ansicht', KENNUNG = document.documentElement.dataset.fassung || '';
   const IPHONE = navigator.standalone !== undefined && navigator.maxTouchPoints > 0, WEBAPP = IPHONE && navigator.standalone === true;      // WEBAPP: vom Home-Bildschirm als eigene App gestartet
   if (IPHONE) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }       // sonst legt das iPhone die Karte als App ab, und dort sperrt es den Standort
   const FARBE = { rot: '#c1121f', gruen: '#1f7a33', blau: '#0b57d0' };
@@ -57,7 +57,12 @@
     const f = document.activeElement; if (f && /INPUT|TEXTAREA/.test(f.tagName) && $('blatt').contains(f)) return; const i = $('blattinhalt'), y = i.scrollTop; neuZeichnen(); i.scrollTop = y;
   }
   const blattHoehe = () => { const b = $('blatt'); if (b.hidden || b.classList.contains('hoch')) return 0; const r = b.getBoundingClientRect(); return r.width > innerWidth * 0.8 ? r.height : 0; };
-  const polster = () => { const r = $('blatt').getBoundingClientRect(), schmal = r.width > innerWidth * 0.8; return { top: 86, bottom: 84 + (blattHoehe() ? blattHoehe() - 64 : 0), left: !$('blatt').hidden && !schmal ? r.width + 16 : 24, right: 24 }; };
+  // Freier Platz für den Ausschnitt k (in Metern): zwischen Kopf und Fuß, neben oder über dem Blatt und links neben oder über den Tasten, je nachdem, was größer wird
+  function polster(k, rand = 24) {
+    const da = (id) => { const r = $(id).getBoundingClientRect(); return r.height ? r : null; }, kopf = da('malkopf') || da('kopf'), fuss = da('malfuss') || da('leiste'), b = da('blatt'), t = da('tasten'), h = blattHoehe(), W = innerWidth, H = innerHeight;
+    const p = { top: (kopf ? kopf.bottom : 0) + rand / 2, bottom: h ? h + 20 : (fuss ? H - fuss.top : 0) + rand / 2, left: b && b.width <= W * .8 ? b.right + 16 : rand, right: rand }; if (!t || h) return p;
+    const neben = { ...p, right: W - t.left + 10 }, ueber = { ...p, bottom: H - t.top + 10 }, gross = (q) => Math.min((W - q.left - q.right) / (k[2] - k[0]), (H - q.top - q.bottom) / (k[3] - k[1])); return gross(neben) >= gross(ueber) ? neben : ueber;
+  }
 
   // ---------------------------------------------------------------- Karte
   const meterbreit = (m, klein) => ['interpolate', ['exponential', 2], ['zoom'], 13, Math.max(klein, m / 6.33), 20, m / 0.0495];
@@ -71,9 +76,10 @@
     const q = (d) => ({ type: 'geojson', data: d }), rund = { 'line-cap': 'round', 'line-join': 'round' };
     const text = (id, quelle, schrift, groesse, farbe, mehr = {}) => ({ id, type: 'symbol', source: quelle, minzoom: mehr.ab || 0, filter: mehr.filter || true, layout: { 'text-field': ['get', mehr.feld || 'name'], 'text-font': [schrift], 'text-size': groesse, 'text-padding': mehr.luft || 2, ...mehr.layout }, paint: { 'text-color': farbe, 'text-halo-color': '#fff', 'text-halo-width': mehr.hof || 1.6 } });
     const stufen = (...z) => ['interpolate', ['linear'], ['zoom'], ...z];
-    return { version: 8, sources: { flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), wahl: q(LEER), bis: q(LEER), blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), genau: q(LEER), entwurf: q(LEER) },
+    return { version: 8, sources: { luft: LUFTBILD.quelle, flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), wahl: q(LEER), bis: q(LEER), blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), genau: q(LEER), entwurf: q(LEER) },
       layers: [
         { id: 'grund', type: 'background', paint: { 'background-color': '#fbf9f4' } },
+        { id: 'luft', type: 'raster', source: 'luft', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } },
         { id: 'flaechen', type: 'fill', source: 'flaechen', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['match', ['get', 'art'], 'wald', '#cfe0bd', 'friedhof', '#dfe6cf', 'sport', '#d9e8c4', 'wasser', '#a5cfe8', '#e6eed8'] } },
         { id: 'baeche', type: 'line', source: 'flaechen', filter: ['==', ['geometry-type'], 'LineString'], layout: rund, paint: { 'line-color': '#7fb7d8', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, ['match', ['get', 'art'], 'fluss', 1.6, .8], 20, ['match', ['get', 'art'], 'fluss', 60, 30]] } },
         { id: 'wege', type: 'line', source: 'wege', minzoom: 14.5, filter: art('weg'), paint: { 'line-color': '#a5764c', 'line-width': stufen(14.5, .8, 17, 1.6, 20, 3), 'line-dasharray': [3, 1.8] } },
@@ -90,12 +96,14 @@
         { id: 'haeuser', type: 'fill', source: 'haeuser', minzoom: 13.5, paint: { 'fill-color': ['match', ['coalesce', ['feature-state', 'f'], 0], 2, '#7cc47f', 1, '#bfdcae', ['case', ['has', 'k'], '#eee8dd', '#dccfba']] } },
         { id: 'haeuser-rand', type: 'line', source: 'haeuser', minzoom: 15, paint: { 'line-color': ['case', ['has', 'k'], '#c9bfae', '#94866f'], 'line-width': stufen(15, .4, 17, 1, 20, 2) } },
         { id: 'blass', type: 'fill', source: 'blass', paint: { 'fill-color': '#fff', 'fill-opacity': .62, 'fill-antialias': false } },
+        { id: 'grenze-hof', type: 'line', source: 'grenze', layout: { 'line-join': 'round', visibility: 'none' }, paint: { 'line-color': '#fff', 'line-opacity': .85, 'line-width': stufen(13, 6.5, 17, 11, 20, 17) } },
         { id: 'grenze', type: 'line', source: 'grenze', layout: { 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-width': stufen(13, 3.5, 17, 7, 20, 12) } },
         { id: 'wahl-haeuser', type: 'line', source: 'haeuser', filter: ['==', ['id'], -1], paint: { 'line-color': FARBE.blau, 'line-width': stufen(13, 1.5, 17, 3.5, 20, 6) } },
         { id: 'problem-flaeche', type: 'fill', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': FARBE.rot, 'fill-opacity': ['case', ['has', 'alt'], 0, .05] } },
         { id: 'problem-hof', type: 'line', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .75, 'line-width': stufen(13, 4.5, 17, 8, 20, 11) } },
         { id: 'problem-linie', type: 'line', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-opacity': ['case', ['has', 'alt'], .35, 1], 'line-width': stufen(13, 2.5, 17, 5, 20, 7) } },
         { id: 'genau', type: 'fill', source: 'genau', paint: { 'fill-color': FARBE.blau, 'fill-opacity': .13 } },
+        { id: 'entwurf-hof', type: 'line', source: 'entwurf', layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .8, 'line-width': 9 } },
         { id: 'entwurf', type: 'line', source: 'entwurf', layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-width': 5 } },
         // Beschriftung: weiter unten in der Liste = hat Vorrang beim Platz
         text('t-orte', 'orte', 'Karte Medium Italic', stufen(15, 11, 18, 15), '#4a4a4a', { ab: 15, layout: { 'text-max-width': 7 } }),
@@ -111,6 +119,33 @@
         { id: 'bis', type: 'symbol', source: 'bis', minzoom: 14, layout: { 'icon-image': ['get', 'bild'], 'icon-anchor': 'bottom', 'icon-size': stufen(14, .8, 17, 1.05), 'icon-allow-overlap': true, 'icon-padding': 0 } },
         { id: 'marken', type: 'symbol', source: 'probleme', filter: ['==', ['geometry-type'], 'Point'], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 0 } },
       ] };
+  }
+  // ---------------------------------------------------------------- Luftbild
+  // Dieselbe Karte auf dem Foto: nur Farben und sichtbare Ebenen wechseln. Straßen bleiben als feine Linien, unter Bäumen sieht man sie auf dem Foto nicht.
+  // Der dunkle Grund hält alles lesbar, solange Bilder laden oder ohne Netz fehlen. Geholt und aufgehoben werden sie in luftbild.js.
+  const NUR_KARTE = ['flaechen', 'baeche', 'rand-zufahrt', 'rand-strasse', 'bahn', 'bahn-weiss'], NUR_LUFT = ['luft', 'grenze-hof'], HELL = '#35e04f';
+  const LUFTFARBEN = {
+    grund: { 'background-color': '#3c463d' }, blass: { 'fill-opacity': .5 }, zufahrt: { 'line-width': meterbreit(1.1, .8), 'line-opacity': .5 }, strasse: { 'line-width': meterbreit(2, 1.1), 'line-opacity': .55 }, haupt: { 'line-width': meterbreit(3, 1.8), 'line-opacity': .6 },
+    wege: { 'line-color': '#fff', 'line-opacity': .75 }, treppen: { 'line-color': '#fff', 'line-opacity': .75 }, 'wahl-strasse': { 'line-color': '#5aa2ff', 'line-opacity': .72 }, fertig: { 'line-color': HELL, 'line-opacity': .72 },
+    haeuser: { 'fill-color': HELL, 'fill-opacity': ['match', ['coalesce', ['feature-state', 'f'], 0], 2, .5, 1, .28, 0] }, 'haeuser-rand': { 'line-color': ['case', ['has', 'k'], '#ffffff66', '#fffffff0'], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, .5, 17, 1.3, 20, 2.4] },
+    'wahl-haeuser': { 'line-color': '#2f86ff' }, 'problem-hof': { 'line-opacity': .95 }, genau: { 'fill-opacity': .25 }, 't-namen': { 'text-halo-width': 2.4 }, 't-nummern': { 'text-halo-width': 2.2 }, 't-zusatz': { 'text-halo-width': 1.9 }, 't-nachbar-nr': { 'text-color': '#555' }, 't-nachbar': { 'text-color': '#555' },
+  };
+  let luft = false, bildUhr = null, bildGemeldet = false; const kartenfarben = {};
+  function ansicht(an) {
+    luft = an; bildGemeldet = false; merke(ANSICHT, an ? 'luft' : null);
+    for (const id of NUR_KARTE) map.setLayoutProperty(id, 'visibility', an ? 'none' : 'visible'); for (const id of NUR_LUFT) map.setLayoutProperty(id, 'visibility', an ? 'visible' : 'none');
+    for (const id in LUFTFARBEN) for (const f in LUFTFARBEN[id]) { const k = id + ' ' + f; if (!(k in kartenfarben)) kartenfarben[k] = map.getPaintProperty(id, f); map.setPaintProperty(id, f, an ? LUFTFARBEN[id][f] : kartenfarben[k]); }
+    document.body.classList.toggle('luft', an); $('k-luft').lastElementChild.textContent = an ? 'Karte' : 'Luftbild'; quelle();
+  }
+  const monat = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { month: 'short', year: 'numeric' }), quelle = () => { $('quelle').textContent = luft ? `© OpenStreetMap · Luftbild LGL${D.luftbild ? ', ' + monat(D.luftbild[0]) : ''} · mehr` : '© OpenStreetMap · LGL · mehr'; };
+  // Einmal Bescheid sagen, wenn auch der zweite Versuch nichts bringt oder sich 15 Sekunden nichts tut
+  function keinBild() { if (!luft || bildGemeldet || modus) return; bildGemeldet = true; melde('Hier lädt das Luftbild gerade nicht, wohl schlechtes Netz.', ['Zur Karte', () => ansicht(false)], 9000); }
+  function luftbildAn() {
+    LUFTBILD.sag = (art) => {
+      if (art === 'fehlt') { keinBild(); return; } if (art === 'da') bildGemeldet = false; else document.body.classList.toggle('laedt', art === 'laedt');
+      clearTimeout(bildUhr); if (art !== 'fertig') bildUhr = setTimeout(() => { if (document.body.classList.contains('laedt')) keinBild(); }, 15000);
+    };
+    window.addEventListener('online', () => { const l = LUFTBILD.fehlende(); if (luft && l.length) map.refreshTiles('luft', l); }); $('k-luft').onclick = () => ansicht(!luft); if (merke(ANSICHT) === 'luft') ansicht(true);
   }
   function kreis(text, farbe) {
     const g = 30, k = 3, c = el('canvas', { width: g * k, height: g * k }), x = c.getContext('2d'); x.scale(k, k);
@@ -201,7 +236,7 @@
   }
   // Ausschnitt so legen, dass das Gewählte neben oder über dem Blatt zu sehen ist
   function hin(k, zoom = 18, immer = false) {
-    const p = polster(), c = map.getContainer(), so = [map.project(M.her([k[0], k[3]])), map.project(M.her([k[2], k[1]]))];
+    const p = polster(k), c = map.getContainer(), so = [map.project(M.her([k[0], k[3]])), map.project(M.her([k[2], k[1]]))];
     const sichtbar = so[0].x >= p.left - 12 && so[0].y >= p.top - 12 && so[1].x <= c.clientWidth - p.right + 12 && so[1].y <= c.clientHeight - p.bottom + 12, gross = Math.max(so[1].x - so[0].x, so[1].y - so[0].y);
     if (!immer && sichtbar && gross > 60) return;
     map.fitBounds([M.her([k[0], k[1]]), M.her([k[2], k[3]])], { padding: p, maxZoom: zoom, duration: 600 });
@@ -292,7 +327,7 @@
       const l = letztes; modusEnde(); seiteWeg(); const z = tat(() => { setze(aus, 0); setze(an, 1); }); melde(`${l.s} ${wort} erledigt`, ['Rückgängig', z]);
     };
     modusAn({ art: 'bis', klasse: 'gruen', titel: `${a.s}: bis zu welchem Haus?`, zurueck: () => abschnittBlatt(a.id, { still: true, haus }), tippt: (o) => { const t = treffer(o, erlaubt, 60); if (t) setz(D.e[t.e]); else malText('Bitte ein Haus aus diesem Abschnitt antippen (blau umrandet).'); } });
-    waehle(a.e); hin(kastenVon([...erlaubt]), 18, true); if (haus) setz(haus); else rechne();
+    waehle(a.e); if (haus) setz(haus); else rechne(); hin(kastenVon([...erlaubt]), 18, true);
   }
 
   // ---------------------------------------------------------------- Abschnitte anpassen
@@ -314,7 +349,7 @@
       malText(!e ? 'Das letzte Haus antippen, das noch zum ersten Teil gehört.' : gut ? `Blau, bis Nr. ${e.n}: ${GS.einheitenText(GS.summe(erste))}. Der andere Teil: ${GS.einheitenText(GS.summe(zweite))}.` : 'Das ist schon das letzte Haus. Bitte eines davor antippen.');
       malTasten([taste('rand', 'Abbrechen', modusAus), taste('blau', 'Hier teilen', () => { modusEnde(); const z = tat(() => neuerAbschnitt(erste)); abschnittBlatt(zuAb[erste[0].i].id); melde('Geteilt. Das sind jetzt zwei Abschnitte.', ['Rückgängig', z]); }, { disabled: !gut })]);
     };
-    modusAn({ art: 'teilen', klasse: 'blau', titel: `${a.s} teilen`, zurueck: () => aendernBlatt(a.id, true), tippt: (o) => { const t = treffer(o, erlaubt, 60); if (t) zeige(D.e[t.e]); } }); hin(kastenVon([...erlaubt]), 18, true); zeige(null);
+    modusAn({ art: 'teilen', klasse: 'blau', titel: `${a.s} teilen`, zurueck: () => aendernBlatt(a.id, true), tippt: (o) => { const t = treffer(o, erlaubt, 60); if (t) zeige(D.e[t.e]); } }); zeige(null); hin(kastenVon([...erlaubt]), 18, true);
   }
   function haeuserModus(a) {
     const wahl = new Set(indizes(a.e)), liste = () => D.e.filter((e) => wahl.has(e.i)), umschalten = (l) => { const raus = l.every((i) => wahl.has(i)); for (const i of l) if (raus) wahl.delete(i); else wahl.add(i); zeige(); };
@@ -328,7 +363,7 @@
     modusAn({ art: 'haeuser', klasse: 'blau', finger: true, titel: `Was gehört zu ${a.s}?`, zurueck: () => aendernBlatt(a.id, true),
       tippt: (o) => { const t = treffer(o); if (!t) return; if (!t.strasse) { umschalten([t.e]); return; } const b = indizes(zuAb[t.e].e); if (b.every((i) => wahl.has(i))) malText('Zum Wegnehmen bitte die einzelnen Häuser antippen oder einkreisen.'); else { for (const i of b) wahl.add(i); zeige(); } },
       strich: (r) => { const l = D.e.filter((e) => FORM.innen(M.ort[e.i].p, r)).map((e) => e.i); if (l.length) umschalten(l); } });
-    hin(kastenVon([...wahl]), 17.8, true); zeige();
+    zeige(); hin(kastenVon([...wahl]), 17.8, true);
   }
 
   // ---------------------------------------------------------------- Problemstellen
@@ -378,9 +413,10 @@
   }
 
   // Der Finger: kurz tippen oder einen Strich ziehen
-  function strichWeg() { strich = null; $('strich').firstElementChild.setAttribute('d', ''); }
+  const strichBild = (d) => { for (const p of $('strich').children) p.setAttribute('d', d); };
+  function strichWeg() { strich = null; strichBild(''); }
   function strichAn(p) { strich = [p]; }
-  function strichWeiter(p) { const l = strich[strich.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) < 3) return; strich.push(p); $('strich').firstElementChild.setAttribute('d', 'M' + strich.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L')); }
+  function strichWeiter(p) { const l = strich[strich.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) < 3) return; strich.push(p); strichBild('M' + strich.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L')); }
   function strichFertig() {
     const s = strich; strichWeg(); if (!s || !modus) return; const weit = Math.max(...s.map((q) => Math.hypot(q.x - s[0].x, q.y - s[0].y)));
     if (weit < 10) { if (modus.tippt) modus.tippt(map.unproject([s[0].x, s[0].y])); return; }
@@ -513,17 +549,19 @@
     const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t);
     const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Bezirksgrenze. Blass: Nachbarbezirk.'), linie('<path d="M23 16V3M17 8l6-6 6 6M12 13v8h22v-8" fill="none" stroke="#1b1b1b" stroke-width="2.5"/>', '„Teilen“: Im Team haben alle denselben Stand.')];
     if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe, leise(team ? 'Testversion. Dein Standort bleibt immer auf Deinem Handy.' : 'Testversion. Alles bleibt auf Deinem Handy, bis Du es teilst.'), taste('blau', 'Los geht’s', () => zu())], { art: 'start' }); merke(ERSTER, '1'); return; }
+    const datum = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), aufnahme = D.luftbild ? `, aufgenommen am ${D.luftbild.map(datum).join(' und ')}` : '';
     const netz = leise(''); if ('caches' in window) caches.match(new URL(`daten/bezirk-${BEZIRK}.json`, location.href).href).then((r) => { netz.textContent = r ? 'Die Karte ist auf diesem Handy gespeichert und läuft auch ohne Netz.' : ''; }).catch(() => {});
     const sicher = (titel, text, ja, tun) => blatt(titel, [satz(text), taste('rot', ja, tun), taste('rand', 'Nein', () => zu())]), eigene = Object.keys(stand.a).filter((i) => stand.a[i][0]), alle = team ? ' Das gilt für das ganze Team.' : '';
-    blatt('Info', [D.druck ? el('a', { className: 'knopf', href: 'druck/' + D.druck, target: '_blank', rel: 'noopener' }, 'Karte zum Ausdrucken (PDF, 2 × A4)') : null, IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, netz,
+    blatt('Info', [D.druck ? el('a', { className: 'knopf', href: 'druck/' + D.druck, target: '_blank', rel: 'noopener' }, 'Karte zum Ausdrucken (PDF, 2 × A4)') : null, IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, linie('<path d="M23 2 9 9l14 7 14-7zM9 13l14 7 14-7" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>', '„Luftbild“ rechts am Rand: dieselbe Karte auf dem Foto. Lädt übers Netz, rund 0,3 MB je Bildschirm. Was Du schon angesehen hast, geht auch ohne Netz.'), netz,
       el('h3', {}, 'Wohneinheiten'), leise('Geschätzt aus dem Zensus 2022: Bekannt ist die Zahl der Wohnungen je 100-Meter-Feld, verteilt nach Größe und Art der Häuser. In der Summe passt das gut, beim einzelnen Haus kann es danebenliegen. Neubauten seit 2022 können fehlen.'),
       el('h3', {}, 'Von vorn anfangen'), leise('Setzt alle Straßen wieder auf offen. Problemstellen, Kommentare und Abschnitte bleiben.' + alle), taste('rand', 'Alle Häkchen löschen', () => { const l = D.e.filter((e) => GS.da(stand, e)); if (!l.length) { melde('Es ist noch nichts abgehakt.'); return; } sicher('Alle Häkchen löschen?', team ? 'Damit sind bei allen im Team alle Straßen wieder offen.' : 'Am besten vorher den Stand teilen, dann gibt es eine Sicherung.', 'Ja, alle Häkchen löschen', () => { const z = tat(() => setze(l, 0)); zu(); melde('Alle Straßen sind wieder offen', ['Rückgängig', z], 10000); }); }),
       eigene.length ? taste('rand', 'Alle Abschnitte wie am Anfang', () => { const z = tat(() => { for (const i of eigene) stand.a[i] = [null, GS.neueZeit(stand.a[i])]; }); zu(); melde('Wieder die ursprüngliche Einteilung', ['Rückgängig', z], 10000); }) : null,
       IPHONE && !team ? leise('iPhone: Safari kann den gespeicherten Stand löschen, wenn die Karte sieben Tage lang nicht benutzt wurde. Im Team ist er sicher: einfach die Einladung noch einmal antippen.') : null,
       el('h3', {}, 'Datenschutz'), satz('Keine Anmeldung, keine Zählung, keine Werbung. Dein Standort bleibt immer auf Deinem Handy. Häkchen, Abschnitte, Problemstellen und Kommentare bleiben dort, bis Du sie teilst.'),
       el('p', {}, 'Im Team liegen sie verschlüsselt in einer Firebase Realtime Database von Google (Google LLC, Speicherort Belgien); den Schlüssel haben nur Handys mit dem Team-Code. Bei jedem Abgleich erhält Google technisch bedingt die IP-Adresse des Handys; dabei können Daten in die USA gelangen (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), '). „Team für alle beenden“ löscht den gemeinsamen Stand.'),
+      satz('Das Luftbild holt Dein Handy direkt beim Landesamt für Geoinformation und Landentwicklung (LGL), aber nur, wenn Du es einschaltest. Das Amt erhält dabei die IP-Adresse des Handys und den angesehenen Kartenausschnitt.'),
       satz('Bitte keine Namen oder Telefonnummern in Kommentare schreiben. Die Seite liegt bei GitHub; dort wird beim Aufruf wie bei jeder Webseite die Internetadresse des Handys übertragen.'),
-      el('h3', {}, 'Kartendaten'), el('p', { className: 'leise' }, 'Straßen, Gebäude: © ', link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-Mitwirkende'), ' (ODbL), ', link('https://overturemaps.org', 'Overture Maps Foundation'), '. Hausnummern: Datenquelle LGL, ', link('https://www.lgl-bw.de', 'www.lgl-bw.de'), ', ', link('https://www.govdata.de/dl-de/by-2-0', 'dl-de/by-2-0'), `. Wohneinheiten: Schätzung aus dem Zensus 2022, © Statistisches Bundesamt, BKG, dl-de/by-2-0. Bearbeitet, Stand ${D.stand}. Kartenanzeige: MapLibre.`), leise(`Testversion, ohne Gewähr. Fassung ${KENNUNG}`)], { hoch: true, art: 'info' });
+      el('h3', {}, 'Kartendaten'), el('p', { className: 'leise' }, 'Straßen, Gebäude: © ', link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-Mitwirkende'), ' (ODbL), ', link('https://overturemaps.org', 'Overture Maps Foundation'), '. Hausnummern: Datenquelle LGL, ', link('https://www.lgl-bw.de', 'www.lgl-bw.de'), ', ', link('https://www.govdata.de/dl-de/by-2-0', 'dl-de/by-2-0'), `. Wohneinheiten: Schätzung aus dem Zensus 2022, © Statistisches Bundesamt, BKG, dl-de/by-2-0. Bearbeitet, Stand ${D.stand}. Luftbild: LGL-BW (${new Date().getFullYear()}) Datenlizenz Deutschland – Namensnennung – Version 2.0, www.lgl-bw.de${aufnahme}. Kartenanzeige: MapLibre.`), leise(`Testversion, ohne Gewähr. Fassung ${KENNUNG}`)], { hoch: true, art: 'info' });
   }
 
   // ---------------------------------------------------------------- Los
@@ -539,11 +577,11 @@
     M = vermessen(); const alt = !merke(ABLAGE) && merke(ALT); stand = laden(); if (alt) speichern(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
     if (document.fonts) await warte(Promise.all(['500 20px "Karte Medium"', '600 20px "Karte Semibold"', '700 20px "Karte Bold"', '500 20px "Karte Medium Italic"'].map((f) => document.fonts.load(f, 'Aß1'))), 4000);
     const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s);
-    map = new maplibregl.Map({ container: 'karte', style: stil(), bounds: [[w2, s2], [o2, n2]], fitBoundsOptions: { padding: { top: 76, bottom: 76, left: 14, right: 14 } }, maxBounds: [[w - dx, s - dy], [o + dx, n + dy]], maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150, locale: {} });
+    map = new maplibregl.Map({ container: 'karte', style: stil(), bounds: [[w2, s2], [o2, n2]], fitBoundsOptions: { padding: polster([...M.hin([w2, s2]), ...M.hin([o2, n2])], 14) }, maxBounds: [[w - dx, s - dy], [o + dx, n + dy]], maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150, locale: {} });
     window.karte = map; map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.setMinZoom(11.5);
     await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
     map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
-    $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c);
+    luftbildAn(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c);
     if (!ausAdresse() && !merke(ERSTER)) infoBlatt(true);
   }
   $('k-zu').onclick = () => zu(); $('k-info').onclick = () => infoBlatt(); $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-teilen').onclick = () => teilenBlatt(); $('k-ort').onclick = ortTaste; $('k-nah').onclick = () => map.zoomIn(); $('k-weit').onclick = () => map.zoomOut();

@@ -336,7 +336,8 @@
   "Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Heinlenstraße (auch Südseite 2–42) und Wilhelm-Keil-Straße 9 -> 5 West.",
   "Hechinger Straße 156 und 156/1 -> 6 Ost (Blatt 6 Ost zeigt die Linie südlich davon).",
   "Bläsiberg: alte Linie schneidet am Kartenrand durchs Schloss, deshalb um alle Häuser herumgeführt.",
-  "Westseite: alte Karte offen (Blattrand), bis hinter Weinbergstraße 102 verlängert."
+  "Westseite: alte Karte offen (Blattrand), bis hinter Weinbergstraße 102 verlängert.",
+  "Kreßbach (Weiler rund 800 m südlich der Grenze) gehört nicht zu 6 West, entschieden am 31.12.2026. Kann sich später noch ändern."
  ],
  "strassen_umbenennen": [
   {
@@ -426,5 +427,11 @@
    ]
   }
  ],
- "druck": "Bezirk_6_West_2xA4.pdf"
+ "druck": "Bezirk_6_West_2xA4.pdf",
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08"
+  ],
+  "abgefragt": "2026-12-31"
+ }
 }

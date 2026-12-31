@@ -1,14 +1,15 @@
 // Legt die Karte auf dem Handy ab: Sie startet immer von dort, also sofort und auch ohne Netz.
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Liste und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'ad19a3f0e3', DATEIEN = {
-  './': 'npPoQdfmT4NOVDwPUQADoGjDrFehPPxD76c+5NbYMks=',
-  'programm/app.js': 'X9vkeQvn0ictOxSJcchoj+U7xlUcW0RPoFey9Qqn42o=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '158dc2ff3d', DATEIEN = {
+  './': 'FaX9zo31+hyZfdPrnSbOmwfbT8gFcccwMUHHyULI8gU=',
+  'programm/app.js': 'qJUNm/XStRe/wH0GKu/zQanDPbZndQXjZlDi5xFM8Rs=',
   'programm/logik.js': 'zxtGG81P7GPmEvtLrlwTw3+mXig90YU6jZaoXKXrda4=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
   'programm/team.js': '6GbMdpu1lfVwVXrpp9bE+1qWIU9E3Zjg3FY7MnZ8ZcA=',
-  'programm/stil.css': 'Mm+V3jAgveNwPwu1ELfINwbWMhCU3gOIrYDC5ro2Yo4=',
-  'daten/bezirk-6_west.json': 'XEjmCOWogjH2GqqWnniuX0bOcrJZUGzk9ZiSM3UnL5Y=',
+  'programm/luftbild.js': 'JzpQGRc4qVSBcN5SQAJ5IbdMtQvtPjCZYJyyRdlNUHE=',
+  'programm/stil.css': 'MXobLrBec4PLk8iVphtAy+IsXfXPaMdFRdCvrq8fM2A=',
+  'daten/bezirk-6_west.json': 'nLORoqRRwK4SuFtE1RveLqk8rfhAnSa6GZZeO/hqsz4=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.css': 'qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=',
@@ -18,6 +19,7 @@ const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'ad19a3f0e3', DATEIEN = {
   'schrift/roboto-condensed-latin-600-normal.woff2': 'sz8M/ImUlz0qRtRxKJdtLXZLyyt/ViGlvaQsxnLA96o=',
   'schrift/roboto-condensed-latin-700-normal.woff2': 'vG/Yss1/2GPl2m/E5ZQhwxtXes2RuE2T1n9bLg7JX9k=',
 }; /*>*/
+const LUFT = VORSATZ + 'luftbild';          // Ablage der Luftbilder (luftbild.js), bleibt beim Wechsel der Fassung
 const ganz = (d) => new URL(d, self.location).href, NAME = VORSATZ + FASSUNG, ORTE = new Map(Object.keys(DATEIEN).map((d) => [ganz(d), d]));
 const summe = async (r) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.arrayBuffer()))));
 
@@ -30,7 +32,7 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(NAME); await Promise.all(Object.keys(DATEIEN).map((d) => hole(c, d)));
   if (await caches.has(VORSATZ + '1')) await self.skipWaiting();          // die allererste Fassung kann noch nicht fragen; ihre Dateien heißen anders, da mischt sich nichts
 })()));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.filter((k) => k.startsWith(VORSATZ) && k !== NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.filter((k) => k.startsWith(VORSATZ) && k !== NAME && k !== LUFT).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 // Die Seite entscheidet, wann gewechselt wird (siehe app.js, Neue Fassung)
 self.addEventListener('message', (e) => { if (e.data === 'fassung') e.ports[0].postMessage(FASSUNG); else if (e.data === 'uebernimm') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {

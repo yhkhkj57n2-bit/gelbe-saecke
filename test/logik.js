@@ -75,4 +75,10 @@ t('Schöne Form: ruhig, klein gespeichert, eingekreiste Häuser ganz drin', () =
   const haus = (x, y, b = 10, h = 8) => { const r = [[x, y], [x + b, y], [x + b, y + h], [x, y + h]]; return { r, k: FORM.kasten(r) }; }, H = [haus(-20, -15), haus(5, 5), haus(24, -4), haus(80, 80)], W = [[[-60, 0], [60, 0]]].map((l) => ({ l, k: FORM.kasten(l) })), l = FORM.formen(FORM.strichFlaeche(kreis(30, 0, 6.1, .25)), H, W); a.deepStrictEqual(l.map((q) => q.art), ['strich', 'haeuser', 'oval']);
   for (const q of l) { a(q.ring.length <= 60 && FORM.flaeche(q.ring) > 0); a(knick(FORM.glatt(q.ring)) < 25, q.art + ' ' + knick(FORM.glatt(q.ring))); } for (const q of l.slice(0, 2)) for (const h of H.slice(0, 3)) a(h.r.every((p) => FORM.innen(p, FORM.glatt(q.ring))), q.art); a(!H[3].r.some((p) => FORM.innen(p, l[0].ring)));
 });
+t('Luftbild: Nachbarn stoßen aneinander, gröbere und feinere Bilder zeigen dieselbe Stelle', () => {
+  const L = require('../docs/programm/luftbild.js'), box = (z, x, y) => L.adresse(z, x, y).split('BBOX=')[1].split(',').map(Number), fast = (u, v) => a(Math.abs(u - v) < .05, u + ' ' + v), z = 18, x = 137662, y = 90577, [w, s, o, n] = box(z, x, y);
+  a(w > 1.0e6 && o < 1.02e6 && s > 6.1e6 && n < 6.2e6, 'liegt bei Tübingen'); fast(o, box(z, x + 1, y)[0]); fast(s, box(z, x, y + 1)[3]); fast(o - w, n - s);
+  for (let i = 1; i < 5; i++) { const [gz, gx, gy, l, ob, b] = L.groeber(z, x, y, i), [gw, , go, gn] = box(gz, gx, gy), m = (go - gw) / 512; fast(gw + l * m, w); fast(gn - ob * m, n); fast(b * m, o - w); }
+  for (const i of [1, 2]) { const l = L.feiner(z, x, y, i), m = (o - w) / 512; a.strictEqual(l.length, 4 ** i); a.strictEqual(new Set(l.map(String)).size, l.length); for (const [fz, fx, fy, li, ob, b] of l) { const [fw, , fo, fn] = box(fz, fx, fy); fast(w + li * m, fw); fast(n - ob * m, fn); fast(b * m, fo - fw); } }
+});
 console.log(`${n} Rechentests gut`);

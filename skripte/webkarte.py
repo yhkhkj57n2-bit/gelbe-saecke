@@ -102,7 +102,7 @@ for z in AB:
         strecken.append(dict(c=c,t=wo))
 w,s,o,n=grad(*fr.bounds)
 D=dict(fassung=2,kennung=kurz,name=C["name"],ort=C["ort"],stand=C["stand"].replace("Stand ",""),rahmen=[round(v,5) for v in (w,s,o,n)],bezirk=[round(v,5) for v in grad(*grenze.bounds)],
-    grenze=koord(B(grenze).exterior.coords),druck=C.get("druck"),abschnitte=abschnitte,strecken=strecken,
+    grenze=koord(B(grenze).exterior.coords),druck=C.get("druck"),luftbild=C.get("luftbild",{}).get("aufnahme"),abschnitte=abschnitte,strecken=strecken,
     probleme=[dict(nr=p["nr"],name=p["name"],**{k:v for q in C["problemstellen"] if q["nr"]==p["nr"] for k,v in q.items() if k in("hinweis","kennung") and v},umriss=[koord(B(Polygon(q)).exterior.coords) for q in p["umriss"]]) for p in PST],
     flaechen=sammlung(fl),wege=sammlung(wege),haeuser=sammlung(haus),nummern=sammlung(nr),strassennamen=sammlung(schrift),orte=sammlung(pk+[]),gruppen=sammlung(gruppe))
 ziel=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","docs","daten"); os.makedirs(ziel,exist_ok=True); t=json.dumps(D,ensure_ascii=False,separators=(",",":")); open(f"{ziel}/bezirk-{kurz}.json","w").write(t)
