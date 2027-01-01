@@ -62,16 +62,18 @@ window.FEEDBACK = function (H) {
     blatt('Feedback', [fehlt ? satz('Das Feedback-Fach ist noch nicht eingeschaltet: In der Firebase-Konsole fehlen die neuen Regeln.') : !da ? satz(stumm ? 'Gerade kein Netz. Das Feedback lässt sich nur mit Verbindung lesen.' : 'Wird geholt …') : !o.length ? satz(f.length ? 'Alles erledigt.' : 'Noch kein Feedback.') : null, o.length ? el('ul', { className: 'liste' }, o.map(zeile)) : null, o.length ? taste('rand', 'Alle offenen als Text teilen', () => H.verschicke(o.map((q) => `${GS.wann(sekunde(q.t))}: ${alsText(q, wer(q))}`).join('\n\n----------\n\n'), 'Feedback kopiert.')) : null,
       f.length ? [el('h3', {}, 'Erledigt'), el('ul', { className: 'liste' }, f.map(zeile))] : null, taste('rand flach', 'Alle Teams', () => verein().reiter())], { art: 'fach', hoch: true, still, neu: () => fach(true) }); if (!still) hole(true);
   }
+  // Quer, auf Tablet und PC steht das Blatt als Spalte neben der Karte (wie in stil.css), da darf es die volle Höhe haben
+  const neben = () => matchMedia('(min-width:760px),(orientation:landscape) and (max-height:520px)').matches;
   function eine(id, still) {
     const q = F.get(id); if (!q) { fach(still); return; } const tu = (f) => async (e) => { const b = e.target; b.disabled = true; try { await f(); } catch (x) { b.disabled = false; melde(x.message === 'verboten' ? 'Das hat die Datenbank abgelehnt.' : 'Das braucht gerade Internet. Bitte gleich noch einmal versuchen.'); return; } H.zeichen(); fach(); };
     // Hier im Bezirk rückt die Karte gleich an die Stelle; liegt sie in einem anderen, öffnet die Taste ihn und dort wieder diesen Eintrag
     const hier = q.bezirk === BEZIRK; blatt(ARTEN[q.art][0], [el('p', { style: 'white-space:pre-wrap' }, q.text), leise(`Von ${wer(q)}, ${GS.wann(sekunde(q.t))}. ${bezirk(q.bezirk)}. ${q.geraet}`), hier ? null : taste('rand', q.karte ? ['Auf der Karte zeigen', el('small', {}, `öffnet ${bezirk(q.bezirk)}`)] : bezirk(q.bezirk) + ' öffnen', () => { try { sessionStorage.setItem(WEITER, id); } catch (e) { /* dann öffnet sich nur der Bezirk */ } H.oeffne(q.bezirk); }),
-      q.ok ? taste('rand', 'Doch noch offen', tu(async () => { await K.loesche(`feedback/${id}/ok`); q.ok = false; })) : taste('gruen', '✓ Erledigt', tu(async () => { await K.schreib(`feedback/${id}/ok`, true); q.ok = true; })), q.ok ? taste('rand', 'Löschen', tu(async () => { await K.loesche('feedback/' + id); F.delete(id); })) : null, taste('rand flach', '‹ Alles Feedback', () => fach())], { art: 'fach', still, neu: () => eine(id, true) }); if (hier && q.karte && !still) H.zeige(q.karte.split(',').map(Number));
+      q.ok ? taste('rand', 'Doch noch offen', tu(async () => { await K.loesche(`feedback/${id}/ok`); q.ok = false; })) : taste('gruen', '✓ Erledigt', tu(async () => { await K.schreib(`feedback/${id}/ok`, true); q.ok = true; })), q.ok ? taste('rand', 'Löschen', tu(async () => { await K.loesche('feedback/' + id); F.delete(id); })) : null, taste('rand flach', '‹ Alles Feedback', () => fach())], { art: 'fach', hoch: neben(), still, neu: () => eine(id, true) }); if (hier && q.karte && !still) H.zeige(q.karte.split(',').map(Number));
   }
   // Nach dem Bezirkswechsel: derselbe Eintrag noch einmal
   async function weiter() {
     let id = null; try { id = sessionStorage.getItem(WEITER); sessionStorage.removeItem(WEITER); } catch (e) { /* nichts vorgemerkt */ } if (!id || !chef()) return;
-    blatt('Feedback', [satz('Wird geholt …')], { art: 'fach' }); await hole(true); if (H.offen() === 'fach') { if (F.has(id)) eine(id); else fach(true); }
+    blatt('Feedback', [satz('Wird geholt …')], { art: 'fach', hoch: neben() }); await hole(true); if (H.offen() === 'fach') { if (F.has(id)) eine(id); else fach(true); }
   }
   return { da: () => !!(verein() || MAIL), formular, hole, fach, zahl, nachreichen, weiter };
 };
