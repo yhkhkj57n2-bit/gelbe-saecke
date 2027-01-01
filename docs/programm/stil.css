@@ -82,6 +82,7 @@ ol.schritte li{margin:0 0 12px;padding-left:4px}
 .dino img{flex:none;width:54px;height:48px;align-self:flex-end;margin-right:auto}
 .dino::after{content:"";flex:0 1 54px;margin-left:auto}
 .dino span{flex:none;max-width:calc(100% - 62px);padding:5px 0}
+.dino + .leise{margin-top:16px}
 .dino small{display:block;font-weight:500;font-size:16px;color:var(--leise)}
 .rand small{flex-basis:100%;font-weight:500;font-size:16px;color:var(--leise)}
 .gruen{background:var(--gruen);border-color:var(--gruen);color:#fff}
