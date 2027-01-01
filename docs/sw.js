@@ -2,9 +2,9 @@
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Kartendaten sind groß: Jedes Handy legt nur die Bezirke ab, die es geöffnet hat (KARTEN), und hält sie bei jeder neuen Fassung mit aktuell.
 // Listen und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'b088b5910d', DATEIEN = {
-  './': 'i0LxZIft32Nj2GXvRmO1hKvjy9a4R/54U6xOlGAODPU=',
-  'programm/app.js': 'd6dEkZVePwNEJt9tQAsnO4HYv4opD6Qm5L6jX84Wdf4=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '4923373b7e', DATEIEN = {
+  './': 'U1StdWWUggAD3X4VG41P5HXGF5PP1VxEYhup3B9lRxg=',
+  'programm/app.js': 'PcGCLQiaE512J29VCTZ68o22xfG8dWDG/eFgNJkLcd4=',
   'programm/bezirke.js': 'SehLz36jJRg74I0ZnC2z3ScTnWtBf6/HlsWBVqQ0J6E=',
   'programm/logik.js': 'y4JXxJkXSXujaYKaFmws5YQjeT8ChxA0a3QL9s3qo+g=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',

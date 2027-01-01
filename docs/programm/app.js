@@ -130,7 +130,9 @@
         { id: 'haken', type: 'symbol', source: 'haken', minzoom: 13.6, layout: { 'icon-image': 'haken', 'icon-size': stufen(13.6, .55, 16, .85, 18, 1), 'icon-padding': 0 } },
         text('t-namen', 'namen', 'Karte Bold', stufen(12.8, 10.5, 15, 12, 16, 13, 17, 15.5, 20, 24), '#7a1010', { ab: 12.8, hof: 2, filter: ['==', ['get', 'hier'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 230, 'text-max-angle': 45, 'symbol-sort-key': ['-', 0, ['get', 'l']] } }),
         { id: 'bis', type: 'symbol', source: 'bis', minzoom: 14, layout: { 'icon-image': ['get', 'bild'], 'icon-anchor': 'bottom', 'icon-size': stufen(14, .8, 17, 1.05), 'icon-allow-overlap': true, 'icon-padding': 0 } },
-        { id: 'marken', type: 'symbol', source: 'probleme', filter: ['==', ['geometry-type'], 'Point'], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 0 } },
+// weitere Teile derselben Problemstelle: in der Übersicht nur, wo Platz ist, damit sie keine andere Nummer verdecken
+        { id: 'marken-weitere', type: 'symbol', source: 'probleme', filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'w']], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': ['step', ['zoom'], false, 15.5, true], 'icon-ignore-placement': false, 'icon-padding': 0 } },
+        { id: 'marken', type: 'symbol', source: 'probleme', filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'w']]], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 0 } },
       ] };
   }
   // ---------------------------------------------------------------- Luftbild
@@ -239,7 +241,8 @@
     const fl = [], pk = [];
     for (const p of P) {
       if (p.weg) continue; const alt = modus && modus.art === 'malen' && modus.s === p.s, r = ringe(p); if (!map.hasImage('nr-' + p.nr)) map.addImage('nr-' + p.nr, kreis(String(p.nr), FARBE.rot), { pixelRatio: 3 });
-      for (const q of r) { fl.push({ type: 'Feature', properties: alt ? { alt: 1 } : {}, geometry: { type: 'Polygon', coordinates: [q] } }); if (!alt) pk.push(punkt(markenpunkt(q), { nr: p.nr, s: p.s })); }
+      const gross = (q) => { const k = FORM.kasten(q); return (k[2] - k[0]) * (k[3] - k[1]); }, erster = r.reduce((a, q) => (!a || gross(q) > gross(a) ? q : a), null);
+      for (const q of r) { fl.push({ type: 'Feature', properties: alt ? { alt: 1 } : {}, geometry: { type: 'Polygon', coordinates: [q] } }); if (!alt) pk.push(punkt(markenpunkt(q), { nr: p.nr, s: p.s, ...(q === erster ? {} : { w: 1 }) })); }
     }
     map.getSource('probleme').setData(sammlung([...fl, ...pk]));
   }
@@ -693,7 +696,7 @@
 
   // ---------------------------------------------------------------- Los
   function tippen(e) {
-    if (modus) { if (!modus.finger && modus.tippt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken'] }); nadelWeg();
+    if (modus) { if (!modus.finger && modus.tippt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere'] }); nadelWeg();
     if (m.length) { problemBlatt(m[0].properties.s); return; }
     const t = treffer(e.lngLat); if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
     const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) problemBlatt(p.s); else zu();
