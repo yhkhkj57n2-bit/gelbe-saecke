@@ -9,7 +9,11 @@
   // stuecke: [{l: Linie, li, re: Haus links und rechts, n: Nummer des Stichwegs oder leer}], ort: Lage je Haus, haus: {s: Straße, r: Nummer des Stichwegs oder leer}, wege: alle Straßenlinien [{l}]
   function netz(stuecke, ort, haus, wege) {
     const ecken = [], nr = new Map(), K = [], an = [];
-    const ecke = (p) => { const s = p[0].toFixed(2) + ' ' + p[1].toFixed(2); if (!nr.has(s)) { nr.set(s, ecken.length); ecken.push(p); an.push([]); } return nr.get(s); };
+    // Die Koordinaten sind auf etwa 10 cm gerundet: Was näher als 30 cm beieinanderliegt, ist dieselbe Ecke. Sonst zerfällt ein Stichweg in Stücke, und die Kreuzung, an der er abzweigt, ist nicht mehr zu erkennen.
+    const ecke = (p) => {
+      const x = Math.floor(p[0] / .3), y = Math.floor(p[1] / .3); let n = -1, d = .3; for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) for (const e of nr.get(i + ' ' + j) || []) { const w = weit(ecken[e], p); if (w < d) { d = w; n = e; } }
+      if (n < 0) { n = ecken.length; ecken.push(p); an.push([]); const s = x + ' ' + y; if (nr.has(s)) nr.get(s).push(n); else nr.set(s, [n]); } return n;
+    };
     const kante = (a, b, li, re, n) => { const l = weit(ecken[a], ecken[b]); if (a === b || l < .01) return; an[a].push(K.length); an[b].push(K.length); K.push({ a, b, l, li, re, n }); };
     for (const q of stuecke) for (let i = 1; i < q.l.length; i++) kante(ecke(q.l[i - 1]), ecke(q.l[i]), q.li, q.re, q.n || 0);
     const aufWeg = (p) => wege.some((w) => { if (w.k && (p[0] < w.k[0] - 2 || p[0] > w.k[2] + 2 || p[1] < w.k[1] - 2 || p[1] > w.k[3] + 2)) return false; for (let i = 1; i < w.l.length; i++) { const l = weit(w.l[i - 1], w.l[i]); if (l && lot(p, w.l[i - 1], w.l[i], l).d < 1.5) return true; } return false; }), N = { ecken, an, K };
@@ -24,7 +28,7 @@
       });
       // Kanten an diesen Stellen teilen, damit es dort eine Ecke gibt
       const neu = (a, b, li, re, n, ohne) => { const l = weit(ecken[a], ecken[b]); if (a === b) return; while (N.an.length < ecken.length) N.an.push([]); N.an[a].push(N.K.length); N.an[b].push(N.K.length); N.K.push({ a, b, l: Math.max(l, .01), li, re, n, ohne }); };
-      N.K = []; N.an = ecken.map(() => []); echt.forEach((k, j) => { let von = k.a; for (const [t, i] of (tueren.get(j) || []).sort((x, y) => x[0] - y[0])) { const A = ecken[k.a], B = ecken[k.b], m = t < 1 ? k.a : t > k.l - 1 ? k.b : ecke([A[0] + (B[0] - A[0]) * t / k.l, A[1] + (B[1] - A[1]) * t / k.l]); if (m !== von) neu(von, m, k.li, k.re, k.n, k.ohne); von = m; neu(i, m, -1, -1, 0, true); } if (von !== k.b) neu(von, k.b, k.li, k.re, k.n, k.ohne); });
+      N.K = []; N.an = ecken.map(() => []); const verbunden = new Set(); echt.forEach((k, j) => { let von = k.a; for (const [t, i] of (tueren.get(j) || []).sort((x, y) => x[0] - y[0])) { const A = ecken[k.a], B = ecken[k.b], m = t < 1 ? k.a : t > k.l - 1 ? k.b : ecke([A[0] + (B[0] - A[0]) * t / k.l, A[1] + (B[1] - A[1]) * t / k.l]); if (m !== von) neu(von, m, k.li, k.re, k.n, k.ohne); von = m; const s = Math.min(i, m) + ' ' + Math.max(i, m); if (!verbunden.has(s)) { verbunden.add(s); neu(i, m, -1, -1, 0, true); } } if (von !== k.b) neu(von, k.b, k.li, k.re, k.n, k.ohne); });
     }
     // Jedes Haus bekommt seine Stelle: an seinem Stichweg oder an der Straße, Häuser in zweiter Reihe die nächste in derselben Straße. Abgelegene Häuser ohne Straße lassen sich nur antippen.
     N.haeuser = N.K.map(() => []);
@@ -54,7 +58,7 @@
 
   // Ein Strich. weiter(p, fang): nächster Punkt der Fingerspur, fang = so weit daneben darf er liegen
   function strich(N) {
-    let W = [], teile = [], sack = [], seiten = 0, letzter = null, weg = 0; const S = {};
+    let W = [], teile = [], sack = [], fest = new Map(), seiten = 0, letzter = null, weg = 0; const S = {};
     const ende = () => { const s = W[W.length - 1]; return { k: s.k, t: s.bis }; }, eckeVon = (s, t) => (t <= .001 ? N.K[s.k].a : t >= N.K[s.k].l - .001 ? N.K[s.k].b : -1), lang = (s) => Math.abs(s.bis - s.von);
     // Zurück auf demselben Weg kürzt den Strich
     function dazu(s) {
@@ -64,9 +68,14 @@
       // Ganz in einen Stichweg hinein und wieder heraus: der bleibt markiert, wenn es danach anderswo weitergeht
       sack = sack.filter((q) => { if (q.n !== n || q.w[0].k === s.k) return q.n !== n; teile.push({ w: q.w, neben: true }); return false; }); W.push(s);
     }
+    // Ein kleiner Stichweg, dessen Ende der Strich erreicht hat, bleibt markiert, auch wenn man darin hin- und herwischt oder gleich wieder umkehrt: Kürzen lohnt sich auf den paar Metern nicht.
+    function merkeStichweg(e, zum) {
+      const n = N.K[e.k].n; if (!n) return; let i = W.length - 1; while (i > 0 && (N.K[W[i - 1].k].n === n || N.K[W[i - 1].k].ohne)) i--;
+      const w = W.slice(i).map((s) => ({ ...s })); w[w.length - 1].bis = zum[0][2]; for (const [k, a, b] of zum.slice(1)) w.push({ k, von: a, bis: b }); const l = w.reduce((s, x) => s + lang(x), 0), z = eckeVon(w[w.length - 1], w[w.length - 1].bis); if (!fest.has(z) || fest.get(z).l < l) fest.set(z, { l, w });
+    }
     // Steht die Spur am Ende einer Sackgasse? Dann den Weg seit der letzten Kreuzung merken
     function pruefeSack() {
-      const e = W[W.length - 1], zum = e.bis === e.von ? null : bisEnde(N, e.k, e.bis, e.bis > e.von); if (!zum) return;
+      const e = W[W.length - 1], zum = e.bis === e.von ? null : bisEnde(N, e.k, e.bis, e.bis > e.von); if (!zum) return; merkeStichweg(e, zum);
       let i = W.length - 1; while (i >= 0 && N.an[eckeVon(W[i], W[i].von)] && N.an[eckeVon(W[i], W[i].von)].length < 3) i--; if (i < 1) return;
       const w = W.slice(i).map((s) => ({ ...s })); w[w.length - 1].bis = zum[0][2]; for (const [k, a, b] of zum.slice(1)) w.push({ k, von: a, bis: b }); sack = sack.filter((q) => q.n !== eckeVon(W[i], W[i].von)); sack.push({ n: eckeVon(W[i], W[i].von), w });
     }
@@ -86,7 +95,7 @@
     // kurz: Stummel bis zu dieser Länge weglassen, luft: so weit vor und hinter dem Strich zählen Häuser noch mit, einseitig: nur die Seite, auf der der Finger lief
     S.ergebnis = ({ kurz = 0, luft = 5, grob = 0, einseitig = false } = {}) => {
       const seite = einseitig ? Math.sign(seiten) || 1 : 0, haeuser = new Map(), linien = []; let letztes = null;
-      const alle = [...teile.filter((q) => q.neben || q.w.reduce((s, x) => s + lang(x), 0) > kurz), ...(sack.length && W.length && sack.some((q) => q.n === eckeVon(W[W.length - 1], W[W.length - 1].bis)) ? sack.filter((q) => q.n === eckeVon(W[W.length - 1], W[W.length - 1].bis)).map((q) => ({ w: q.w, neben: true })) : []), { w: W }];
+      const alle = [...(einseitig ? [] : [...fest.values()].map((q) => ({ w: q.w, neben: true }))), ...teile.filter((q) => q.neben || q.w.reduce((s, x) => s + lang(x), 0) > kurz), ...(sack.length && W.length && sack.some((q) => q.n === eckeVon(W[W.length - 1], W[W.length - 1].bis)) ? sack.filter((q) => q.n === eckeVon(W[W.length - 1], W[W.length - 1].bis)).map((q) => ({ w: q.w, neben: true })) : []), { w: W }];
       for (const q of alle) {
         if (!q.w.length) continue; const w = q.neben ? q.w : gestutzt(q.w, kurz, grob), dran = [], anfang = [], schluss = [];
         const strecke = (k, t0, t1, hin) => { const a = Math.min(t0, t1) - .01, b = Math.max(t0, t1) + .01, r = t1 >= t0 === hin ? 1 : -1; return N.haeuser[k].filter((h) => h.t >= a && h.t <= b && (!seite || h.s * r * (q.neben ? 0 : 1) === seite || (q.neben && seite))).sort((x, y) => (t1 >= t0 ? x.t - y.t : y.t - x.t)); };

@@ -15,6 +15,22 @@ pruefe('Nur so weit wie gewischt', zieh([[2, 2], [52, 1]]) === '0,1,2,3,4,5', zi
 pruefe('In den Stichweg hinein und wieder heraus: er bleibt markiert', zieh([[2, 0], [60, 0], [60, 57], [60, 0], [92, 0]]) === '0,1,2,3,4,5,6,7,8,9,10,11,12,13', zieh([[2, 0], [60, 0], [60, 57], [60, 0], [92, 0]])); pruefe('Nur versehentlich angetippter Stichweg zählt nicht', zieh([[2, 0], [60, 0], [60, 9], [60, 0], [92, 0]]) === '0,1,2,3,4,5,6,7,8,9', zieh([[2, 0], [60, 0], [60, 9], [60, 0], [92, 0]]));
 pruefe('Nur die linke Seite', zieh([[2, 7], [92, 7]], { einseitig: true }) === '0,2,4,6,8', zieh([[2, 7], [92, 7]], { einseitig: true })); pruefe('Gegenrichtung, andere Seite', zieh([[92, -7], [2, -7]], { einseitig: true }) === '1,3,5,7,9', zieh([[92, -7], [2, -7]], { einseitig: true })); pruefe('Weit neben der Straße passiert nichts', zieh([[2, -40], [92, -40]]) === '');
 
+// --- Kleine Stichwege mit eigener Nummer: Ihre Linie kann in Stücke mit 10 cm Lücke zerlegt sein (gerundete Koordinaten). Hinein und weiter, nur hinein und zurück, nur darin hin und her: Das Haus am Ende ist immer dabei.
+{
+  const orte = [[30, 9], [90, -9], [66, 25]], n = netz([{ li: 0, re: 1, l: [[0, 0], [60, 0]] }, { li: 0, re: 1, l: [[60, 0], [120, 0]] }, { li: 2, re: 2, n: 7, l: [[60.1, 1], [60, 7]] }, { li: 2, re: 2, n: 7, l: [[60.08, 7.06], [60, 25]] }], orte, [{ s: 'Haupt' }, { s: 'Haupt' }, { s: 'Haupt', r: 7 }], [{ l: [[60, 0], [60, 25]] }]), G = { 'hinein und weiter': [[2, 0], [60, 0], [60, 23], [60, 0], [118, 0]], 'hinein und zurück': [[2, 0], [60, 0], [60, 23], [60, 4]], 'hin und her': [[60, 6], [60, 23], [60, 8]], 'mitten heraus': [[60, 23], [60, 2]] };
+  for (const [name, l] of Object.entries(G)) pruefe('Stichweg in zwei Stücken: ' + name, zieh(l, {}, n).split(',').includes('2'), zieh(l, {}, n)); pruefe('Stichweg: daran vorbei bleibt offen', zieh([[2, 0], [118, 0]], {}, n) === '0,1', zieh([[2, 0], [118, 0]], {}, n)); pruefe('Stichweg: nur ein Stück hinein zählt nicht', zieh([[2, 0], [60, 0], [60, 8], [60, 0], [118, 0]], {}, n) === '0,1', zieh([[2, 0], [60, 0], [60, 8], [60, 0], [118, 0]], {}, n));
+  pruefe('Nur eine Seite: der Stichweg bleibt nicht von allein', !zieh([[2, -5], [60, -5], [60, 23], [60, 0], [40, -5]], { einseitig: true }, n).split(',').includes('1'), zieh([[2, -5], [60, -5], [60, 23], [60, 0], [40, -5]], { einseitig: true }, n));
+}
+// Dasselbe an allen kleinen Stichwegen des Bezirks, und keine doppelten Verbindungen im Straßennetz
+{
+  const paare = N.K.map((k) => Math.min(k.a, k.b) + ' ' + Math.max(k.a, k.b)), stelle = (k, t) => { const K = N.K[k], A = N.ecken[K.a], B = N.ecken[K.b]; return [A[0] + (B[0] - A[0]) * t / K.l, A[1] + (B[1] - A[1]) * t / K.l]; }; pruefe('Keine zwei Verbindungen zwischen denselben Ecken', new Set(paare).size === paare.length, paare.filter((x, i) => paare.indexOf(x) !== i)); let zahl = 0; const fehlt = [];
+  N.an.forEach((l, ende) => {
+    if (l.length !== 1 || !N.K[l[0]].n) return; const w = []; let k = l[0], e = ende; for (let i = 0; i < 80; i++) { const K = N.K[k], vor = K.a === e; w.push([k, vor ? 0 : K.l, vor ? K.l : 0]); e = vor ? K.b : K.a; if (N.an[e].length !== 2) break; k = N.an[e].find((x) => x !== k); if (!N.K[k].ohne && N.K[k].n !== N.K[l[0]].n) break; }
+    const h = w.flatMap(([q]) => N.haeuser[q].map((x) => x.i)); if (!h.length) return; zahl++; const heraus = w.flatMap(([q, a, b]) => { const n = Math.max(1, Math.ceil(Math.abs(b - a) / 2)); return Array.from({ length: n + 1 }, (_, i) => stelle(q, a + (b - a) * i / n)); }), S = MARKER.strich(N); for (const p of [...heraus.slice().reverse(), ...heraus]) S.weiter(p, 12); const r = new Set(S.ergebnis({ kurz: 5, luft: 4, grob: 9 }).haeuser); if (h.some((i) => !r.has(i))) fehlt.push(h.map((i) => `${E[i].s} ${E[i].n}`).join(', '));
+  });
+  pruefe('Jeder kleine Stichweg: hinein und wieder heraus', !fehlt.length, [zahl, fehlt]);
+}
+
 // --- Stichwege: 8 m vor dem Ende loslassen reicht, um alle letzten Häuser mitzunehmen; deutlich früher aufhören lässt sie offen
 {
   const stelle = (k, t) => { const K = N.K[k], A = N.ecken[K.a], B = N.ecken[K.b]; return [A[0] + (B[0] - A[0]) * t / K.l, A[1] + (B[1] - A[1]) * t / K.l]; }; let zahl = 0; const fehlt = [], zufrueh = [], name = (l) => l.map((x) => E[x.i].s + ' ' + E[x.i].n).join(', ');
@@ -33,10 +49,11 @@ pruefe('Nur die linke Seite', zieh([[2, 7], [92, 7]], { einseitig: true }) === '
 }
 
 // --- Echte Karte, zufällige Wege mit zitterndem Finger (Bildpunkte) in verschiedenen Zoomstufen
-let s = 7; const z = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }, gz = () => Math.sqrt(-2 * Math.log(z() + 1e-9)) * Math.cos(2 * Math.PI * z()), proPx = (zoom) => 40075016.7 * Math.cos(48.5 * Math.PI / 180) / (512 * 2 ** zoom);
+// Zufall mit festem Anfang (Mulberry32), damit jeder Lauf dieselben Striche prüft
+let s = 7; const z = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, gz = () => Math.sqrt(-2 * Math.log(z() + 1e-9)) * Math.cos(2 * Math.PI * z()), proPx = (zoom) => 40075016.7 * Math.cos(48.5 * Math.PI / 180) / (512 * 2 ** zoom);
 function zufallsweg(L) { let k; do k = Math.floor(z() * N.K.length); while (N.K[k].ohne); let hoch = z() < .5, l = 0, t = z() * N.K[k].l; const w = []; for (;;) { const K = N.K[k], d = Math.min(hoch ? K.l - t : t, L - l); w.push({ k, von: t, bis: hoch ? t + d : t - d }); l += d; if (l >= L - .01) return w; const e = hoch ? K.b : K.a, n = N.an[e].filter((x) => x !== k && !w.some((q) => q.k === x)); if (!n.length) return w; k = n[Math.floor(z() * n.length)]; hoch = N.K[k].a === e; t = hoch ? 0 : N.K[k].l; } }
 const auf = (k, t) => { const K = N.K[k], A = N.ecken[K.a], B = N.ecken[K.b]; return [A[0] + (B[0] - A[0]) * t / K.l, A[1] + (B[1] - A[1]) * t / K.l]; }, punkte = (w, schritt) => w.flatMap((q, j) => { const n = Math.max(1, Math.ceil(Math.abs(q.bis - q.von) / schritt)), aus = []; for (let i = j ? 1 : 0; i <= n; i++) aus.push(auf(q.k, q.von + (q.bis - q.von) * i / n)); return aus; }), lage = new Map(N.haeuser.flatMap((l, k) => l.map((h) => [h.i, auf(k, h.t)])));
-function miss(zittern, zoom, n = 300) {
+function miss(zittern, zoom, n = 600) {
   const px = proPx(zoom); let sauber = 0, soll = 0, falsch = 0;
   for (let i = 0; i < n; i++) {
     const w = zufallsweg(60 + z() * 260), e = new Set(w.flatMap((q) => N.haeuser[q.k].filter((h) => h.t >= Math.min(q.von, q.bis) - .01 && h.t <= Math.max(q.von, q.bis) + .01).map((h) => h.i))), S = MARKER.strich(N), l = punkte(w, 12 * px); let dx = gz() * zittern * .6, dy = gz() * zittern * .6;

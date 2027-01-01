@@ -500,13 +500,14 @@
     if (weit < 10) { if (modus.tippt) modus.tippt(map.unproject([s[0].x, s[0].y])); return; }
     const r = FORM.strichFlaeche(s.map((p) => { const g = map.unproject([p.x, p.y]); return M.hin([g.lng, g.lat]); })); if (r) modus.strich(r); else if (modus.zuKlein) modus.zuKlein();
   }
+  let gewischt = false;      // Der letzte Mausdruck war ein Strich: Lässt man dort los, wo man angesetzt hat, meldet der Browser hinterher noch einen Klick, und der zählt dann nicht
   function malGesten() {
     // Sonst rechnet der Browser nach dem Strich noch einen Wischer aus und verschluckt den nächsten Tipp auf „Passt so“
     const f = map.getCanvasContainer(), malt = () => modus && modus.finger, wisch = () => modus && modus.wisch; let wischt = false; for (const a of ['touchstart', 'touchmove']) f.addEventListener(a, (e) => { if ((malt() || wischt) && e.cancelable) e.preventDefault(); }, { passive: false });
     map.on('touchstart', (e) => { if (wisch()) { wischt = e.points.length === 1 && modus.wisch.an(e.point); if (wischt) e.preventDefault(); else modus.wisch.ab(); return; } if (!malt()) return; if (e.points.length === 1) strichAn(e.point); else strichWeg(); });
     map.on('touchmove', (e) => { if (wischt && wisch()) { if (e.points.length === 1) modus.wisch.weiter(e.point); return; } if (!malt() || !strich) return; if (e.points.length !== 1) strichWeg(); else strichWeiter(e.point); });
     map.on('touchend', () => { if (wischt) { wischt = false; if (wisch()) modus.wisch.fertig(); return; } if (malt() && strich) strichFertig(); }); map.on('touchcancel', () => { strichWeg(); if (wischt) { wischt = false; if (wisch()) modus.wisch.ab(); } });
-    map.on('mousedown', (e) => { if (wisch() && e.originalEvent.button === 0 && modus.wisch.an(e.point)) { wischt = true; e.preventDefault(); return; } if (malt() && e.originalEvent.button === 0) { e.preventDefault(); strichAn(e.point); } }); map.on('mousemove', (e) => { if (wischt && wisch()) { modus.wisch.weiter(e.point); return; } if (malt() && strich) strichWeiter(e.point); }); window.addEventListener('mouseup', () => { if (wischt) { wischt = false; if (wisch()) modus.wisch.fertig(); return; } if (malt() && strich) strichFertig(); });
+    map.on('mousedown', (e) => { gewischt = false; if (wisch() && e.originalEvent.button === 0 && modus.wisch.an(e.point)) { wischt = gewischt = true; e.preventDefault(); return; } if (malt() && e.originalEvent.button === 0) { e.preventDefault(); strichAn(e.point); } }); map.on('mousemove', (e) => { if (wischt && wisch()) { modus.wisch.weiter(e.point); return; } if (malt() && strich) strichWeiter(e.point); }); window.addEventListener('mouseup', () => { if (wischt) { wischt = false; if (wisch()) modus.wisch.fertig(); return; } if (malt() && strich) strichFertig(); });
   }
 
   // ---------------------------------------------------------------- Team: gemeinsamer Stand, Konten und Freigaben in verein.js
@@ -680,7 +681,7 @@
   // ---------------------------------------------------------------- Los
   function tippen(e) {
     if (!modus && ueb && ueb.an()) { if (!ueb.tippe(e.lngLat)) zu(); return; }
-    if (modus) { if (!modus.finger && modus.tippt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere'] }); nadelWeg();
+    if (modus) { if (!modus.finger && modus.tippt && !gewischt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere'] }); nadelWeg();
     if (m.length) { problemBlatt(m[0].properties.s); return; }
     const t = treffer(e.lngLat); if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
     const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) problemBlatt(p.s); else if (!ueb || !ueb.tippe(e.lngLat)) zu();
