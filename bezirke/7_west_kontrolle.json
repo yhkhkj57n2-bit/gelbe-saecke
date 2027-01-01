@@ -1,0 +1,45 @@
+[
+ {
+  "titel": "Bezirk 7 West: neue Grenze auf eurer alten Karte",
+  "hoehe": 3480,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "W",
+    "titel": "Wilhelmstraße:",
+    "text": "bis Nr. 90 und dazu Nr. 110 zu 2 Ost, ab Nr. 92 zu 7 West. Stimmt das?",
+    "x": 1010,
+    "y": 3079,
+    "zx": 905,
+    "zy": 2889
+   },
+   {
+    "k": "AE",
+    "titel": "Kreuzstraße, Gänsackergäßle:",
+    "text": "Die ersten Häuser liegen auf den Blättern 7 West und 7 Ost. Jetzt beide Straßen ganz zu 7 Ost. Stimmt das?",
+    "x": 2260,
+    "y": 2859,
+    "zx": 2110,
+    "zy": 2999
+   },
+   {
+    "k": "AF",
+    "titel": "Problemstelle Stuttgarter Straße:",
+    "text": "In 7 West steht dort nur noch ein Wohnhaus, Nr. 333. Welches Stück ist gemeint?",
+    "x": 1740,
+    "y": 3279,
+    "zx": 1990,
+    "zy": 3114
+   },
+   {
+    "k": "AG",
+    "titel": "Milanweg und Amselweg:",
+    "text": "Milanweg ganz zu 9, Amselweg ganz zu 7 West. Stimmt das?",
+    "x": 800,
+    "y": 1419,
+    "zx": 1060,
+    "zy": 1399
+   }
+  ]
+ }
+]

@@ -1,0 +1,45 @@
+[
+ {
+  "titel": "Bezirk 1 Nord: neue Grenze auf eurer alten Karte",
+  "hoehe": 1767,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "S",
+    "titel": "Breiter Weg:",
+    "text": "liegt auf eurem Blatt 2 West, steht aber bei 1 Nord als Problemstelle. Jetzt ganz zu 1 Nord, rund 60 Wohneinheiten. Stimmt das?",
+    "x": 713,
+    "y": 86,
+    "zx": 606,
+    "zy": 68
+   },
+   {
+    "k": "T",
+    "titel": "Calwerstraße:",
+    "text": "liegt auf den Blättern 1 Nord und 2 West. Jetzt zu 1 Nord, rund 10 Wohneinheiten. Stimmt das?",
+    "x": 86,
+    "y": 948,
+    "zx": 235,
+    "zy": 787
+   },
+   {
+    "k": "U",
+    "titel": "Käsenbachstraße und Hohe Steige:",
+    "text": "liegen auf den Blättern 1 Nord und 8 Mitte. Jetzt ganz zu 1 Nord, rund 340 Wohneinheiten. Stimmt das?",
+    "x": 720,
+    "y": 399,
+    "zx": 570,
+    "zy": 456
+   },
+   {
+    "k": "V",
+    "titel": "Haußerstraße:",
+    "text": "Nr. 1 bis 6 zu 1 Nord, ab Nr. 7 zu 8 Ost. Stimmt das?",
+    "x": 1112,
+    "y": 1183,
+    "zx": 1019,
+    "zy": 1358
+   }
+  ]
+ }
+]

@@ -1,0 +1,36 @@
+[
+ {
+  "titel": "Bezirk 7 Ost: neue Grenze auf eurer alten Karte",
+  "hoehe": 3480,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "P",
+    "titel": "Alte Weberei:",
+    "text": "jetzt zu 7 Ost, steht schon in der Liste.",
+    "x": 1229,
+    "y": 2420,
+    "zx": 1419,
+    "zy": 2210
+   },
+   {
+    "k": "AH",
+    "titel": "Problemstelle Nürtinger Straße (Egeria):",
+    "text": "Das Egeria-Gelände ist neu bebaut. Umrandet habe ich Nürtinger Straße 62 bis 85. Ist das die richtige Ecke?",
+    "x": 1599,
+    "y": 1620,
+    "zx": 1699,
+    "zy": 1830
+   },
+   {
+    "k": "AE",
+    "titel": "Kreuzstraße, Gänsackergäßle:",
+    "text": "jetzt ganz zu 7 Ost, siehe 7 West.",
+    "x": 99,
+    "y": 1520,
+    "zx": 299,
+    "zy": 1510
+   }
+  ]
+ }
+]

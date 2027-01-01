@@ -219,7 +219,7 @@ window.VEREIN = function (H) {
   function datenschutzBlatt(zurueck) { blatt('Datenschutz', [datenschutz(), taste('rand', 'Zurück', zurueck)], { art: 'konto', hoch: true }); }
 
   return {
-    drin, darf, leitet, verwalter, recht, kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : 'Nur lesen', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
+    drin, darf, leitet, verwalter, recht, kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
     // Beim Öffnen der Karte: Rechte auffrischen oder an das erinnern, was noch fehlt
     start: async () => { if (!ich()) return; if (!ich().r) melde('Bitte noch einmal anmelden, dann geht es im Team weiter.', ['Anmelden', weiter], 20000); else if (drin()) hole(true); else if (ich().stufe !== 'mail') melde('Dein Konto ist noch nicht fertig.', ['Weiter', weiter], 20000); else if (!(await pruefeMail(true)) && ich() && !drin()) melde('Deine Mailadresse ist noch nicht bestätigt.', ['Ansehen', mailBlatt], 20000); },
     // Einladung mit dem Vereinskennwort (#v=…)

@@ -1,0 +1,27 @@
+[
+ {
+  "titel": "Bezirk 4 West: neue Grenze auf eurer alten Karte",
+  "hoehe": 812,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "AD",
+    "titel": "Neckarhalde:",
+    "text": "bis Nr. 33 und 40 zu 4 Ost, ab Nr. 37 und 42 zu 4 West. Stimmt das?",
+    "x": 2302,
+    "y": 157,
+    "zx": 2127,
+    "zy": 385
+   },
+   {
+    "k": "AB",
+    "titel": "Ödenburg:",
+    "text": "liegt neben dem Blatt, rund 3 Wohneinheiten, gehört zu keinem Bezirk. Wer fährt dorthin?",
+    "x": 135,
+    "y": 100,
+    "zx": 14,
+    "zy": 249
+   }
+  ]
+ }
+]

@@ -2,15 +2,31 @@
 
 Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und fürs Handy. Beide entstehen aus denselben Daten.
 
-**Stand 01.01.2027:** Die Bezirke 1 Süd, 5 Ost, 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern. Offen: 12 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
+**Stand 01.01.2027:** Alle 17 Bezirke und die Vororte Hirschau, Hagelloch und Sulzau haben eine Druckkarte und eine Handy-Karte. Grenzen wie auf den Kontrollblättern; offen sind einzelne Häuser und Straßen an den Rändern.
 
 | Bezirk | Wohneinheiten (geschätzt) | Hausnummern | Druckkarte |
 | --- | --- | --- | --- |
-| 1 Süd | 1.890 | 646 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_1_Sued_2xA4.pdf), 1:5.500, Uhlandstraße bis Freibad 1:5.650 |
-| 5 Ost | 2.510 | 574 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_5_Ost_2xA4.pdf), 1:4.700, Au-Ost 1:7.100 |
-| 5 West | 2.140 | 582 | [zwei A4-Blätter](docs/druck/Bezirk_5_West_2xA4.pdf), 1:4.200 |
+| 1 Nord | 1.540 | 313 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_1_Nord_2xA4.pdf), 1:4.500 |
+| 1 Süd | 1.890 | 646 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_1_Sued_2xA4.pdf), 1:5.500; Uhlandstraße, Europaplatz, Europastraße und Freibad 1:5.650 |
+| 2 Ost | 1.600 | 450 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_2_Ost_2xA4.pdf), 1:4.350 |
+| 2 West | 2.680 | 746 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_2_West_2xA4.pdf), 1:4.900; Neuhalde, Rote Steige 1:4.900 |
+| 3 | 3.800 | 1.017 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_3_2xA4.pdf), 1:4.700; Altstadt 1:2.750; Schwärzloch, Schwärzlocher Täle 1:8.400 |
+| 4 Ost | 1.440 | 477 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_4_Ost_2xA4.pdf), 1:2.400 |
+| 4 West | 790 | 265 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_4_West_2xA4.pdf), 1:4.200 |
+| 5 Ost | 2.510 | 574 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_5_Ost_2xA4.pdf), 1:4.700; Au-Ost, Schützenhaus und Tierheim 1:7.100 |
+| 5 West | 2.140 | 582 | [zwei A4-Blätter untereinander](docs/druck/Bezirk_5_West_2xA4.pdf), 1:4.200 |
 | 6 Ost | 3.100 | 719 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_6_Ost_2xA4.pdf), 1:4.850 |
-| 6 West | 2.370 | 829 | [zwei A4-Blätter](docs/druck/Bezirk_6_West_2xA4.pdf), zusammengeklebt 297 × 401 mm |
+| 6 West | 2.370 | 829 | [zwei A4-Blätter untereinander](docs/druck/Bezirk_6_West_2xA4.pdf), 1:4.700; Südzipfel 1:6.800; Bläsiberg mit Kelter 1:7.500 |
+| 7 Ost | 3.540 | 1.328 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_7_Ost_2xA4.pdf), 1:4.500; Grundwiesen 1:5.100 |
+| 7 West | 1.310 | 453 | [zwei A4-Blätter untereinander](docs/druck/Bezirk_7_West_2xA4.pdf), 1:3.100 |
+| 8 Ost | 2.340 | 727 | [zwei A4-Blätter untereinander](docs/druck/Bezirk_8_Ost_2xA4.pdf), 1:4.000 |
+| 8 Mitte | 2.050 | 566 | [zwei A4-Blätter untereinander](docs/druck/Bezirk_8_Mitte_2xA4.pdf), 1:4.800; Waldhausen 1:6.300 |
+| 8 West | 1.370 | 433 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_8_West_2xA4.pdf), 1:4.200 |
+| 9 | 3.630 | 451 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_9_2xA4.pdf), 1:3.350 |
+| Hirschau | 1.520 | 836 | [zwei A4-Blätter nebeneinander](docs/druck/Hirschau_2xA4.pdf), 1:3.950 |
+| Hagelloch | 790 | 512 | [ein A4-Blatt](docs/druck/Hagelloch_A4.pdf), 1:4.650 |
+| Sulzau | 160 | 131 | [ein A4-Blatt](docs/druck/Sulzau_A4.pdf), 1:2.700 |
+| **zusammen** | **40.560** | **12.055** | |
 
 **Handy-Karte:** https://yhkhkj57n2-bit.github.io/gelbe-saecke/ (GitHub Pages, Ordner `docs/`)
 
@@ -79,7 +95,8 @@ Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen
 ## Regeln
 - Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Die dicke Linie liegt neben der Straße.
 - Kreßbach gehört nicht zu 6 West (entschieden am 31.12.2026, kann sich noch ändern). Kommt es doch dazu: die Fläche in `bezirke/6_west.json` unter `zusatzflaechen` eintragen (EPSG:25832) und die Karten neu bauen.
-- Zwei A4-Blätter je Bezirk, Maßstab etwa 1:4.700.
+- Zwei A4-Blätter je Bezirk, Maßstab etwa 1:4.700; kleine Vororte auf einem Blatt.
+- Kliniken und reine Uni-Gebiete bleiben draußen, ebenso Gartenhäuser. Was ohne Bezirk ist, steht auf den Kontrollblättern.
 - Wohneinheiten sind geschätzt: Der Zensus 2022 nennt je 100-m-Feld die Wohnungen und die Gebäude nach Größe, verteilt wird nach Geschossfläche. Jedes Wohnhaus zählt mindestens 1, Garagen, Schulen und Gewerbe zählen 0.
 - Problemstellen werden als Straße mit ihren Häusern oder als Gebäudegruppe umrandet. In 6 West sind sie noch nicht mit allen Erfahrenen abgestimmt.
 
@@ -114,7 +131,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 - Liegt ein Haus an einem ganz anderen Abschnitt als seine Nachbarn (wie Sieben-Höfe-Straße 147), hilft `abschnitte_umziehen` in der Bezirksdatei.
 - Ob der Marker (`docs/programm/marker.js`) die richtige Straße trifft, prüft `node test/marker.js`; mit `--tafel` zeigt er die Treffsicherheit je Zoomstufe.
 - Ausgaben von `grenze.py` und `abschnitte.py` nicht mit `head` abschneiden, sonst fehlen die Ergebnisdateien.
-- `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen müssen leer sein.
+- `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen sollen leer sein. Zwei Ausnahmen: die Salzstadelgasse in Bezirk 3 ist zu kurz für ihren Namen und steht bei den Problemstellen, die Ferdinand-Christian-Baur-Straße in 8 Mitte meldet er nur wegen der abgekürzten Schreibweise.
 - `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst passen verschickte Stände nicht mehr.
 
 ### Einen weiteren Bezirk anlegen
@@ -126,7 +143,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 Die Adresse nennt den Bezirk (`?b=5_west`), ohne Angabe öffnet sich der zuletzt benutzte. Links von früher ohne Angabe öffnen weiter 6 West. Jedes Handy legt nur die Karten ab, die es geöffnet hat (je rund 2,5 MB).
 
 ### Problemstellen beschreiben
-Weitere Angaben in der Bezirksdatei (Beispiel `bezirke/1_sued.json`): `handlinie` zieht ein Stück der Grenze von Hand, `nummern_zusammen` druckt Reihenhäuser als Sammelnummer (250–260), `gemischt` verteilt Wohnungen in Innenstadtfeldern auch auf Büro- und Geschäftshäuser, `schlank` begrenzt die Handy-Daten langer Bezirke auf das Umfeld der Grenze, `balken` in `nebenkarten` verschiebt Maßstab und Nordpfeil.
+Weitere Angaben in der Bezirksdatei (Beispiel `bezirke/1_sued.json`): `handlinie` zieht ein Stück der Grenze von Hand, `nummern_zusammen` druckt Reihenhäuser als Sammelnummer (250–260), `gemischt` verteilt Wohnungen in Innenstadtfeldern auch auf Büro- und Geschäftshäuser, `schlank` begrenzt die Handy-Daten langer Bezirke auf das Umfeld der Grenze, `balken` in `nebenkarten` verschiebt Maßstab und Nordpfeil, `balken_m` und `nord` setzen Länge und Platz. Mit `statt` (Liste von Straßen) stehen Nummern, Namen und Problemstellen dieser Straßen nur im Ausschnitt, die Hauptkarte verweist darauf (Beispiel `bezirke/3.json`). `karte.blatt: "einzeln"` druckt ein einzelnes A4-Blatt, der Bezirk kommt dann in `EIN_BLATT` in `docs/programm/bezirke.js`. `huetten` (Straße, Nummer, Zusatz) lässt einzelne Gartenhäuser weg, `ausschliessen` ganze Adressen.
 
 In `bezirke/6_west.json` unter `problemstellen`: `haeuser` (Straße, wahlweise `nummern` oder `ohne`), `strassen` (deren Verlauf mit umrandet wird), wahlweise `schluss` (Lücken bis zu dieser Breite schließen, m) und `rand` (Abstand der Linie, m), `bereich` (nur dieser Teil der Straße: x0, y0, x1, y1), `hinweis` (kurzer Zusatz, steht auch auf der Druckkarte). Ein von Hand gezeichneter `umriss` geht vor.
 
@@ -164,7 +181,7 @@ Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy mer
 Konten und Regeln prüft Googles eigener Nachbau von Firebase auf dem Rechner. Er braucht Java und `npm install -g firebase-tools` (sonst `FIREBASE=/pfad/zu/firebase` setzen); fehlt er, werden diese Gruppen übersprungen. Es entstehen dabei keine echten Konten und keine Mails.
 
 ## Kartengrundlagen laden (nach `daten/`)
-Overture Maps, Ausgabe 2026-12-16.0, Ausschnitt 8.93,48.465,9.17,48.60 (Sulzau liegt außerhalb, Ausschnitt dafür erweitern):
+Overture Maps, Ausgabe 2026-12-16.0, Ausschnitt 8.93,48.465,9.17,48.60:
 
     python skripte/daten_holen/fetch.py addresses address daten/address.parquet
     python skripte/daten_holen/fetch.py buildings building daten/building.parquet
@@ -172,6 +189,8 @@ Overture Maps, Ausgabe 2026-12-16.0, Ausschnitt 8.93,48.465,9.17,48.60 (Sulzau l
     python skripte/daten_holen/fetch.py base land daten/land.parquet
     python skripte/daten_holen/fetch.py base land_use daten/land_use.parquet
     python skripte/daten_holen/fetch.py base water daten/water.parquet
+
+Sulzau liegt außerhalb. Dafür dieselben Dateien mit eigenem Ausschnitt in einen eigenen Ordner laden (vierte Angabe `8.78,48.405,8.87,48.465`) und beim Bauen mit `KARTENDATEN=<Ordner>` darauf zeigen.
 
 Zensus 2022, 100-m-Gitter: `https://raw.githubusercontent.com/JsLth/z22data/main/z22_data_100m/`, Dateien `dwelling_building_size_1` bis `_10` als `z22_dbs_1` bis `_10.parquet` (Wohnungen je Gebäudegröße), `building_dwellings_1` bis `_5` als `z22_bd_1` bis `_5.parquet` (Gebäude je Zahl der Wohnungen) und `households_0` als `z22_households_0.parquet`.
 

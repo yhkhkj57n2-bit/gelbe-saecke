@@ -1,0 +1,36 @@
+[
+ {
+  "titel": "Bezirk 8 Ost: neue Grenze auf eurer alten Karte",
+  "hoehe": 3480,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "AI",
+    "titel": "Waldhäuser Straße:",
+    "text": "ist die Grenze zu 8 Mitte. Jetzt Nr. 3 bis 100 zu 8 Ost, Nr. 51 und ab Nr. 120 zu 8 Mitte. Stimmt das?",
+    "x": 149,
+    "y": 1480,
+    "zx": 339,
+    "zy": 1460
+   },
+   {
+    "k": "AJ",
+    "titel": "Mörikestraße:",
+    "text": "beide Seiten zu 8 Ost, rund 100 Wohneinheiten. Das Blatt 8 Mitte umschließt einen Teil davon. Stimmt das?",
+    "x": 839,
+    "y": 2400,
+    "zx": 679,
+    "zy": 2600
+   },
+   {
+    "k": "V",
+    "titel": "Haußerstraße:",
+    "text": "Nr. 1 bis 6 zu 1 Nord, ab Nr. 7 zu 8 Ost. Stimmt das?",
+    "x": 1189,
+    "y": 3010,
+    "zx": 1279,
+    "zy": 2840
+   }
+  ]
+ }
+]

@@ -1,0 +1,54 @@
+[
+ {
+  "titel": "Bezirk 2 West: neue Grenze auf eurer alten Karte",
+  "hoehe": 1767,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "S",
+    "titel": "Breiter Weg:",
+    "text": "jetzt zu 1 Nord, siehe dort.",
+    "x": 2109,
+    "y": 713,
+    "zx": 1953,
+    "zy": 663
+   },
+   {
+    "k": "T",
+    "titel": "Calwerstraße:",
+    "text": "jetzt zu 1 Nord, siehe dort.",
+    "x": 2373,
+    "y": 1240,
+    "zx": 2195,
+    "zy": 1372
+   },
+   {
+    "k": "X",
+    "titel": "Herrenberger Straße, Gösstraße:",
+    "text": "Die Linie geht zwischen den Häusern hindurch. Jetzt Herrenberger Straße 2 und rund 11 bis 49 und Gösstraße 6 bis 12 zu 2 West, der Rest zu 3. Stimmt das?",
+    "x": 1568,
+    "y": 1589,
+    "zx": 1675,
+    "zy": 1447
+   },
+   {
+    "k": "Y",
+    "titel": "Neuhalde und Rote Steige:",
+    "text": "Hier stehen viele Gartenhäuser. Als bewohnt habe ich nur Neuhalde 3, 4, 6, 23 und Rote Steige 2, 3, 4, 9 angenommen. Welche Häuser bekommen Säcke?",
+    "x": 428,
+    "y": 235,
+    "zx": 299,
+    "zy": 178
+   },
+   {
+    "k": "Z",
+    "titel": "Wohnheime an den Kliniken:",
+    "text": "Otfried-Müller-Straße 29 bis 46, rund 400 Wohneinheiten, liegen in keinem Bezirk. Wer verteilt dort?",
+    "x": 1603,
+    "y": 677,
+    "zx": 1710,
+    "zy": 798
+   }
+  ]
+ }
+]

@@ -1,0 +1,36 @@
+[
+ {
+  "titel": "Bezirk 3: neue Grenze auf eurer alten Karte",
+  "hoehe": 1767,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "X",
+    "titel": "Herrenberger Straße, Gösstraße:",
+    "text": "Grenze zu 2 West, siehe dort.",
+    "x": 1283,
+    "y": 135,
+    "zx": 1397,
+    "zy": 264
+   },
+   {
+    "k": "AA",
+    "titel": "Schmiedtorstraße:",
+    "text": "beide Seiten zu 3, dazu die Eckhäuser Bachgasse 3, Lazarettgasse 2, Hintere Grabenstraße 47, Kornhausstraße 19 und 21, Judengasse 6, Haaggasse 1 und 4. Stimmt das?",
+    "x": 2138,
+    "y": 399,
+    "zx": 1931,
+    "zy": 549
+   },
+   {
+    "k": "AB",
+    "titel": "Schwärzloch, Ammerhof, Ödenburg:",
+    "text": "Schwärzloch liegt neben dem Blatt, jetzt zu 3. Ammerhof (rund 7 Wohneinheiten) und Ödenburg (rund 3) gehören zu keinem Bezirk. Wer fährt dorthin?",
+    "x": 135,
+    "y": 1069,
+    "zx": 21,
+    "zy": 998
+   }
+  ]
+ }
+]

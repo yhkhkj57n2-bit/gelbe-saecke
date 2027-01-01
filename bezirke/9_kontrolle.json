@@ -1,0 +1,27 @@
+[
+ {
+  "titel": "Bezirk 9: neue Grenze auf eurer alten Karte",
+  "hoehe": 3480,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "AI",
+    "titel": "Waldhäuser Straße 120 bis 148:",
+    "text": "jetzt zu 8 Mitte, siehe 8 Ost.",
+    "x": 119,
+    "y": 700,
+    "zx": 349,
+    "zy": 680
+   },
+   {
+    "k": "AG",
+    "titel": "Milanweg und Amselweg:",
+    "text": "Milanweg ganz zu 9, Amselweg ganz zu 7 West. Stimmt das?",
+    "x": 1839,
+    "y": 2330,
+    "zx": 1959,
+    "zy": 2130
+   }
+  ]
+ }
+]

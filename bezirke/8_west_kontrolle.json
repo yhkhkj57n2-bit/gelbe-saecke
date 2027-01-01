@@ -1,0 +1,36 @@
+[
+ {
+  "titel": "Bezirk 8 West: neue Grenze auf eurer alten Karte",
+  "hoehe": 1767,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "AL",
+    "titel": "Problemstelle Gaststätte Rosenau und Schützenhaus Hagelloch:",
+    "text": "Umrandet habe ich Rosenau 15 und Rosenau 32. Sind das die richtigen Häuser?",
+    "x": 235,
+    "y": 542,
+    "zx": 78,
+    "zy": 684
+   },
+   {
+    "k": "AM",
+    "titel": "Schnarrenbergstraße 95 bis 101, Ebenhalde 1 bis 6:",
+    "text": "zusammen rund 16 Wohneinheiten, gehören zu keinem Bezirk. Wer verteilt dort?",
+    "x": 1176,
+    "y": 1603,
+    "zx": 1026,
+    "zy": 1504
+   },
+   {
+    "k": "AK",
+    "titel": "Heuberger Tor 1:",
+    "text": "liegt oberhalb des Blattrands im Wald, rund 13 Wohneinheiten, gehört zu keinem Bezirk. Wer verteilt dort?",
+    "x": 713,
+    "y": 93,
+    "zx": 599,
+    "zy": 14
+   }
+  ]
+ }
+]

@@ -1,0 +1,36 @@
+[
+ {
+  "titel": "Bezirk 8 Mitte: neue Grenze auf eurer alten Karte",
+  "hoehe": 3480,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "AI",
+    "titel": "Waldhäuser Straße:",
+    "text": "Grenze zu 8 Ost, siehe dort.",
+    "x": 1379,
+    "y": 1500,
+    "zx": 1189,
+    "zy": 1640
+   },
+   {
+    "k": "AJ",
+    "titel": "Mörikestraße:",
+    "text": "jetzt ganz zu 8 Ost, siehe dort.",
+    "x": 679,
+    "y": 2990,
+    "zx": 369,
+    "zy": 2960
+   },
+   {
+    "k": "U",
+    "titel": "Käsenbachstraße und Hohe Steige:",
+    "text": "liegen links neben dem Blatt, jetzt zu 1 Nord, siehe dort.",
+    "x": 59,
+    "y": 2560,
+    "zx": 19,
+    "zy": 2760
+   }
+  ]
+ }
+]

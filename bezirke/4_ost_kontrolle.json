@@ -1,0 +1,54 @@
+[
+ {
+  "titel": "Bezirk 4 Ost: neue Grenze auf eurer alten Karte",
+  "hoehe": 1767,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "N",
+    "titel": "Am Lustnauer Tor 1 bis 9:",
+    "text": "jetzt zu 1 Süd, steht schon in der Liste.",
+    "x": 2181,
+    "y": 684,
+    "zx": 1981,
+    "zy": 599
+   },
+   {
+    "k": "O",
+    "titel": "Neckargasse:",
+    "text": "jetzt ganz zu 4 Ost, steht schon in der Liste.",
+    "x": 2124,
+    "y": 919,
+    "zx": 1967,
+    "zy": 962
+   },
+   {
+    "k": "AC",
+    "titel": "Schloss und Burgsteige:",
+    "text": "Das Schloss liegt zwischen den Linien der Blätter 3 und 4 Ost. Jetzt mit der ganzen Burgsteige zu 4 Ost. Stimmt das?",
+    "x": 841,
+    "y": 841,
+    "zx": 1012,
+    "zy": 926
+   },
+   {
+    "k": "AD",
+    "titel": "Neckarhalde:",
+    "text": "bis Nr. 33 und 40 zu 4 Ost, ab Nr. 37 und 42 zu 4 West. Stimmt das?",
+    "x": 641,
+    "y": 1055,
+    "zx": 766,
+    "zy": 1204
+   },
+   {
+    "k": "AA",
+    "titel": "Schmiedtorstraße:",
+    "text": "jetzt ganz zu 3, siehe dort.",
+    "x": 1211,
+    "y": 442,
+    "zx": 1354,
+    "zy": 499
+   }
+  ]
+ }
+]

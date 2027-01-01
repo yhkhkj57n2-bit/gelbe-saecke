@@ -667,9 +667,9 @@
   function bezirkBlatt(erstes) {
     waehle(null); const mitTeam = verein && verein.drin(), ohneNetz = navigator.onLine === false, reihe = (b) => {
       const hier = b === BEZIRK && !erstes, zeile = [hier ? 'Gerade offen' : '', mitTeam ? verein.kurzstand(b) : ''].filter(Boolean).join(' · '), klein = el('small', {}, zeile), k = el('button', { type: 'button', onclick: () => { if (b !== BEZIRK) oeffne(b); else if (erstes) { merke(ZULETZT, b); infoBlatt(true); } else zu(); } }, el('span', {}, el('b', {}, BEZIRKE.name(b)), klein)), li = el('li', { className: 'bezirk' + (hier ? ' hier' : '') }, k);
-      if (ohneNetz && b !== BEZIRK) liegtHier(b).then((da) => { if (!da) { k.disabled = true; li.classList.add('grau'); klein.textContent = 'Braucht beim ersten Öffnen Netz'; } }); return li;
+      if (ohneNetz && b !== BEZIRK) liegtHier(b).then((da) => { if (!da) { k.disabled = true; li.classList.add('grau'); klein.textContent = 'Braucht Netz'; } }); return li;
     };
-    blatt(erstes ? 'Gelbe Säcke Tübingen' : 'Bezirk wechseln', [erstes ? satz('Welchen Bezirk verteilst Du?') : null, el('ul', { className: 'liste' }, BEZIRKE.KARTEN.map(reihe)), leise(erstes ? 'Wechseln geht jederzeit: oben links auf den Namen des Bezirks tippen. Weitere Bezirke folgen.' : 'Häkchen und Problemstellen bleiben in jedem Bezirk gespeichert. Weitere Bezirke folgen.')], { art: 'bezirk', neu: () => bezirkBlatt(erstes) });
+    blatt(erstes ? 'Gelbe Säcke Tübingen' : 'Bezirk wechseln', [erstes ? satz('Welchen Bezirk verteilst Du?') : null, el('ul', { className: 'liste zwei' }, BEZIRKE.KARTEN.map(reihe)), leise(erstes ? 'Wechseln geht jederzeit: oben links auf den Namen des Bezirks tippen.' : 'Häkchen und Problemstellen bleiben in jedem Bezirk gespeichert.')], { art: 'bezirk', hoch: true, neu: () => bezirkBlatt(erstes) });
   }
 
   // ---------------------------------------------------------------- Info

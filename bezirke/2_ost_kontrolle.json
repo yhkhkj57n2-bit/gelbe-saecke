@@ -1,0 +1,27 @@
+[
+ {
+  "titel": "Bezirk 2 Ost: neue Grenze auf eurer alten Karte",
+  "hoehe": 1767,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "W",
+    "titel": "Wilhelmstraße:",
+    "text": "Die Blätter 1 Nord, 2 Ost und 7 West überschneiden sich. Jetzt bis Nr. 90 und dazu Nr. 110 zu 2 Ost, ab Nr. 92 zu 7 West. Stimmt das?",
+    "x": 841,
+    "y": 399,
+    "zx": 1012,
+    "zy": 442
+   },
+   {
+    "k": "N",
+    "titel": "Am Lustnauer Tor 1 bis 9:",
+    "text": "jetzt zu 1 Süd, steht schon in der Liste.",
+    "x": 214,
+    "y": 1660,
+    "zx": 342,
+    "zy": 1532
+   }
+  ]
+ }
+]
