@@ -35,7 +35,8 @@ for r in load("address",ll,["street","number","unit","geometry"]):
 by=collections.defaultdict(list); [by[a["s"]].append(a) for a in adr]
 gart={s for s,v in by.items() if len(v)>=5 and np.mean([a["kl"] in KLEIN or a["fl"]<50 for a in v])>0.9}|set(C.get("gartenstrassen",[]))
 gart-=set(C.get("keine_gartenstrassen",[]))
-for a in adr: a["garten"]=a["s"] in gart
+HU={(a[0],str(a[1]),a[2]) for a in C.get("huetten",[])}      # einzelne Gartenhäuser an Straßen, an denen sonst Wohnhäuser stehen
+for a in adr: a["garten"]=a["s"] in gart or (a["s"],str(a["n"]),a["u"]) in HU
 for a in adr: a["neben"]=bool(a["u"]) and (a["geb"] is None or a["kl"] in KLEIN or a["fl"]<45)
 wohn=[a for a in adr if not a["garten"]]; fest=[a for a in wohn if not a["neben"]]
 # Raster 1 m

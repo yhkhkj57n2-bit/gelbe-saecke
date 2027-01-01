@@ -2,10 +2,10 @@
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Kartendaten sind groß: Jedes Handy legt nur die Bezirke ab, die es geöffnet hat (KARTEN), und hält sie bei jeder neuen Fassung mit aktuell.
 // Listen und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '6700c43894', DATEIEN = {
-  './': 'baUdy2iV5poOwI/5zwGHRgXecddtCUD7ith0/aPKCMs=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'e770d9ec3d', DATEIEN = {
+  './': 'CLKf+H6lycH8ExKneFLwwvet9jFyDzASvNUcq0rNT08=',
   'programm/app.js': 'PcGCLQiaE512J29VCTZ68o22xfG8dWDG/eFgNJkLcd4=',
-  'programm/bezirke.js': 'm1igXe5eir5IY1wWBES5MTV3sB+2+L8aYfttd6FwqGI=',
+  'programm/bezirke.js': 'azAcGzc98hdGgfpkYGod3QozOlUCVIKfbaRPNFLhjvc=',
   'programm/logik.js': 'y4JXxJkXSXujaYKaFmws5YQjeT8ChxA0a3QL9s3qo+g=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
   'programm/marker.js': 'CGzwGTq2LXKldqlcqbCByqiIe6uuB8ZMIXDgBPF2hiM=',
@@ -26,11 +26,26 @@ const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '6700c43894', DATEIEN = {
   'schrift/roboto-condensed-latin-600-normal.woff2': 'sz8M/ImUlz0qRtRxKJdtLXZLyyt/ViGlvaQsxnLA96o=',
   'schrift/roboto-condensed-latin-700-normal.woff2': 'vG/Yss1/2GPl2m/E5ZQhwxtXes2RuE2T1n9bLg7JX9k=',
 }, KARTEN = {
+  'daten/bezirk-1_nord.json': 'PKqbDvrVwnBlGG2NnDl2k/fylrt74TuZDZtGSf3ZSLU=',
   'daten/bezirk-1_sued.json': '6131foKZ74QxBnrWBPiUNBUYFwUEiFn8Y2RmniA5VCk=',
+  'daten/bezirk-2_ost.json': 'r+2cFXsIHpCWXUN4TtHtZ0BvNYJgVEVfVukdsB2R8dA=',
+  'daten/bezirk-2_west.json': 'VBBoHGazm5a1f7QAtcZJJPr8ws5DvF8TqfJKm6GCOPQ=',
+  'daten/bezirk-3.json': 'G4Piyz1z+IicG3rllwOIc/exipA0lfNhYbBroUzmTiA=',
+  'daten/bezirk-4_ost.json': 'omYDz0dkue+0mth4aioNqPazrVPPEu8d9BlgGGS/Y2Q=',
+  'daten/bezirk-4_west.json': 'p3a2ZGQaUcDP83hDzDVSR3uAO9bvj7+L/M5ItyryAS4=',
   'daten/bezirk-5_ost.json': 'qJGVVo2aq60cnKhEI80Wite6kPsHZIysYR6iPJ6ThvI=',
   'daten/bezirk-5_west.json': 'Z71fymhii7t3hmn/NEX2mSA7BE5xq6uC5MyC04c1S78=',
   'daten/bezirk-6_ost.json': 'kAkejwg/iXcAyc7Z4fNNOBTU0dJadkdIclHSlI6IjTw=',
   'daten/bezirk-6_west.json': 'o9U0cf3iBRnvoIdN6YfoS4C0hxVqdjyTOayMOxbxE4Y=',
+  'daten/bezirk-7_ost.json': 'LpdDs1+yoKLl43TPT4N9msa1/NpbP78huYmh/jpT/N8=',
+  'daten/bezirk-7_west.json': 'StRjXW+DwJIjVoY9zvHG+rmfM38f2E4ogMll+X6GsYI=',
+  'daten/bezirk-8_mitte.json': '0SjKU2KX9c6bmnNQK+taAXbw0ovUAT0cbtBzJhAvyzo=',
+  'daten/bezirk-8_ost.json': '3fv1ZieOm18KpMQu0CsR/oplUvNX8ywQ/DWINeUtEl4=',
+  'daten/bezirk-8_west.json': 'kDnFFc20iVpGC84+I2QFSYYuoiEtWK85Pj3lsM/Me0s=',
+  'daten/bezirk-9.json': 'yKUBp8hcUYNpqVm7yKFt+Spl/WSZTe6mDJcCmqC2C5s=',
+  'daten/bezirk-hagelloch.json': 'aO1klU4OU3COhspw5JuaHo5zabrl85MXKEU3cvjeCX0=',
+  'daten/bezirk-hirschau.json': 'acau02UaauV8LLS28Bo0TKxbwHK7tKb51GjYHF1RCXw=',
+  'daten/bezirk-sulzau.json': 'k8A94frDTU7Jt7pyIZel354KvvPoUM18WsA20Ge5i68=',
 }; /*>*/
 const LUFT = VORSATZ + 'luftbild';          // Ablage der Luftbilder (luftbild.js), bleibt beim Wechsel der Fassung
 const ganz = (d) => new URL(d, self.location).href, NAME = VORSATZ + FASSUNG, ALLE = { ...DATEIEN, ...KARTEN }, ORTE = new Map(Object.keys(ALLE).map((d) => [ganz(d), d]));

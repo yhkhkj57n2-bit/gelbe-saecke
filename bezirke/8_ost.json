@@ -213,5 +213,70 @@
  "druck": "Bezirk_8_Ost_2xA4.pdf",
  "notizen": [
   "Blatt 15. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Mohlstraße",
+   "haeuser": [
+    {
+     "strasse": "Mohlstraße"
+    }
+   ],
+   "strassen": [
+    "Mohlstraße"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Robert-Gradmann-Weg",
+   "haeuser": [
+    {
+     "strasse": "Robert-Gradmann-Weg"
+    }
+   ],
+   "strassen": [
+    "Robert-Gradmann-Weg"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Täglesklinge",
+  "Untere Viehweide"
+ ],
+ "karte": {
+  "mitte": [
+   504365,
+   5375718
+  ],
+  "drehung": -10,
+  "massstab": 4000
+ },
+ "kaesten": {
+  "titel": [
+   206.0,
+   354.0,
+   73.2,
+   25.4
+  ],
+  "probleme": [
+   2.0,
+   356.0,
+   50,
+   22.9
+  ],
+  "legende": [
+   190.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08",
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

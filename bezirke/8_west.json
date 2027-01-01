@@ -108,5 +108,164 @@
  "druck": "Bezirk_8_West_2xA4.pdf",
  "notizen": [
   "Blatt 17. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Stichwege am Ursrainer Ring",
+   "haeuser": [
+    {
+     "strasse": "Ursrainer Ring"
+    }
+   ],
+   "strassen": [
+    "Ursrainer Ring"
+   ],
+   "schluss": 12
+  },
+  {
+   "nr": 2,
+   "name": "Beim Herbstenhof bis zur Kirche",
+   "haeuser": [
+    {
+     "strasse": "Beim Herbstenhof",
+     "nummern": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      14,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21
+     ]
+    }
+   ],
+   "strassen": [
+    "Beim Herbstenhof"
+   ],
+   "bereich": [
+    503200,
+    5376370,
+    503450,
+    5376600
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Gaststätte Rosenau, Schützenhaus Hagelloch",
+   "haeuser": [
+    {
+     "strasse": "Rosenau",
+     "nummern": [
+      15,
+      32
+     ]
+    }
+   ],
+   "strassen": [],
+   "schluss": 30
+  },
+  {
+   "nr": 4,
+   "name": "Schnarrenbergstraße, Fernheizwerk",
+   "haeuser": [
+    {
+     "strasse": "Schnarrenbergstraße",
+     "nummern": [
+      126,
+      128,
+      130,
+      132,
+      134,
+      136,
+      144,
+      146
+     ]
+    }
+   ],
+   "strassen": [],
+   "schluss": 40
+  }
+ ],
+ "gartenstrassen": [
+  "Ob der Stelle",
+  "Öhler"
+ ],
+ "huetten": [
+  [
+   "Ursrain",
+   "11",
+   null
+  ],
+  [
+   "Ursrain",
+   "18",
+   null
+  ],
+  [
+   "Ursrain",
+   "18",
+   "1"
+  ],
+  [
+   "Ursrain",
+   "19",
+   null
+  ],
+  [
+   "Ursrain",
+   "20",
+   null
+  ],
+  [
+   "Rosenau",
+   "8",
+   null
+  ]
+ ],
+ "karte": {
+  "mitte": [
+   502731,
+   5376102
+  ],
+  "drehung": 15,
+  "massstab": 4200,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   2.0,
+   210.0,
+   77.8,
+   25.4
+  ],
+  "probleme": [
+   2.0,
+   240.0,
+   82.5,
+   34.7
+  ],
+  "legende": [
+   294.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

@@ -242,5 +242,326 @@
  "druck": "Bezirk_3_2xA4.pdf",
  "notizen": [
   "Blatt 6. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Madergasse",
+   "haeuser": [
+    {
+     "strasse": "Madergasse"
+    }
+   ],
+   "strassen": [
+    "Madergasse"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Salzstadelgasse",
+   "haeuser": [
+    {
+     "strasse": "Salzstadelgasse"
+    }
+   ],
+   "strassen": [
+    "Salzstadelgasse"
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Hohentwielgasse",
+   "haeuser": [
+    {
+     "strasse": "Hohentwielgasse"
+    }
+   ],
+   "strassen": [
+    "Hohentwielgasse"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Haaggasse",
+   "haeuser": [
+    {
+     "strasse": "Haaggasse"
+    }
+   ],
+   "strassen": [
+    "Haaggasse"
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Judengasse",
+   "haeuser": [
+    {
+     "strasse": "Judengasse"
+    }
+   ],
+   "strassen": [
+    "Judengasse"
+   ]
+  },
+  {
+   "nr": 6,
+   "name": "Jesinger Straße",
+   "haeuser": [
+    {
+     "strasse": "Jesinger Straße"
+    }
+   ],
+   "strassen": [
+    "Jesinger Straße"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Hellerloch",
+  "Oberes Burgholz"
+ ],
+ "huetten": [
+  [
+   "Helmling",
+   "4",
+   null
+  ],
+  [
+   "Helmling",
+   "17",
+   null
+  ],
+  [
+   "Helmling",
+   "17",
+   "1"
+  ],
+  [
+   "Helmling",
+   "25",
+   null
+  ],
+  [
+   "Helmling",
+   "16",
+   null
+  ],
+  [
+   "Helmling",
+   "5",
+   null
+  ],
+  [
+   "Helmling",
+   "9",
+   null
+  ],
+  [
+   "Helmling",
+   "2",
+   null
+  ],
+  [
+   "Helmling",
+   "21",
+   null
+  ],
+  [
+   "Helmling",
+   "26",
+   null
+  ],
+  [
+   "Helmling",
+   "14",
+   null
+  ],
+  [
+   "Helmling",
+   "13",
+   null
+  ],
+  [
+   "Helmling",
+   "13",
+   "1"
+  ],
+  [
+   "Helmling",
+   "6",
+   null
+  ],
+  [
+   "Helmling",
+   "6",
+   "1"
+  ],
+  [
+   "Helmling",
+   "23",
+   null
+  ],
+  [
+   "Lichtenberger Weg",
+   "36",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "20",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "21",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "21",
+   "1"
+  ],
+  [
+   "Schwärzlocher Täle",
+   "19",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "18",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "17",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "11",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "16",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "2",
+   null
+  ],
+  [
+   "Schwärzlocher Täle",
+   "2",
+   "1"
+  ],
+  [
+   "Schwärzlocher Täle",
+   "1",
+   "1"
+  ],
+  [
+   "Schwärzlocher Täle",
+   "23",
+   null
+  ]
+ ],
+ "karte": {
+  "mitte": [
+   503238,
+   5374018
+  ],
+  "drehung": 5,
+  "massstab": 4700,
+  "blatt": "nebeneinander"
+ },
+ "nebenkarten": [
+  {
+   "mitte": [
+    503792,
+    5374253
+   ],
+   "drehung": 0,
+   "massstab": 2750,
+   "rahmen": [
+    266.0,
+    152.0,
+    118.0,
+    124.0
+   ],
+   "titel": "Altstadt, Maßstab 1:2.750",
+   "statt": [
+    "Madergasse",
+    "Salzstadelgasse",
+    "Hohentwielgasse",
+    "Am Kleinen Ämmerle",
+    "Bachgasse",
+    "Schmiedtorstraße",
+    "Jakobsgasse",
+    "Urbangasse",
+    "Neugäßle",
+    "Ammergasse",
+    "Kornhausstraße",
+    "Hasengäßle",
+    "Judengasse",
+    "Haaggasse",
+    "Karrengäßle",
+    "Zwingerstraße",
+    "Mordiogäßle",
+    "Lazarettgasse",
+    "Hintere Grabenstraße",
+    "Seelhausgasse"
+   ],
+   "balken_m": 100,
+   "nord": [
+    106,
+    8
+   ]
+  },
+  {
+   "mitte": [
+    501997,
+    5373947
+   ],
+   "drehung": 0,
+   "massstab": 8400,
+   "rahmen": [
+    2.0,
+    40.8,
+    100.0,
+    45.8
+   ],
+   "titel": "Schwärzloch, Schwärzlocher Täle, Maßstab 1:8.400"
+  }
+ ],
+ "kaesten": {
+  "titel": [
+   230.0,
+   2.0,
+   60,
+   25.4
+  ],
+  "probleme": [
+   70.0,
+   246.0,
+   70.5,
+   28.8
+  ],
+  "legende": [
+   294.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "gemischt": true,
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08"
+  ],
+  "abgefragt": "2027-01-01"
+ },
+ "problem_spalten": 2
 }

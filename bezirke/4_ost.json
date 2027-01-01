@@ -242,5 +242,83 @@
  "notizen": [
   "Blatt 7. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
  ],
- "maxabstand": 130
+ "maxabstand": 130,
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Hintere Grabenstraße",
+   "haeuser": [
+    {
+     "strasse": "Hintere Grabenstraße"
+    }
+   ],
+   "strassen": [
+    "Hintere Grabenstraße"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Bursagasse (Klosterberg)",
+   "haeuser": [
+    {
+     "strasse": "Bursagasse"
+    },
+    {
+     "strasse": "Klosterberg"
+    }
+   ],
+   "strassen": [
+    "Bursagasse",
+    "Klosterberg"
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Burgsteige",
+   "haeuser": [
+    {
+     "strasse": "Burgsteige"
+    }
+   ],
+   "strassen": [
+    "Burgsteige"
+   ]
+  }
+ ],
+ "karte": {
+  "mitte": [
+   504008,
+   5374126
+  ],
+  "drehung": 0,
+  "massstab": 2400,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   2.0,
+   32.0,
+   73.2,
+   25.4
+  ],
+  "probleme": [
+   332.0,
+   246.0,
+   51.0,
+   28.8
+  ],
+  "legende": [
+   2.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "gemischt": true,
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

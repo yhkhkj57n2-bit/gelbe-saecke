@@ -157,5 +157,118 @@
  "druck": "Bezirk_9_2xA4.pdf",
  "notizen": [
   "Blatt 18. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Gesamtschule WHO",
+   "haeuser": [
+    {
+     "strasse": "Berliner Ring",
+     "nummern": [
+      33
+     ]
+    }
+   ],
+   "strassen": [],
+   "schluss": 40
+  },
+  {
+   "nr": 2,
+   "name": "Studentendorf Fichtenweg",
+   "haeuser": [
+    {
+     "strasse": "Fichtenweg"
+    }
+   ],
+   "strassen": [
+    "Fichtenweg"
+   ],
+   "schluss": 30
+  },
+  {
+   "nr": 3,
+   "name": "Bussardweg",
+   "haeuser": [
+    {
+     "strasse": "Bussardweg"
+    }
+   ],
+   "strassen": [
+    "Bussardweg"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Sperberweg",
+   "haeuser": [
+    {
+     "strasse": "Sperberweg"
+    }
+   ],
+   "strassen": [
+    "Sperberweg"
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Habichtweg",
+   "haeuser": [
+    {
+     "strasse": "Habichtweg"
+    }
+   ],
+   "strassen": [
+    "Habichtweg"
+   ]
+  },
+  {
+   "nr": 6,
+   "name": "Milanweg",
+   "haeuser": [
+    {
+     "strasse": "Milanweg"
+    }
+   ],
+   "strassen": [
+    "Milanweg"
+   ]
+  }
+ ],
+ "karte": {
+  "mitte": [
+   504658,
+   5376663
+  ],
+  "drehung": -25,
+  "massstab": 3350,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   2.0,
+   250.0,
+   60,
+   25.4
+  ],
+  "probleme": [
+   282.0,
+   246.0,
+   102.0,
+   28.8
+  ],
+  "legende": [
+   294.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "problem_spalten": 2,
+ "luftbild": {
+  "aufnahme": [
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

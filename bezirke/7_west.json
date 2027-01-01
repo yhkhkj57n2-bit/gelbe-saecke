@@ -190,5 +190,99 @@
  "druck": "Bezirk_7_West_2xA4.pdf",
  "notizen": [
   "Blatt 13. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Goldersbachstraße",
+   "haeuser": [
+    {
+     "strasse": "Goldersbachstraße"
+    }
+   ],
+   "strassen": [
+    "Goldersbachstraße"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Wilhelmstraße an der Adlerkreuzung",
+   "haeuser": [
+    {
+     "strasse": "Wilhelmstraße",
+     "nummern": [
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      163,
+      165
+     ]
+    }
+   ],
+   "strassen": [
+    "Wilhelmstraße"
+   ],
+   "bereich": [
+    505575,
+    5375260,
+    505800,
+    5375420
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Stuttgarter Straße",
+   "haeuser": [
+    {
+     "strasse": "Stuttgarter Straße"
+    }
+   ],
+   "strassen": [],
+   "rand": 9
+  }
+ ],
+ "karte": {
+  "mitte": [
+   505382,
+   5375607
+  ],
+  "drehung": -10,
+  "massstab": 3100
+ },
+ "kaesten": {
+  "titel": [
+   202.0,
+   32.0,
+   77.8,
+   25.4
+  ],
+  "probleme": [
+   2.0,
+   350.0,
+   68.5,
+   28.8
+  ],
+  "legende": [
+   190.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08",
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

@@ -89,5 +89,138 @@
  "druck": "Bezirk_4_West_2xA4.pdf",
  "notizen": [
   "Blatt 8. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Ernst-Bloch-Straße",
+   "haeuser": [
+    {
+     "strasse": "Ernst-Bloch-Straße"
+    }
+   ],
+   "strassen": [
+    "Ernst-Bloch-Straße"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Rappenberghalde nach dem Campingplatz",
+   "haeuser": [
+    {
+     "strasse": "Rappenberghalde",
+     "nummern": [
+      62,
+      66,
+      68,
+      70,
+      72,
+      74,
+      76,
+      78,
+      80,
+      82,
+      83,
+      84,
+      86,
+      88,
+      90,
+      92,
+      93,
+      94,
+      95,
+      99,
+      101,
+      110,
+      114,
+      115
+     ]
+    }
+   ],
+   "strassen": [
+    "Rappenberghalde"
+   ],
+   "bereich": [
+    502100,
+    5372500,
+    502640,
+    5373100
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Hirschauer Straße",
+   "haeuser": [
+    {
+     "strasse": "Hirschauer Straße"
+    }
+   ],
+   "strassen": [
+    "Hirschauer Straße"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Neckarhalde",
+   "haeuser": [
+    {
+     "strasse": "Neckarhalde"
+    }
+   ],
+   "strassen": [
+    "Neckarhalde"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Klinge",
+  "Untere Sonnhalde"
+ ],
+ "huetten": [
+  [
+   "Rappenberghalde",
+   "110",
+   null
+  ],
+  [
+   "Rappenberghalde",
+   "114",
+   null
+  ]
+ ],
+ "karte": {
+  "mitte": [
+   502888,
+   5373230
+  ],
+  "drehung": 10,
+  "massstab": 4200,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   2.0,
+   32.0,
+   77.8,
+   25.4
+  ],
+  "probleme": [
+   310.0,
+   240.0,
+   73.8,
+   34.7
+  ],
+  "legende": [
+   2.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

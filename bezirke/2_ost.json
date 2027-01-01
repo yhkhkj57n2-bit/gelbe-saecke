@@ -207,5 +207,125 @@
  "druck": "Bezirk_2_Ost_2xA4.pdf",
  "notizen": [
   "Blatt 4. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Matthias-Koch-Weg zum Sendehaus",
+   "haeuser": [
+    {
+     "strasse": "Matthias-Koch-Weg"
+    }
+   ],
+   "strassen": [
+    "Matthias-Koch-Weg"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Österbergstraße bei der KSK",
+   "haeuser": [
+    {
+     "strasse": "Österbergstraße",
+     "nummern": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7
+     ]
+    }
+   ],
+   "strassen": [
+    "Österbergstraße"
+   ],
+   "bereich": [
+    504270,
+    5374130,
+    504372,
+    5374262
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Wilhelmstraße bei der Musikschule",
+   "haeuser": [
+    {
+     "strasse": "Wilhelmstraße",
+     "nummern": [
+      78,
+      80,
+      82,
+      84,
+      86,
+      88,
+      90
+     ]
+    }
+   ],
+   "strassen": [
+    "Wilhelmstraße"
+   ],
+   "bereich": [
+    504880,
+    5375190,
+    505030,
+    5375290
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Wächterstraße",
+   "haeuser": [
+    {
+     "strasse": "Wächterstraße"
+    }
+   ],
+   "strassen": [
+    "Wächterstraße"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Linker Österberg",
+  "Rechter Österberg",
+  "Österberg (Tüb.)"
+ ],
+ "karte": {
+  "mitte": [
+   505100,
+   5374681
+  ],
+  "drehung": 0,
+  "massstab": 4350,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   310.0,
+   250.0,
+   73.2,
+   25.4
+  ],
+  "probleme": [
+   316.0,
+   2.0,
+   66.8,
+   34.7
+  ],
+  "legende": [
+   2.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08",
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

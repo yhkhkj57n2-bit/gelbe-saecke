@@ -344,5 +344,187 @@
  "druck": "Bezirk_8_Mitte_2xA4.pdf",
  "notizen": [
   "Blatt 16. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Heuberger-Tor-Weg",
+   "haeuser": [
+    {
+     "strasse": "Heuberger-Tor-Weg"
+    }
+   ],
+   "strassen": [
+    "Heuberger-Tor-Weg"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Waldhäuser Straße",
+   "haeuser": [
+    {
+     "strasse": "Waldhäuser Straße",
+     "nummern": [
+      120,
+      122,
+      134,
+      136,
+      138,
+      140,
+      142,
+      148
+     ]
+    }
+   ],
+   "strassen": [
+    "Waldhäuser Straße"
+   ],
+   "bereich": [
+    503000,
+    5375900,
+    504600,
+    5377300
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Gabriel-Biel-Straße",
+   "haeuser": [
+    {
+     "strasse": "Gabriel-Biel-Straße"
+    }
+   ],
+   "strassen": [
+    "Gabriel-Biel-Straße"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Ferdinand-Chr.-Baur-Straße",
+   "haeuser": [
+    {
+     "strasse": "Ferdinand-Chr.-Baur-Str."
+    }
+   ],
+   "strassen": [
+    "Ferdinand-Chr.-Baur-Str.",
+    "Ferdinand-Christian-Baur-Straße"
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Im Hopfengarten",
+   "haeuser": [
+    {
+     "strasse": "Im Hopfengarten"
+    }
+   ],
+   "strassen": [
+    "Im Hopfengarten"
+   ]
+  },
+  {
+   "nr": 6,
+   "name": "Ob dem Viehweidle",
+   "haeuser": [
+    {
+     "strasse": "Ob dem Viehweidle"
+    }
+   ],
+   "strassen": [
+    "Ob dem Viehweidle"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Straßburger Äcker"
+ ],
+ "huetten": [
+  [
+   "Hohe Steige",
+   "16",
+   null
+  ]
+ ],
+ "karte": {
+  "mitte": [
+   503659,
+   5375958
+  ],
+  "drehung": -10,
+  "massstab": 4800
+ },
+ "nebenkarten": [
+  {
+   "mitte": [
+    504090,
+    5377105
+   ],
+   "drehung": 40,
+   "massstab": 6300,
+   "rahmen": [
+    2.0,
+    310.0,
+    110.0,
+    70.0
+   ],
+   "titel": "Waldhausen, Maßstab 1:6.300"
+  }
+ ],
+ "kaesten": {
+  "titel": [
+   2.0,
+   280.0,
+   82.4,
+   25.4
+  ],
+  "probleme": [
+   224.0,
+   32.0,
+   54.5,
+   46.5
+  ],
+  "legende": [
+   190.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ },
+ "handlinie": [
+  [
+   [
+    504172,
+    5377388
+   ],
+   [
+    504214,
+    5377282
+   ],
+   [
+    [
+     504222,
+     5377430
+    ],
+    [
+     504264,
+     5377418
+    ],
+    [
+     504262,
+     5377384
+    ],
+    [
+     504232,
+     5377384
+    ]
+   ]
+  ]
  ]
 }

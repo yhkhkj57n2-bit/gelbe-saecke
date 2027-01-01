@@ -355,5 +355,343 @@
  "notizen": [
   "Blatt 5. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
  ],
- "maxabstand": 130
+ "maxabstand": 130,
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Ob der Grafenhalde",
+   "haeuser": [
+    {
+     "strasse": "Ob der Grafenhalde"
+    }
+   ],
+   "strassen": [
+    "Ob der Grafenhalde"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Rosenauer Weg",
+   "haeuser": [
+    {
+     "strasse": "Rosenauer Weg"
+    }
+   ],
+   "strassen": [
+    "Rosenauer Weg"
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Sindelfinger Straße",
+   "haeuser": [
+    {
+     "strasse": "Sindelfinger Straße"
+    }
+   ],
+   "strassen": [
+    "Sindelfinger Straße"
+   ],
+   "schluss": 14
+  },
+  {
+   "nr": 4,
+   "name": "Handwerkerpark",
+   "haeuser": [
+    {
+     "strasse": "Handwerkerpark"
+    }
+   ],
+   "strassen": [
+    "Handwerkerpark"
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Im Buckenloh",
+   "haeuser": [
+    {
+     "strasse": "Im Buckenloh"
+    }
+   ],
+   "strassen": [
+    "Im Buckenloh"
+   ]
+  },
+  {
+   "nr": 6,
+   "name": "Rote Steige",
+   "haeuser": [
+    {
+     "strasse": "Rote Steige"
+    }
+   ],
+   "strassen": [
+    "Rote Steige"
+   ]
+  },
+  {
+   "nr": 7,
+   "name": "Neuhalde",
+   "haeuser": [
+    {
+     "strasse": "Neuhalde"
+    }
+   ],
+   "strassen": [
+    "Neuhalde"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Buckenloh",
+  "Eßlingsloh",
+  "Hasenbühl",
+  "Hätzengeschrei (Hag.)",
+  "Hätzengeschrei (Tüb.)",
+  "Kreuzberg",
+  "Maderhalde"
+ ],
+ "huetten": [
+  [
+   "Neuhalde",
+   "17",
+   null
+  ],
+  [
+   "Neuhalde",
+   "30",
+   null
+  ],
+  [
+   "Neuhalde",
+   "30",
+   "1"
+  ],
+  [
+   "Neuhalde",
+   "16",
+   null
+  ],
+  [
+   "Neuhalde",
+   "16",
+   "1"
+  ],
+  [
+   "Neuhalde",
+   "7",
+   "1"
+  ],
+  [
+   "Neuhalde",
+   "11",
+   null
+  ],
+  [
+   "Neuhalde",
+   "25",
+   null
+  ],
+  [
+   "Neuhalde",
+   "2",
+   null
+  ],
+  [
+   "Neuhalde",
+   "14",
+   null
+  ],
+  [
+   "Neuhalde",
+   "15",
+   null
+  ],
+  [
+   "Neuhalde",
+   "15",
+   "1"
+  ],
+  [
+   "Neuhalde",
+   "13",
+   null
+  ],
+  [
+   "Neuhalde",
+   "3",
+   "1"
+  ],
+  [
+   "Neuhalde",
+   "10",
+   null
+  ],
+  [
+   "Neuhalde",
+   "6",
+   "2"
+  ],
+  [
+   "Rote Steige",
+   "1",
+   null
+  ],
+  [
+   "Rote Steige",
+   "7",
+   null
+  ],
+  [
+   "Weilerhalde",
+   "100",
+   null
+  ],
+  [
+   "Weilerhalde",
+   "101",
+   null
+  ],
+  [
+   "Weilerhalde",
+   "102",
+   null
+  ],
+  [
+   "Weilerhalde",
+   "103",
+   null
+  ],
+  [
+   "Weilerhalde",
+   "105",
+   null
+  ],
+  [
+   "Weilerhalde",
+   "106",
+   null
+  ],
+  [
+   "Hagellocher Weg",
+   "100",
+   null
+  ],
+  [
+   "Schweigbrühl",
+   "14",
+   "1"
+  ],
+  [
+   "Schweigbrühl",
+   "9",
+   null
+  ],
+  [
+   "Schweigbrühl",
+   "21",
+   null
+  ],
+  [
+   "Schweigbrühl",
+   "6",
+   "1"
+  ],
+  [
+   "Schweigbrühl",
+   "6",
+   "2"
+  ],
+  [
+   "Zwehrenbühl",
+   "8",
+   null
+  ]
+ ],
+ "karte": {
+  "mitte": [
+   502758,
+   5374818
+  ],
+  "drehung": 20,
+  "massstab": 4900,
+  "blatt": "nebeneinander"
+ },
+ "nebenkarten": [
+  {
+   "mitte": [
+    501695,
+    5375643
+   ],
+   "drehung": -5,
+   "massstab": 4900,
+   "rahmen": [
+    324.0,
+    2.0,
+    60.0,
+    90.0
+   ],
+   "titel": "Neuhalde, Rote Steige, Maßstab 1:4.900"
+  }
+ ],
+ "kaesten": {
+  "titel": [
+   112.0,
+   32.0,
+   77.8,
+   25.4
+  ],
+  "probleme": [
+   200.0,
+   240.0,
+   84.5,
+   34.7
+  ],
+  "legende": [
+   100.0,
+   2.0,
+   90,
+   25.5
+  ]
+ },
+ "problem_spalten": 2,
+ "gemischt": true,
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08",
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ },
+ "handlinie": [
+  [
+   [
+    502183.0,
+    5374890.0
+   ],
+   [
+    502626.0,
+    5375028.0
+   ],
+   [
+    [
+     502460.2,
+     5374976.4
+    ],
+    [
+     502445.3,
+     5375024.2
+    ],
+    [
+     502491.2,
+     5375038.5
+    ],
+    [
+     502506.1,
+     5374990.6
+    ]
+   ]
+  ]
+ ]
 }

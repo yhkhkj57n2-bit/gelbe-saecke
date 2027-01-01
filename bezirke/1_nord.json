@@ -358,6 +358,11 @@
    "Mörikestraße",
    "1",
    null
+  ],
+  [
+   "Calwerstraße",
+   "8",
+   null
   ]
  ],
  "ort": "Tübingen",
@@ -366,5 +371,108 @@
  "notizen": [
   "Blatt 1. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
  ],
- "maxabstand": 130
+ "maxabstand": 130,
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Quenstedtstraße",
+   "haeuser": [
+    {
+     "strasse": "Quenstedtstraße"
+    }
+   ],
+   "strassen": [
+    "Quenstedtstraße"
+   ]
+  },
+  {
+   "nr": 2,
+   "name": "Geissweg (Wohnheime)",
+   "haeuser": [
+    {
+     "strasse": "Geissweg"
+    }
+   ],
+   "strassen": [
+    "Geissweg"
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Breiter Weg",
+   "haeuser": [
+    {
+     "strasse": "Breiter Weg"
+    }
+   ],
+   "strassen": [
+    "Breiter Weg"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Untere Heulandsteige",
+   "haeuser": [
+    {
+     "strasse": "Untere Heulandsteige"
+    }
+   ],
+   "strassen": [
+    "Untere Heulandsteige"
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Liststraße",
+   "haeuser": [
+    {
+     "strasse": "Liststraße"
+    }
+   ],
+   "strassen": [
+    "Liststraße"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Sarchhalde",
+  "Ursrain"
+ ],
+ "karte": {
+  "mitte": [
+   504121,
+   5375029
+  ],
+  "drehung": -5,
+  "massstab": 4500,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   2.0,
+   220.0,
+   77.8,
+   25.4
+  ],
+  "probleme": [
+   334.0,
+   234.0,
+   50,
+   40.6
+  ],
+  "legende": [
+   2.0,
+   250.0,
+   90,
+   25.5
+  ]
+ },
+ "gemischt": true,
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08",
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }

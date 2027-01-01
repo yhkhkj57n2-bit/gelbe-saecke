@@ -4,7 +4,7 @@ import pyarrow as pa, pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.fs a
 pa.set_io_thread_count(8); pa.set_cpu_count(4)
 theme, typ, out = sys.argv[1:4]
 REL = "2026-12-16.0"
-xmin, ymin, xmax, ymax = 8.93, 48.465, 9.17, 48.60
+xmin, ymin, xmax, ymax = map(float, sys.argv[4].split(",")) if len(sys.argv) > 4 else (8.93, 48.465, 9.17, 48.60)   # Ausschnitt in Grad; Sulzau: 8.78,48.41,8.87,48.46
 p = urlparse(os.environ["HTTPS_PROXY"])
 s3 = fs.S3FileSystem(anonymous=True, region="us-west-2",
                      proxy_options={"scheme": "http", "host": p.hostname, "port": p.port},

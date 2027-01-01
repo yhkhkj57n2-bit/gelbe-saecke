@@ -110,5 +110,144 @@
  "druck": "Bezirk_7_Ost_2xA4.pdf",
  "notizen": [
   "Blatt 14. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
- ]
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Ob dem Himmelreich (Berghof)",
+   "haeuser": [
+    {
+     "strasse": "Ob dem Himmelreich"
+    }
+   ],
+   "strassen": [
+    "Ob dem Himmelreich"
+   ],
+   "schluss": 40
+  },
+  {
+   "nr": 2,
+   "name": "Nürtinger Straße (Egeria)",
+   "haeuser": [
+    {
+     "strasse": "Nürtinger Straße",
+     "nummern": [
+      62,
+      64,
+      65,
+      66,
+      67,
+      83,
+      85
+     ]
+    }
+   ],
+   "strassen": [
+    "Nürtinger Straße"
+   ],
+   "bereich": [
+    506560,
+    5374920,
+    506760,
+    5375120
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Haltepunkt Lustnau",
+   "haeuser": [
+    {
+     "strasse": "Haltepunkt Lustnau"
+    }
+   ],
+   "strassen": [
+    "Haltepunkt Lustnau"
+   ]
+  },
+  {
+   "nr": 4,
+   "name": "Grundwiesen",
+   "haeuser": [
+    {
+     "strasse": "Grundwiesen"
+    }
+   ],
+   "strassen": [],
+   "schluss": 40
+  },
+  {
+   "nr": 5,
+   "name": "Steinäckerstraße (neue Straße)",
+   "haeuser": [
+    {
+     "strasse": "Steinäckerstraße"
+    }
+   ],
+   "strassen": [
+    "Steinäckerstraße"
+   ]
+  }
+ ],
+ "gartenstrassen": [
+  "Diemerklinge",
+  "Eichhalde",
+  "Herrlesberg",
+  "Neuhalden",
+  "Obere Stauden",
+  "Rote Äcker",
+  "Salzwasen"
+ ],
+ "karte": {
+  "mitte": [
+   506328,
+   5375390
+  ],
+  "drehung": 0,
+  "massstab": 4500,
+  "blatt": "nebeneinander"
+ },
+ "nebenkarten": [
+  {
+   "mitte": [
+    506976,
+    5374687
+   ],
+   "drehung": -25,
+   "massstab": 5100,
+   "rahmen": [
+    2.0,
+    2.0,
+    50.0,
+    80.0
+   ],
+   "titel": "Grundwiesen, Maßstab 1:5.100"
+  }
+ ],
+ "kaesten": {
+  "titel": [
+   2.0,
+   250.0,
+   73.2,
+   25.4
+  ],
+  "probleme": [
+   2.0,
+   86.0,
+   61.5,
+   40.6
+  ],
+  "legende": [
+   294.0,
+   250.0,
+   90,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08",
+   "2026-05-24"
+  ],
+  "abgefragt": "2027-01-01"
+ }
 }
