@@ -8,26 +8,30 @@ window.VEREIN = function (H) {
   const paar = (...l) => el('div', { className: 'paar' }, l), flach = (text, tun) => taste('rand flach', text, tun);
 
   // ---------------------------------------------------------------- Wer ist im Verein, wer darf was? Auf dem Handy abgelegt, damit es auch ohne Netz stimmt
-  // m = Mitglieder {Person: {name, seit}}, v = Verwalter {Person: true}, r = Rechte {Bezirk: {Person: leitung | bearbeiten | lesen | anfrage}}, f = Fortschritt {Bezirk: {t, e, g}}
-  const LEER = () => ({ m: {}, v: {}, r: {}, f: {} }); let V = LEER(), holt = null, wecker = null, geholt = 0, unbekannt = false, gemeldet = 0; const gesucht = new Set();
+  // m = Mitglieder {Person: {name, seit}}, v = Verwalter {Person: true}, r = Rechte {Bezirk: {Person: leitung | bearbeiten | lesen | anfrage}}, f = Fortschritt {Bezirk: {t, e, g}},
+  // s = gesperrte Bezirke {Bezirk: {t, von, grund}}
+  const LEER = () => ({ m: {}, v: {}, r: {}, f: {}, s: {} }); let V = LEER(), holt = null, wecker = null, geholt = 0, unbekannt = false, gemeldet = 0; const gesucht = new Set();
   try { V = { ...V, ...JSON.parse(merke(ORT)) }; } catch (e) { /* kommt beim nächsten Holen */ }
   const ich = K.ich, drin = () => !!(ich() && ich().stufe === 'drin'), ichId = () => (ich() || {}).uid, verwalter = () => drin() && !!V.v[ichId()];
-  const recht = (b, uid = ichId()) => (V.r[b] || {})[uid] || '', darf = (b) => drin() && /^(leitung|bearbeiten)$/.test(recht(b)), leitet = (b) => drin() && recht(b) === 'leitung', gibtFrei = (b) => leitet(b) || verwalter();
+  const recht = (b, uid = ichId()) => (V.r[b] || {})[uid] || '', gesperrt = (b) => V.s[b] || null, imTeam = (b) => drin() && /^(leitung|bearbeiten)$/.test(recht(b)), darf = (b) => imTeam(b) && !gesperrt(b), leitet = (b) => darf(b) && recht(b) === 'leitung', gibtFrei = (b) => leitet(b) || verwalter();
   const nameVon = (uid) => (V.m[uid] || {}).name || 'Unbekannt', nachName = (a, b) => nameVon(a).localeCompare(nameVon(b), 'de'), mit = (b, r) => Object.keys(V.r[b] || {}).filter((u) => V.r[b][u] === r && V.m[u]).sort(nachName), und = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1]);
   // Name zur Kurzkennung an Häkchen und Kommentaren; '' für ehemalige Mitglieder
   function werIst(kurz) { const u = kurz && Object.keys(V.m).find((x) => K.kurz(x) === kurz); if (kurz && !u && !gesucht.has(kurz)) { unbekannt = true; gesucht.add(kurz); } return u ? nameVon(u) : ''; }
   const werSind = (l) => und(l.map(werIst).filter(Boolean));
   // Anfragen, um die ich mich kümmern soll: als Teamleiter die eigenen, als Verwalter die in Teams ohne Leitung
-  const offeneAnfragen = () => TEAMS.map(([b]) => b).filter((b) => leitet(b) || (verwalter() && !mit(b, 'leitung').length)).flatMap((b) => mit(b, 'anfrage').map((u) => [b, u])), anfragen = () => (drin() ? offeneAnfragen().length + H.feedback.zahl() : 0);
+  const offeneAnfragen = () => TEAMS.map(([b]) => b).filter((b) => !gesperrt(b) && (leitet(b) || (verwalter() && !mit(b, 'leitung').length))).flatMap((b) => mit(b, 'anfrage').map((u) => [b, u])), anfragen = () => (drin() ? offeneAnfragen().length + H.feedback.zahl() : 0);
   const sichern = () => merke(ORT, drin() ? JSON.stringify(V) : null);
 
-  // alles: Mitglieder, Verwalter, Rechte und Fortschritt; sonst nur die Rechte in diesem Bezirk (kleine Anfrage, jede Minute)
+  // Gesperrte Bezirke. Stehen in Firebase noch Regeln ohne sperre, ist keiner gesperrt (alteRegeln); das fragt dann erst das nächste Öffnen der Karte wieder nach
+  let alteRegeln = false; const holeSperren = async (alles) => { if (alteRegeln && !alles) return {}; try { const s = await K.lies('sperre'); alteRegeln = false; return s || {}; } catch (e) { if (e.message !== 'verboten') throw e; alteRegeln = true; return {}; } };
+  // alles: Mitglieder, Verwalter, Rechte, Fortschritt und Sperren; sonst nur die Sperren und die Rechte in diesem Bezirk (kleine Anfragen, jede Minute)
   async function holeNeu(alles) {
-    const vorher = JSON.stringify(V), recht0 = recht(BEZIRK), anfragen0 = new Set(offeneAnfragen().map(String)), erstes = !V.m[ichId()]; let N;
-    if (alles || unbekannt) { const [m, v, r, f] = await Promise.all(['mitglieder', 'verwaltung', 'rechte', 'fortschritt'].map(K.lies)); N = { m: m || {}, v: v || {}, r: r || {}, f: f || {} }; unbekannt = false; if (!Object.keys(N.v).length) { await K.gruenden(); N.v = (await K.lies('verwaltung')) || {}; } } else N = { ...V, r: { ...V.r, [BEZIRK]: (await K.lies('rechte/' + BEZIRK)) || {} } };
+    const vorher = JSON.stringify(V), recht0 = recht(BEZIRK), zu0 = !!gesperrt(BEZIRK), anfragen0 = new Set(offeneAnfragen().map(String)), erstes = !V.m[ichId()]; let N;
+    if (alles || unbekannt) { const [s, m, v, r, f] = await Promise.all([holeSperren(true), ...['mitglieder', 'verwaltung', 'rechte', 'fortschritt'].map(K.lies)]); N = { m: m || {}, v: v || {}, r: r || {}, f: f || {}, s }; unbekannt = false; if (!Object.keys(N.v).length) { await K.gruenden(); N.v = (await K.lies('verwaltung')) || {}; } } else { const [s, r] = await Promise.all([holeSperren(), K.lies('rechte/' + BEZIRK)]); N = { ...V, r: { ...V.r, [BEZIRK]: r || {} }, s }; }
     if (!drin()) return; V = N; geholt = Date.now(); H.feedback.nachreichen(); H.feedback.hole(alles); if (!alles) for (const u of Object.keys(V.r[BEZIRK] || {})) if (!V.m[u]) werIst(K.kurz(u)); if (V.m[ichId()] && V.m[ichId()].name !== ich().name) K.nenne(V.m[ichId()].name);
     if (JSON.stringify(V) === vorher) return; sichern(); H.wechsel(); const r = recht(BEZIRK), neue = offeneAnfragen().filter((a) => !anfragen0.has(String(a)));
-    if (!erstes && r !== recht0 && r !== 'anfrage') melde(darf(BEZIRK) ? `Du darfst in ${bezirk(BEZIRK)} jetzt ${r === 'leitung' ? 'als Teamleiter ' : ''}bearbeiten.` : `Du kannst in ${bezirk(BEZIRK)} jetzt nur noch lesen.`, null, 10000);
+    if (!erstes && !!gesperrt(BEZIRK) !== zu0) melde(zu0 ? `${bezirk(BEZIRK)} ist wieder frei.${darf(BEZIRK) ? ' Du kannst weitermachen.' : ''}` : sperrText(BEZIRK), null, 10000);
+    else if (!erstes && !gesperrt(BEZIRK) && r !== recht0 && r !== 'anfrage') melde(darf(BEZIRK) ? `Du darfst in ${bezirk(BEZIRK)} jetzt ${r === 'leitung' ? 'als Teamleiter ' : ''}bearbeiten.` : `Du kannst in ${bezirk(BEZIRK)} jetzt nur noch lesen.`, null, 10000);
     else if (neue.length) melde(`${nameVon(neue[0][1])} möchte in ${bezirk(neue[0][0])} mitmachen.`, ['Ansehen', () => teamBlatt(neue[0][0])], 12000);
   }
   // Nicht mehr Mitglied: vom Verwalter entfernt oder auf einem anderen Handy gelöscht. Der Grund steht dann auf dem Anmeldebildschirm (torwort)
@@ -37,7 +41,7 @@ window.VEREIN = function (H) {
     holt = holeNeu(alles).catch((e) => (e.message === 'verboten' ? ausgeschlossen() : e.message === 'abgemeldet' ? H.wechsel() : null)).catch(() => {}).finally(() => { holt = null; plane(); }); return holt;
   }
   // Wer auf seine Freigabe wartet, fragt öfter nach
-  function plane() { clearTimeout(wecker); if (drin() && ich().r && document.visibilityState === 'visible') wecker = setTimeout(() => hole(), recht(BEZIRK) === 'anfrage' ? 15000 : TAKT); }
+  function plane() { clearTimeout(wecker); if (drin() && ich().r && document.visibilityState === 'visible') wecker = setTimeout(() => hole(), recht(BEZIRK) === 'anfrage' && !gesperrt(BEZIRK) ? 15000 : TAKT); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (drin()) hole(Date.now() - geholt > 3600000); else if (ich() && ich().stufe === 'mail') pruefeMail(true); } else clearTimeout(wecker); });
   let warDrin = drin(); K.beiWechsel(() => { const war = warDrin; warDrin = drin(); if (!warDrin) { V = LEER(); geholt = 0; clearTimeout(wecker); sichern(); if (war && H.offen() === 'team') zu(); } H.wechsel(); });
 
@@ -125,7 +129,7 @@ window.VEREIN = function (H) {
   }
   async function begruesse() {
     if (H.imModus()) { melde(`Willkommen, ${ich().name}. Unter „Team“ geht es weiter.`, null, 9000); return; } if (verwalter() && !(await K.lies('intern/kennwort').catch(() => 'da'))) { kennwortBlatt(true); return; }
-    teamsBlatt(); melde(TEAMS.some(([b]) => darf(b)) ? `Willkommen, ${ich().name}.` : `Willkommen, ${ich().name}. Jetzt unten Dein Team aussuchen.`, null, 9000);
+    teamsBlatt(); melde(TEAMS.some(([b]) => imTeam(b)) ? `Willkommen, ${ich().name}.` : `Willkommen, ${ich().name}. Jetzt unten Dein Team aussuchen.`, null, 9000);
   }
 
   // ---------------------------------------------------------------- Reiter „Team“
@@ -133,10 +137,32 @@ window.VEREIN = function (H) {
   // Fortschritt eines Bezirks {e, g} in Wohneinheiten; der offene Bezirk zählt selbst, die anderen melden ihn
   function fort(b) { if (b === BEZIRK && H.geladen()) { const f = H.fortschritt(); return { e: f.wf, g: f.w, ganz: f.ganz }; } const f = V.f[b]; return f && f.g ? { e: f.e, g: f.g, ganz: f.e >= f.g } : null; }
   const leitungText = (b) => { const l = mit(b, 'leitung').map(nameVon); return l.length ? 'Leitung: ' + und(l) : 'Noch keine Leitung'; }, balken = (f) => el('div', { className: 'lauf' }, el('i', { style: `width:${f ? GS.prozent(f.e, f.g) : 0}%` })), zahl = (n) => (n ? el('span', { className: 'zahl', 'aria-label': n === 1 ? '1 Anfrage' : n + ' Anfragen' }, String(n)) : null);
+
+  // ---------------------------------------------------------------- Gesperrte Bezirke: bleiben überall stehen und lesbar, ändern kann dort niemand etwas. Häkchen, Freigaben und Anfragen ruhen bis zur Freigabe
+  const grundVon = (b) => (gesperrt(b) || {}).grund || '', sperrText = (b) => `${bezirk(b)} ist gesperrt${grundVon(b) ? ': ' + grundVon(b) : ''}.`, schloss = () => { const s = el('span', { className: 'schloss' }); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.3a4 4 0 0 1 8 0v3.2"/></svg>'; return s; };
+  function sperrKasten(b) { const { t, von } = gesperrt(b); return el('div', { className: 'sperre' }, schloss(), el('p', {}, el('b', {}, 'Gesperrt'), grundVon(b) ? ' · ' + grundVon(b) : '', el('small', {}, `Seit ${new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}${V.m[von] ? ', von ' + nameVon(von) : ''}`))); }
+  const setzeSperre = (b, s) => { const l = { ...V.s }; if (s) l[b] = s; else delete l[b]; V = { ...V, s: l }; sichern(); H.wechsel(); };
+  function sperrBlatt(b) {
+    const g = feld('Grund', 'grund', 'Den sehen alle im Verein. Darf leer bleiben.', { maxLength: 60, placeholder: 'zum Beispiel: erst ab März', enterKeyHint: 'done' }, 'sentences'), wer = [...mit(b, 'leitung'), ...mit(b, 'bearbeiten')].map((u) => (u === ichId() ? 'Du' : nameVon(u)));
+    blatt(`${bezirk(b)} sperren?`, [satz('Der Bezirk bleibt in allen Listen und auf der Karte stehen. Mitmachen, leiten und abhaken geht dort nicht mehr, bis ein Verwalter ihn wieder freigibt.'), satz(`${wer.length ? `Im Team: ${und(wer)}. Alle können dann nur noch lesen.` : 'Im Team ist dort noch niemand.'} Häkchen und Freigaben bleiben gespeichert.`),
+      formular([g], 'Ja, sperren', async () => {
+        const grund = g.e.value.trim(); try { await K.schreib('sperre/' + b, { t: K.JETZT, von: ichId(), ...(grund ? { grund } : {}) }); } catch (e) { if (e.message === 'verboten' && alteRegeln) falsch('In Firebase stehen noch die alten Regeln. Bitte dort zuerst die neuen einfügen und dann die Karte neu laden.'); throw e; }
+        setzeSperre(b, { t: Date.now(), von: ichId(), ...(grund ? { grund } : {}) }); teamBlatt(b); melde(`${bezirk(b)} ist gesperrt.`);
+      }, [flach('Abbrechen', () => teamBlatt(b))])], { art: 'team', hoch: true });
+  }
+  async function freigeben(b) { try { await K.loesche('sperre/' + b); } catch (e) { melde(grund(e), null, 9000); return; } setzeSperre(b, null); teamBlatt(b); melde(`${bezirk(b)} ist wieder frei.`); }
+  // Team-Seite eines gesperrten Bezirks
+  function gesperrtBlatt(b, still) {
+    const wer = [...mit(b, 'leitung'), ...mit(b, 'bearbeiten')], da = KARTEN.includes(b), r = recht(b), wann = `geht hier erst wieder, wenn ${verwalter() ? 'Du den Bezirk freigibst' : 'der Verwalter den Bezirk freigibt'}.`;
+    blatt(bezirk(b), [sperrKasten(b), b === BEZIRK ? el('p', { id: 'teamlage' }) : null, leise(`Die Karte ${verwalter() ? 'können alle' : 'kannst Du'} weiter ansehen. Mitmachen, leiten und abhaken ${wann}`), verwalter() ? taste('blau', 'Wieder freigeben', () => freigeben(b)) : null, da && b !== BEZIRK ? taste('rand', 'Karte öffnen', () => H.oeffne(b)) : null, da ? H.dinoTaste(b) : null,
+      wer.length ? [el('h3', {}, 'Im Team'), leise('Nach der Freigabe geht es mit diesem Team weiter.'), el('ul', { className: 'liste' }, wer.map((u) => el('li', { className: 'person' }, el('span', { className: 'mensch' }, el('b', {}, nameVon(u) + (u === ichId() ? ' (Du)' : ''))), el('span', { className: 'klein still' }, recht(b, u) === 'leitung' ? 'Teamleiter' : 'Bearbeiten'))))] : null,
+      r === 'anfrage' ? leise('Deine Anfrage bleibt gespeichert.') : null, r && r !== 'leitung' ? flach(r === 'anfrage' ? 'Anfrage zurückziehen' : 'Team verlassen', () => gib(b, ichId(), null)) : null, flach('Alle Teams', () => teamsBlatt())], { art: 'team', hoch: true, still, neu: () => teamBlatt(b, true) }); H.zeichen();
+  }
   function teamsBlatt(still) {
-    waehle(null); const meine = TEAMS.filter(([b]) => darf(b)), wartet = TEAMS.filter(([b]) => recht(b) === 'anfrage').map(([, n]) => n), karte = ([b, n]) => { const f = fort(b); return el('button', { type: 'button', className: 'deins', onclick: () => teamBlatt(b) }, el('b', {}, n, zahl(leitet(b) ? mit(b, 'anfrage').length : 0)), el('small', {}, leitet(b) ? 'Du leitest dieses Team' : leitungText(b) + ' · Du darfst bearbeiten'), balken(f), el('small', {}, f ? `${GS.zahl(f.e)} von ${GS.zahl(f.g)} Wohneinheiten` : 'Noch nichts erledigt')); };
+    waehle(null); const meine = TEAMS.filter(([b]) => imTeam(b)), wartet = TEAMS.filter(([b]) => recht(b) === 'anfrage' && !gesperrt(b)).map(([, n]) => n), karte = ([b, n]) => { const f = fort(b); if (gesperrt(b)) return el('button', { type: 'button', className: 'deins ruht', onclick: () => teamBlatt(b) }, el('b', {}, n), el('small', {}, schloss(), 'Gesperrt' + (grundVon(b) ? ' · ' + grundVon(b) : '')), el('small', {}, 'Deine Freigabe bleibt gespeichert.')); return el('button', { type: 'button', className: 'deins', onclick: () => teamBlatt(b) }, el('b', {}, n, zahl(leitet(b) ? mit(b, 'anfrage').length : 0)), el('small', {}, leitet(b) ? 'Du leitest dieses Team' : leitungText(b) + ' · Du darfst bearbeiten'), balken(f), el('small', {}, f ? `${GS.zahl(f.e)} von ${GS.zahl(f.g)} Wohneinheiten` : 'Noch nichts erledigt')); };
     const reihe = ([b, n]) => {
-      const f = fort(b), da = KARTEN.includes(b), r = recht(b), offen = gibtFrei(b) ? mit(b, 'anfrage').length : 0, auf = () => { if (gibtFrei(b) || b === BEZIRK) teamBlatt(b); else H.oeffne(b); };
+      const f = fort(b), da = KARTEN.includes(b), r = recht(b), offen = gibtFrei(b) ? mit(b, 'anfrage').length : 0, auf = () => { if (gibtFrei(b) || imTeam(b) && gesperrt(b) || b === BEZIRK) teamBlatt(b); else H.oeffne(b); };
+      if (gesperrt(b)) return el('li', { className: 'team grau' }, el('button', { type: 'button', onclick: auf }, el('span', {}, el('b', {}, n), el('small', {}, grundVon(b) || 'Nur zum Ansehen'))), el('span', { className: 'klein still' }, schloss(), 'Gesperrt'));
       const klein = el('small', {}, leitungText(b)); if (!da) klein.append(' · Karte folgt'); else if (f) klein.append(' · ', f.ganz ? el('span', { className: 'gut' }, '✓ fertig') : `${GS.prozent(f.e, f.g)} %`);
       const rechts = darf(b) ? el('span', { className: 'klein still' }, r === 'leitung' ? 'Du leitest' : 'Dabei') : r === 'anfrage' ? el('span', { className: 'klein still' }, 'Angefragt') : da && !(f && f.ganz) ? el('button', { type: 'button', className: 'klein', 'aria-label': `In ${n} mitmachen`, onclick: () => mitmachen(b) }, 'Mitmachen') : null;
       return el('li', { className: 'team' + (da ? '' : ' grau') }, el('button', { type: 'button', onclick: auf, disabled: !da && !gibtFrei(b) }, el('span', {}, el('b', {}, n, zahl(offen)), klein)), rechts);
@@ -144,21 +170,22 @@ window.VEREIN = function (H) {
     blatt('Teams', [el('p', { className: 'leise angemeldet' }, `Angemeldet als ${ich().name} · `, el('button', { type: 'button', className: 'imText', onclick: () => kontoBlatt() }, 'Konto')), el('p', { id: 'teamlage' }),
       meine.length ? [el('h3', {}, meine.length > 1 ? 'Deine Teams' : 'Dein Team'), meine.map(karte)] : satz(wartet.length ? `Deine Anfrage für ${und(wartet)} ist verschickt. Nach der Freigabe steht Dein Team hier.` : verwalter() ? 'Du bist noch in keinem Team. Tippe unten auf Deinen Bezirk, dort kannst Du die Leitung übernehmen.' : 'Du bist noch in keinem Team. Such Dir unten Deinen Bezirk aus und tippe auf „Mitmachen“.'),
       verwalter() ? [el('h3', {}, 'Verwaltung'), paar(taste('rand', 'Mitglieder', () => mitgliederBlatt()), taste('rand', 'Einladen', () => kennwortBlatt())), taste('rand', ['Feedback', zahl(H.feedback.zahl())], () => H.feedback.fach())] : null,
-      el('h3', {}, 'Alle Teams'), leise(verwalter() ? 'Antippen zeigt das Team. Dort ernennst Du die Leitung.' : 'Antippen öffnet die Karte zum Mitlesen.'), el('ul', { className: 'liste' }, ZEIGE.map(reihe))], { art: 'team', hoch: true, still, neu: () => teamsBlatt(true) }); H.zeichen();
+      el('h3', {}, 'Alle Teams'), leise(verwalter() ? 'Antippen zeigt das Team. Dort ernennst Du die Leitung oder sperrst den Bezirk.' : 'Antippen öffnet die Karte zum Mitlesen.'), el('ul', { className: 'liste' }, ZEIGE.map(reihe))], { art: 'team', hoch: true, still, neu: () => teamsBlatt(true) }); H.zeichen();
   }
   // Recht vergeben und gleich zeigen; ohne Netz oder abgelehnt bleibt alles, wie es war
   async function gib(b, uid, r, still) {
-    const war = recht(b, uid); try { if (r) await K.schreib(`rechte/${b}/${uid}`, r); else await K.loesche(`rechte/${b}/${uid}`); } catch (e) { melde(grund(e), null, 9000); if (e.message === 'verboten') hole(true); return false; }
+    const war = recht(b, uid); try { if (r) await K.schreib(`rechte/${b}/${uid}`, r); else await K.loesche(`rechte/${b}/${uid}`); } catch (e) { melde(grund(e), null, 9000); if (e.message === 'verboten') hole(true).then(() => { if (gesperrt(b)) melde(sperrText(b), null, 9000); }); return false; }
     const t = { ...V.r[b] }; if (r) t[uid] = r; else delete t[uid]; V = { ...V, r: { ...V.r, [b]: t } }; sichern(); H.wechsel(); if (!still) melde(uid === ichId() ? (!r && war === 'anfrage' ? 'Anfrage zurückgezogen.' : r === 'anfrage' ? `Anfrage verschickt. ${mit(b, 'leitung').length ? und(mit(b, 'leitung').map(nameVon)) : 'Der Verwalter'} gibt Dich frei.` : r ? `Du bist in ${bezirk(b)} dabei.` : `Du bist in ${bezirk(b)} nicht mehr dabei.`) : { leitung: `${nameVon(uid)} leitet jetzt ${bezirk(b)}.`, bearbeiten: `${nameVon(uid)} darf jetzt bearbeiten.`, lesen: `${nameVon(uid)} kann jetzt nur lesen.` }[r]); plane(); return true;
   }
   const mitmachen = (b) => gib(b, ichId(), verwalter() ? 'bearbeiten' : 'anfrage');      // der Verwalter gibt sich selbst frei
   // Hinweis samt Taste für alle, die in diesem Bezirk nur lesen
   function mitlesen(b) {
+    if (gesperrt(b)) return [sperrKasten(b)];
     const r = recht(b); if (r === 'anfrage') return [leise('Deine Anfrage ist verschickt. Sobald sie freigegeben ist, kannst Du abhaken.')];
     return [leise(verwalter() ? 'Du liest in diesem Bezirk mit. Als Verwalter kannst Du jederzeit mitmachen.' : r === 'lesen' ? 'Du liest in diesem Bezirk mit. Der Teamleiter hat Dir „Nur lesen“ gegeben.' : 'Du liest in diesem Bezirk mit. Zum Abhaken braucht es die Freigabe des Teamleiters.'), taste('blau', r === 'lesen' && !verwalter() ? 'Noch einmal anfragen' : 'Mitmachen', () => mitmachen(b))];
   }
   function teamBlatt(b, still) {
-    if (!drin()) { reiter(); return; } waehle(null); const f = fort(b), n = bezirk(b), chef = gibtFrei(b), wer = [...mit(b, 'leitung'), ...[...mit(b, 'bearbeiten'), ...mit(b, 'lesen')].sort(nachName)], bitten = chef ? mit(b, 'anfrage') : [], hier = b === BEZIRK, da = KARTEN.includes(b), i = [];
+    if (!drin()) { reiter(); return; } waehle(null); if (gesperrt(b)) { gesperrtBlatt(b, still); return; } const f = fort(b), n = bezirk(b), chef = gibtFrei(b), wer = [...mit(b, 'leitung'), ...[...mit(b, 'bearbeiten'), ...mit(b, 'lesen')].sort(nachName)], bitten = chef ? mit(b, 'anfrage') : [], hier = b === BEZIRK, da = KARTEN.includes(b), i = [];
     i.push(leise([leitet(b) ? 'Du leitest dieses Team.' : leitungText(b) + '.', f ? (f.ganz ? 'Alles erledigt.' : f.e ? `${GS.prozent(f.e, f.g)} % erledigt, noch ${GS.zahl(f.g - f.e)} Wohneinheiten offen.` : 'Noch nichts erledigt.') : da ? '' : 'Die Handy-Karte für diesen Bezirk folgt.'].join(' '))); if (hier) i.push(el('p', { id: 'teamlage' }));
     if (da && !hier) i.push(taste('rand', 'Karte öffnen', () => H.oeffne(b))); if (da) i.push(H.dinoTaste(b));
     if (da && (darf(b) || verwalter()) && !(f && f.ganz)) i.push(taste('rand', ['✓ Ganzen Bezirk als erledigt melden …', el('small', {}, 'für Teams mit der Papierkarte')], () => H.ganzerBezirk(b)));
@@ -169,6 +196,7 @@ window.VEREIN = function (H) {
     if (chef) i.push(taste('rand', 'Jemanden dazunehmen …', () => dazuBlatt(b)), el('p', { className: 'leise absatz' }, 'Lesen dürfen alle im Verein. Abhaken, einkreisen und kommentieren nur, wer hier „Bearbeiten“ hat.'));
     if (!darf(b) && da && !(verwalter() && !mit(b, 'leitung').length)) i.push(...mitlesen(b));
     const mehr = hier && leitet(b) ? [H.eigeneAbschnitte().length ? taste('rand', 'Alle Abschnitte wie am Anfang', H.abschnitteZurueck) : null, H.namenDa() ? taste('rand', 'Namen und Verlauf löschen …', H.namenLoeschen) : null].filter(Boolean) : []; if (mehr.length) i.push(el('h3', {}, 'Mehr'), mehr);
+    if (verwalter()) i.push(el('h3', {}, 'Verwaltung'), taste('rand', [schloss(), 'Bezirk sperren …'], () => sperrBlatt(b)));
     if (recht(b) && !leitet(b)) i.push(flach(recht(b) === 'anfrage' ? 'Anfrage zurückziehen' : 'Team verlassen', () => gib(b, ichId(), null))); i.push(flach('Alle Teams', () => teamsBlatt())); blatt(n, i, { art: 'team', hoch: true, still, neu: () => teamBlatt(b, true) }); H.zeichen();
   }
   function schalter(b, u) { const r = recht(b, u), l = [['lesen', 'Lesen'], ['bearbeiten', 'Bearbeiten']]; if (verwalter()) l.push(['leitung', 'Leitung']); return el('div', { className: 'wahl', role: 'radiogroup', 'aria-label': `Was darf ${nameVon(u)}?` }, l.map(([k, t]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(r === k), className: r === k ? 'an' : '', onclick: (e) => { if (r === k) return; e.target.closest('.wahl').classList.add('wartet'); gib(b, u, k).then((ok) => { if (!ok) H.frischen(); }); } }, t))); }
@@ -216,7 +244,7 @@ window.VEREIN = function (H) {
   // ---------------------------------------------------------------- Datenschutz (Entwurf, vom Vorstand freizugeben)
   const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t), WER = (window.DIENST || {}).verantwortlich;
   const datenschutz = () => [
-    el('h3', {}, 'Was gespeichert wird'), el('ul', { className: 'punkte' }, ['Dein Vorname und seit wann Du dabei bist. Das sehen alle, die ein Konto haben.', 'Deine Mailadresse und Dein Passwort. Beides liegt nur beim Anmeldedienst von Google (Firebase Authentication), auf dem Weg dorthin und in der Ablage verschlüsselt, das Passwort nur als Prüfwert. In der Datenbank der Karte steht die Adresse nicht. Die anderen im Verein sehen sie nicht; einsehen kann sie nur, wer das Firebase-Projekt für den Verein betreut.', 'Deine Teams und was Du dort darfst.', 'Dein Feedback zur App mit Vorname, Uhrzeit, Bezirk und Gerätetyp, auf Wunsch mit dem Kartenausschnitt. Lesen können es nur die Verwalter.', 'Häkchen, Abschnitte, Problemstellen und Kommentare, bei Häkchen und Kommentaren mit Uhrzeit und Vorname. Die Gesamtkarte zeigt allen, die ein Konto haben, wie weit jeder Bezirk ist.', 'Der Verlauf: wer wann welche Häuser als erledigt markiert oder wieder geöffnet und was an Problemstellen und Abschnitten geändert hat. Daraus lässt sich ablesen, wann Du wo verteilt hast. Sehen können das alle, die ein Konto haben.'].map((t) => el('li', {}, t))),
+    el('h3', {}, 'Was gespeichert wird'), el('ul', { className: 'punkte' }, ['Dein Vorname und seit wann Du dabei bist. Das sehen alle, die ein Konto haben.', 'Deine Mailadresse und Dein Passwort. Beides liegt nur beim Anmeldedienst von Google (Firebase Authentication), auf dem Weg dorthin und in der Ablage verschlüsselt, das Passwort nur als Prüfwert. In der Datenbank der Karte steht die Adresse nicht. Die anderen im Verein sehen sie nicht; einsehen kann sie nur, wer das Firebase-Projekt für den Verein betreut.', 'Deine Teams und was Du dort darfst. Sperrt ein Verwalter einen Bezirk, sehen alle mit Konto Vorname, Tag und Grund.', 'Dein Feedback zur App mit Vorname, Uhrzeit, Bezirk und Gerätetyp, auf Wunsch mit dem Kartenausschnitt. Lesen können es nur die Verwalter.', 'Häkchen, Abschnitte, Problemstellen und Kommentare, bei Häkchen und Kommentaren mit Uhrzeit und Vorname. Die Gesamtkarte zeigt allen, die ein Konto haben, wie weit jeder Bezirk ist.', 'Der Verlauf: wer wann welche Häuser als erledigt markiert oder wieder geöffnet und was an Problemstellen und Abschnitten geändert hat. Daraus lässt sich ablesen, wann Du wo verteilt hast. Sehen können das alle, die ein Konto haben.'].map((t) => el('li', {}, t))),
     satz('Dein Standort bleibt immer auf Deinem Handy. Keine Zählung, keine Werbung.'),
     el('h3', {}, 'Wofür'), satz('Damit die Teams gemeinsam verteilen können, nur Berechtigte etwas ändern und sich Versehen wieder zurücknehmen lassen. Rechtsgrundlage ist die Organisation der Vereinsarbeit (Art. 6 Abs. 1 Buchst. b und f DSGVO).'),
     el('h3', {}, 'Wo'), el('p', {}, 'Bei Google Firebase im Auftrag des Vereins. Die Datenbank der Karte liegt in Belgien, der Anmeldedienst arbeitet in den USA. Bei jedem Abgleich erhält Google die Internetadresse des Handys (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), ').'),
@@ -225,7 +253,7 @@ window.VEREIN = function (H) {
   function datenschutzBlatt(zurueck) { blatt('Datenschutz', [datenschutz(), taste('rand', 'Zurück', zurueck)], { art: 'konto', hoch: true }); }
 
   return {
-    drin, darf, leitet, verwalter, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutzBlatt, hole, tor, begruesse, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
+    drin, darf, leitet, imTeam, verwalter, gesperrt, grundVon, sperrText, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { if (gesperrt(b)) return 'Gesperrt'; const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutzBlatt, hole, tor, begruesse, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
     // Beim Öffnen der Karte: Rechte auffrischen
     start: () => hole(true),
     // Einladung mit dem Vereinskennwort (#v=…)

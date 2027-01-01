@@ -2,22 +2,22 @@
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Kartendaten sind groß: Jedes Handy legt nur die Bezirke ab, die es geöffnet hat (KARTEN), und hält sie bei jeder neuen Fassung mit aktuell.
 // Listen und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '0f428f0dce', DATEIEN = {
-  './': 'OpOFoNKqM31RpHuROP+wkGMkfNVjngmtb9cqiKR23VM=',
-  'programm/app.js': 'pXj37w5oG1KJrz1pUaFn4NXoAUHYtKeihnRGOYCaggg=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '8ebda15d2d', DATEIEN = {
+  './': 'BbzSvciLmdlpWTcMhcSDSsWKvS+NKPPQHzAM24N0Ue8=',
+  'programm/app.js': 'W0ul4sfzKh9vAZG20dmnozxi29O7W1+FzdbVThhgEdU=',
   'programm/bezirke.js': 'EiVlOavC+Tw/siNgRAq3/Qo9zS2SBsddK+qK2IpCRxY=',
   'programm/logik.js': 'D1h6/s3q/DnDZL9INL4bBP+ORv+W/i4hJOCeHHOg4Og=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
   'programm/marker.js': 'EvlbfL6G/LayqwK5QWJeLjWqk4ejOzOwEfIPCBWZs5U=',
   'programm/team.js': 'wteVR/0q1tKVIYl/YxtwlD4u2WNwXp+sChmx7IxxtsY=',
   'programm/luftbild.js': 'JzpQGRc4qVSBcN5SQAJ5IbdMtQvtPjCZYJyyRdlNUHE=',
-  'programm/uebersicht.js': 'SHeVQzNg5iHB3fEdLuKGP/VcFbgfD0zzec5b1h5veTs=',
+  'programm/uebersicht.js': '5gFegHtoOY/cmnaXuUzrk+ORmzKV08wk20gxTnGJPzg=',
   'programm/dienst.js': 'gpzMvGjyfZn/0W+MkZfDoc/5OOCF4r5mEnmwzHOKbrc=',
   'programm/konto.js': 'CfMJMnMCz3vkguRahlLVZtYnUylmgVJfFuW5g4mCat0=',
-  'programm/verein.js': 'EULdiyU1U5qoTKwgdcW3euxjxZcjYrs0v6QPzg8vdA8=',
+  'programm/verein.js': 'UvtOgmAXBgFk/7VRPdMKW4UbsET2gzDANMC5MJffhyA=',
   'programm/feedback.js': 'Y2Nw2DPRP2oAbFYyhL4sK/kLpTf6EqzH080v0hVxJC0=',
   'programm/verlauf.js': 'aK20eK5VN6I4A+ecNE3H2Y9mKRnAIuv7RSoTjsYs/eI=',
-  'programm/stil.css': 'mWV+N6+3ZVvTg0ZA0Bof54oK1hXB2EkD6BCtK1FivXo=',
+  'programm/stil.css': '+2SgriUaN6jcCYMsvxYALKl/bSR8dB0MG+3zUyKvbSw=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.css': 'qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=',
