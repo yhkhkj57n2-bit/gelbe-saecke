@@ -21,7 +21,7 @@ async function handy(opt = {}) {
 const GOOGLE = /^https:\/\/(identitytoolkit|securetoken)\.googleapis\.com\//;
 async function vereinAn(kennwort = true) {
   const R = await P.raum(); if (kennwort) { await R.verein(); R.vera = await R.mitglied('Vera'); await R.konsole('verwaltung/' + R.vera.uid, true); } Object.assign(R, { netz: true, halte: null, rufe: [] }); ort.dienst = { schluessel: 'probe', ablage: R.adresse };
-  R.route = (r) => umleiten(r).catch((e) => { if (!/has been closed|context disposed/.test(e.message)) throw e; });      // der Browser ist schon zu, die Anfrage war noch unterwegs
+  R.route = (r) => umleiten(r).catch((e) => { if (!/has been closed|context disposed|find browser context/.test(e.message)) throw e; });      // der Browser ist schon zu, die Anfrage war noch unterwegs
   const umleiten = async (r) => {
     const q = r.request(), u = new URL(q.url()); if (!R.netz || (R.nurAnlegen && !u.pathname.endsWith(':signUp'))) return r.abort('internetdisconnected').catch(() => {}); R.rufe.push(q.method() + ' ' + u.pathname);
     if (R.alteRegeln && (u.pathname.startsWith('/verlauf') || q.method() === 'PATCH' && /"verlauf\//.test(q.postData() || ''))) return r.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '{"error":"Permission denied"}' }).catch(() => {});      // in Firebase stehen noch die Regeln ohne Verlauf
