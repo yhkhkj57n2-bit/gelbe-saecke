@@ -17,7 +17,7 @@ async function post(mail, art = 'VERIFY_EMAIL') { const l = (await (await fetch(
 const klick = async (mail) => (await fetch((await post(mail)).oobLink)).ok;
 // Eigener Raum. ruf(Ausweis | null | 'KONSOLE', Art, Pfad, Wert)
 async function raum(text) {
-  const ns = 'probe' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ruf = async (wer, art, pfad, wert, kopf) => json(await fetch(`${DB}/${encodeURI(pfad)}.json?ns=${ns}${wer && wer !== 'KONSOLE' ? '&auth=' + wer : ''}`, { method: art, headers: { ...(wer === 'KONSOLE' ? CHEF : {}), ...kopf }, body: wert === undefined ? undefined : JSON.stringify(wert) }));
+  const ns = 'probe' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ruf = async (wer, art, pfad, wert, kopf, frage) => json(await fetch(`${DB}/${encodeURI(pfad)}.json?ns=${ns}${wer && wer !== 'KONSOLE' ? '&auth=' + wer : ''}${frage ? '&' + encodeURI(frage) : ''}`, { method: art, headers: { ...(wer === 'KONSOLE' ? CHEF : {}), ...kopf }, body: wert === undefined ? undefined : JSON.stringify(wert) }));
   const r = await (await fetch(`${DB}/.settings/rules.json?ns=${ns}`, { method: 'PUT', headers: CHEF, body: text || JSON.stringify(regeln(await KONTO.probe(GRUENDER))) })).json(); if (r.status !== 'ok') throw new Error('Regeln nicht angenommen: ' + JSON.stringify(r));
   const konsole = async (pfad, wert) => (await ruf('KONSOLE', wert === undefined ? 'GET' : 'PUT', pfad, wert)).wert;
   // Fertiges Mitglied ohne Umweg über die Oberfläche: mail = name@ns.example

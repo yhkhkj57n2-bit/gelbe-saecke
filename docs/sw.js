@@ -1,18 +1,19 @@
 // Legt die Karte auf dem Handy ab: Sie startet immer von dort, also sofort und auch ohne Netz.
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Liste und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '72ec5a53f8', DATEIEN = {
-  './': '8LP61KKGmAuD2s5YmPtHc6TVzENIxfckjQLmle3SlaQ=',
-  'programm/app.js': 'aDWhhT7nI43dd0HyITO2s1tSzUnGMwL4JZnnNPuKogY=',
-  'programm/logik.js': 'rqVG+ynrTE5ciLdJl5Oa4KkXDAfowiOIdk5O+Tw0LVQ=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '983486baaa', DATEIEN = {
+  './': '/IWNa7B30CmjfkPXjo0yqslMFN0QziptkAwWQcHtv7I=',
+  'programm/app.js': 'w4WWWknmOMBFlXFvuj8bAQqdU73d1pmiTe3Ni7RWW10=',
+  'programm/logik.js': 'y4JXxJkXSXujaYKaFmws5YQjeT8ChxA0a3QL9s3qo+g=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
   'programm/marker.js': 'CGzwGTq2LXKldqlcqbCByqiIe6uuB8ZMIXDgBPF2hiM=',
   'programm/team.js': 'ucTrkIzRb6+mSBPRvUqkjwz4hOofrUIj/r0dg5DytqE=',
   'programm/luftbild.js': 'JzpQGRc4qVSBcN5SQAJ5IbdMtQvtPjCZYJyyRdlNUHE=',
   'programm/dienst.js': '6KHL0GCEkOEK9ONFDLf7SAibDl83m2e8s0aUfj7QP8w=',
-  'programm/konto.js': 'hel5HicpCEJy3rAbm48NYPGqEfdFW1OiNlrMBwZB2Go=',
-  'programm/verein.js': 'LULnQ6Y/xioWkxIKd6mtn4CiYZm6Terg4+W5ntE0lnQ=',
-  'programm/stil.css': '76HNfOiWFVa76iWJW/JFNuZzVJq7Gm/pNz9AnShsDD0=',
+  'programm/konto.js': 'SWRu8O4P2CaTtKONuSw3pfMpF52k0Q4+DaH4JaWysr8=',
+  'programm/verein.js': 'sgbhh23KzAWNXiz6VUMLHmROAJEUOdKEoK/v1Osagew=',
+  'programm/verlauf.js': 'mhzGcLa74SxVxVb7KdNIqLxz0lBSULw5zmDahdSvuT0=',
+  'programm/stil.css': 'a7EVppyzFm/uVkzeGcmKGFYCMdJImyKxeSV2H4mSZIc=',
   'daten/bezirk-6_west.json': 'o9U0cf3iBRnvoIdN6YfoS4C0hxVqdjyTOayMOxbxE4Y=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',

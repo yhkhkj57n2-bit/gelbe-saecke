@@ -10,6 +10,8 @@
 // mitglieder/<Person>              {name, seit}. Mehr nicht: Die Mailadresse kennt nur der Anmeldedienst, hier wird sie abgewiesen, auch als Name (kein @, kein Punkt, keine Ziffern).
 // rechte/<bezirk>/<Person>         leitung, bearbeiten, lesen oder anfrage. Ohne Eintrag: lesen
 // stand/<bezirk>                   {t, von, d} Häkchen, Problemstellen, Kommentare, Abschnitte als ein Text
+// verlauf/<bezirk>/<Kennung>       {t, z, von, d} ein Eintrag je Änderung: wer hat wann was erledigt, wieder geöffnet, geändert (verlauf.js). Kommt nur dazu, ändert sich nie;
+//                                  von = erste sechs Zeichen der Person. Leeren kann ihn der Teamleiter, und nur als Ganzes.
 // fortschritt/<bezirk>             {t, e, g} erledigte und alle Wohneinheiten, für die Liste der Teams
 const wo = (p, wer = 'auth.uid') => `root.child('${p}').child(${wer})`, DA = 'auth != null', ICH = `${DA} && auth.uid === $uid`, MITGLIED = `${DA} && ${wo('mitglieder')}.exists()`, VERWALTER = `${DA} && ${wo('verwaltung')}.exists()`, FREI = `!${wo('gesperrt')}.exists()`;
 const VERSUCH = `${wo('eintritt')}.child('k').val()`, RECHT = "root.child('rechte').child($team).child(auth.uid).val()", BEZIRK = '$team.matches(/^[0-9a-z_]{1,20}$/)', NICHTS = { '.validate': false };
@@ -49,6 +51,15 @@ const regeln = (gruender) => {
     stand: { '.read': MITGLIED, $team: {
       '.write': SCHREIBT, '.validate': `${BEZIRK} && newData.hasChildren(['t', 'von', 'd'])`,
       t: { '.validate': 'newData.val() === now' }, von: { '.validate': 'newData.val() === auth.uid' }, d: { '.validate': 'newData.isString() && newData.val().length < 200000' }, $anderes: NICHTS,
+    } },
+    // Derselbe Eintrag darf noch einmal kommen (die Antwort ging im Funkloch verloren), aber nur unverändert
+    verlauf: { '.read': MITGLIED, $team: {
+      '.indexOn': ['t'], '.write': `${MITGLIED} && ${RECHT} === 'leitung' && !newData.exists()`,
+      $eintrag: {
+        '.write': `${SCHREIBT} && (!data.exists() || ${['z', 'von', 'd'].map((f) => `data.child('${f}').val() === newData.child('${f}').val()`).join(' && ')})`, '.validate': `${BEZIRK} && $eintrag.matches(/^[0-9a-z]{6,20}$/) && newData.hasChildren(['t', 'z', 'von', 'd'])`,
+        t: { '.validate': 'newData.val() === now' }, z: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() < 4000000000' }, von: { '.validate': 'newData.isString() && newData.val().length === 6 && auth.uid.beginsWith(newData.val())' },
+        d: { '.validate': 'newData.isString() && newData.val().length < 60000' }, $anderes: NICHTS,
+      },
     } },
     fortschritt: { '.read': MITGLIED, $team: {
       '.write': SCHREIBT, '.validate': `${BEZIRK} && newData.hasChildren(['t', 'e', 'g']) && (!data.exists() || newData.child('t').val() >= data.child('t').val())`,

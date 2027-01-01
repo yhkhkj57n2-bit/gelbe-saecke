@@ -42,12 +42,14 @@
     }
     return z;
   }
-  // Rückgängig: setzt nur das zurück, was sich zwischen vor und nach geändert hat, und zwar als neue Änderung (sonst gewänne beim Abgleich die alte)
+  // Rückgängig: setzt nur das zurück, was sich zwischen vor und nach geändert hat, und zwar als neue Änderung (sonst gewänne beim Abgleich die alte).
+  // Hat inzwischen jemand anderes etwas anderes daraus gemacht, bleibt es dabei.
   function zuruecknehmen(vor, nach, stand) {
-    for (const f of ['h', 'a']) for (const k in nach[f]) if (!gleich(vor[f][k], nach[f][k])) { const v = vor[f][k]; stand[f][k] = [v ? v[0] : f === 'h' ? 0 : null, neueZeit(stand[f][k]), ...(v && v[2] ? [v[2]] : [])]; }
+    const noch = (x, y) => !!x && gleich(x[0], y[0]);
+    for (const f of ['h', 'a']) for (const k in nach[f]) if (!gleich(vor[f][k], nach[f][k]) && noch(stand[f][k], nach[f][k])) { const v = vor[f][k]; stand[f][k] = [v ? v[0] : f === 'h' ? 0 : null, neueZeit(stand[f][k]), ...(v && v[2] ? [v[2]] : [])]; }
     for (const s in nach.p) {
       const x = vor.p[s] || {}, y = nach.p[s], z = stand.p[s] = stand.p[s] || { k: {} };
-      for (const f of ['n', 'u', 'w']) if (!gleich(x[f], y[f])) z[f] = [x[f] ? x[f][0] : f === 'w' ? 0 : null, neueZeit(z[f])];
+      for (const f of ['n', 'u', 'w']) if (!gleich(x[f], y[f]) && noch(z[f], y[f])) z[f] = [x[f] ? x[f][0] : f === 'w' ? 0 : null, neueZeit(z[f])];
       for (const i in y.k) { const alt = (x.k || {})[i]; if (!alt) z.k[i] = [y.k[i][0], '', 1]; else if (y.k[i][2] && !alt[2]) z.k[alt[0].toString(36) + zufall()] = alt; }
     }
     return stand;
@@ -241,6 +243,6 @@
     return z.join('\n');
   }
 
-  const GS = { jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, ohneNamen, namenDa, da, laeufe, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, packen, auspacken, ausFassung1, ausText, teamAusText, kennwortAusText, probleme, neuerSchluessel, fortschritt, prozent, einheitenText, nachricht };
+  const GS = { START, jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, ohneNamen, namenDa, da, laeufe, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, packen, auspacken, ausFassung1, ausText, teamAusText, kennwortAusText, nummernText, textNummern, nachStrassen, probleme, neuerSchluessel, fortschritt, prozent, einheitenText, nachricht };
   if (typeof module !== 'undefined' && module.exports) module.exports = GS; else g.GS = GS;
 })(typeof window !== 'undefined' ? window : globalThis);

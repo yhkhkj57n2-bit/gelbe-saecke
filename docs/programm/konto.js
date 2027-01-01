@@ -47,8 +47,9 @@
   async function zeige(neu) { if (!ich || !ich.r) throw new Error('abgemeldet'); if (!neu && ausweis && Date.now() < ausweis.bis) return ausweis.t; frisch = frisch || erneuere().finally(() => { frisch = null; }); return frisch; }
 
   // --- Datenbank des Vereins -> {wert, marke}; marke (ETag) kennzeichnet den Stand dieser Stelle
+  // pfad darf eine Abfrage mitbringen: verlauf/6_west?orderBy="t"&startAt=5
   async function db(art, pfad, wert, kopf, nochmal) {
-    const t = await zeige(nochmal), a = await netz(`${DIENST.ablage}/${pfad.split('/').map(encodeURIComponent).join('/')}.json?auth=${t}`, { method: art, headers: kopf, body: wert === undefined ? undefined : JSON.stringify(wert), keepalive: art !== 'GET' && document.visibilityState === 'hidden' });
+    const t = await zeige(nochmal), [ort, frage] = pfad.split('?'), a = await netz(`${DIENST.ablage}/${ort.split('/').map(encodeURIComponent).join('/')}.json?${frage ? encodeURI(frage) + '&' : ''}auth=${t}`, { method: art, headers: kopf, body: wert === undefined ? undefined : JSON.stringify(wert), keepalive: art !== 'GET' && document.visibilityState === 'hidden' });
     if (a.r.ok) return { wert: a.j, marke: a.r.headers.get('ETag') }; if (a.r.status === 412) throw new Error('inzwischen');
     if (a.r.status === 401 && !nochmal && !/permission/i.test(grund(a))) return db(art, pfad, wert, kopf, true); throw new Error(a.r.status === 401 || a.r.status === 403 ? 'verboten' : 'netz');
   }

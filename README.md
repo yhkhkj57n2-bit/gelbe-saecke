@@ -29,9 +29,9 @@ Solange in `docs/programm/dienst.js` keine Zugangsdaten stehen, ist das alles ab
 | Wer | darf |
 | --- | --- |
 | ohne Konto | die Karte für sich allein benutzen |
-| Mitglied | alle Bezirke mitlesen und beim Teamleiter anfragen |
-| freigegeben | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern |
-| Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen, Namen löschen; auch zwei je Bezirk |
+| Mitglied | alle Bezirke samt Verlauf mitlesen und beim Teamleiter anfragen |
+| freigegeben | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern, Einträge im Verlauf zurücknehmen |
+| Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen und das wieder zurückholen, Namen und Verlauf löschen; auch zwei je Bezirk |
 | Verwalter | Teamleiter ernennen, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
 
 - **Mitglied werden:** Vorname, Mailadresse, Passwort und Vereinskennwort eingeben, dann den Link in der Bestätigungsmail antippen. Jeden Vornamen gibt es nur einmal („Jonas K“).
@@ -55,6 +55,16 @@ Nach Änderungen an `firebase/regeln.js` die Regeln in der Konsole neu einfügen
 - Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, die Karte bittet nur um eine neue.
 - Neue Bezirke: Karte bauen, in `verein.js` bei `KARTEN` eintragen und in `skripte/fassung.js` in die Liste aufnehmen.
 
+### Verlauf
+Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verlauf.js`, oben Rechenteil, unten Oberfläche und Abgleich) hebt jede Änderung als eigenen Eintrag auf: wer, wann, welche Häuser erledigt, wieder geöffnet oder wiederhergestellt, was an Problemstellen und Abschnitten geändert. Einstieg ist der Reiter „Verlauf“, dazu steht er beim Antippen einer Straße und am PC unter dem Mauszeiger.
+
+- Jede Änderung läuft durch `tat()` in `app.js`; dort wird auch gebucht. Die Datenbank nimmt unter `verlauf/<bezirk>` nur neue Einträge an, niemand kann einen ändern oder einzeln löschen. Leeren kann ihn nur der Teamleiter, und nur ganz (Team → Bezirk → „Namen und Verlauf löschen …“).
+- Wiederherstellen ist selbst eine neue Änderung mit eigenem Eintrag. Häuser, an denen seitdem etwas anderes geschehen ist, bleiben, wie sie sind.
+- Häkchen ohne Eintrag (von früher, aus einem Link, aus dem Team mit Code) erscheinen mit dem, was der Stand über sie weiß.
+- Wer sich innerhalb von zwei Minuten selbst korrigiert, hinterlässt in der Liste keine Zeile. Mehrere Schritte in derselben Straße werden zu einer Zeile.
+- Ohne Konto bleibt der Verlauf auf dem Handy. Höchstens 1500 Einträge hebt es auf.
+- Stehen in Firebase noch Regeln ohne `verlauf`, läuft der Abgleich des Standes trotzdem. Die Einträge warten auf dem Handy und gehen hinaus, sobald die neuen Regeln gelten.
+
 ### Bisheriges Team mit Code
 Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen) steht nur in der Einladung, gespeichert wird nur Verschlüsseltes (AES-GCM). Ein laufendes Team arbeitet weiter. Sobald dessen Teamleiter ein Konto hat, wandert der Stand ins neue Team, und sein Handy gleicht beide ab, bis er unter Team → Bezirk „Bisheriges Team beenden“ wählt. Das löscht den alten Stand. Danach können dieser Teil von `team.js` und die Adresse des Strom-Beraters in `docs/index.html` weg.
 
@@ -72,7 +82,7 @@ Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
 | `firebase/regeln.js` | Regeln der Datenbank: wer darf was |
 | `test/` | Tests der Handy-Karte und der Regeln |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
@@ -129,7 +139,7 @@ Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy mer
     node test/regeln.js               # nur die Regeln der Datenbank; --luecken prüft, ob der Test Lücken bemerkt
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)
     LUFT=1 node test/alle.js          # alle Tests im Luftbild-Modus, mit nachgestelltem Landesamt
-    node test/logik.js                # nur der Rechenteil
+    node test/logik.js                # nur der Rechenteil; ebenso test/marker.js und test/verlauf.js
     SEITE=https://yhkhkj57n2-bit.github.io/gelbe-saecke/ node test/alle.js      # die veröffentlichte Karte prüfen
     node test/server.js 8080          # Karte am eigenen Rechner: http://localhost:8080/gelbe-saecke/
 

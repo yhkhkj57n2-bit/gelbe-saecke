@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-fassung="72ec5a53f8">
+<html lang="de" data-fassung="983486baaa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,12 +18,13 @@
 <link rel="icon" href="bild/zeichen-192.png">
 <link rel="apple-touch-icon" href="bild/zeichen-180.png">
 <link rel="stylesheet" href="lib/maplibre-gl-5.24.2/maplibre-gl.css">
-<link rel="stylesheet" href="programm/stil.css?f=72ec5a53f8">
+<link rel="stylesheet" href="programm/stil.css?f=983486baaa">
 </head>
 <body>
 <div id="karte"></div>
 <svg id="strich" aria-hidden="true"><path></path><path></path></svg>
 <div id="blase" aria-hidden="true" hidden></div>
+<div id="schwebe" aria-hidden="true" hidden></div>
 
 <header id="kopf">
   <div id="kopftext"><strong id="bezirk">Gelbe Säcke</strong><span id="stand"></span></div>
@@ -37,6 +38,7 @@
   <button id="k-ort" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/></svg>Standort</button>
   <button id="k-strassen" type="button"><svg viewBox="0 0 24 24"><path d="M3 6h2M3 12h2M3 18h2M9 6h12M9 12h12M9 18h12"/></svg>Straßen</button>
   <button id="k-probleme" type="button"><svg viewBox="0 0 24 24"><path d="M5 7c3-4 11-5 14 0s2 11-4 12S2 16 3 12"/><path d="M12 8v5M12 16v.2"/></svg>Probleme</button>
+  <button id="k-verlauf" type="button"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3.2 2"/></svg>Verlauf</button>
   <button id="k-teilen" type="button"><svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg><span>Teilen</span></button>
 </nav>
 
@@ -57,14 +59,15 @@
 <div id="laden"><p>Karte wird geladen …</p></div>
 
 <script src="lib/maplibre-gl-5.24.2/maplibre-gl.js"></script>
-<script src="programm/logik.js?f=72ec5a53f8"></script>
-<script src="programm/formen.js?f=72ec5a53f8"></script>
-<script src="programm/marker.js?f=72ec5a53f8"></script>
-<script src="programm/team.js?f=72ec5a53f8"></script>
-<script src="programm/luftbild.js?f=72ec5a53f8"></script>
-<script src="programm/dienst.js?f=72ec5a53f8"></script>
-<script src="programm/konto.js?f=72ec5a53f8"></script>
-<script src="programm/verein.js?f=72ec5a53f8"></script>
-<script src="programm/app.js?f=72ec5a53f8"></script>
+<script src="programm/logik.js?f=983486baaa"></script>
+<script src="programm/formen.js?f=983486baaa"></script>
+<script src="programm/marker.js?f=983486baaa"></script>
+<script src="programm/team.js?f=983486baaa"></script>
+<script src="programm/luftbild.js?f=983486baaa"></script>
+<script src="programm/dienst.js?f=983486baaa"></script>
+<script src="programm/konto.js?f=983486baaa"></script>
+<script src="programm/verein.js?f=983486baaa"></script>
+<script src="programm/verlauf.js?f=983486baaa"></script>
+<script src="programm/app.js?f=983486baaa"></script>
 </body>
 </html>
