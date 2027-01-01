@@ -10,7 +10,29 @@
     const drin = (p) => p[0] >= w && p[0] <= o && p[1] >= s && p[1] <= n, aus = { i: [], a: [] }; let st = [l[0]];
     for (let i = 1; i < l.length; i++) { const a = drin(l[i - 1]), b = drin(l[i]); st.push(l[i]); if (a !== b || i === l.length - 1) { aus[a ? 'i' : 'a'].push(st); st = [l[i]]; } } return aus;
   }
-  // H: was die Karte beisteuert (app.js): map, D, kennung, eigen() = Stand des offenen Bezirks, stand(b) = {h, t} eines anderen Bezirks oder null, el, taste, satz, leise, blatt, zu, oeffne, polster, kopf, auf
+  // Stände der anderen Bezirke. Mit Konto aus der gemeinsamen Datenbank, sparsam: erst die kleine Liste fortschritt (wann hat sich wo etwas geändert?), dann nur, was neu ist.
+  // Was einmal da war, liegt auf dem Handy und geht auch ohne Netz; beim Abmelden ist es weg (raeume). Ohne Konto zählt nur, was auf diesem Handy selbst abgehakt wurde.
+  // H: merke, angemeldet(), fortschritte() -> {Bezirk: {t, e, g}}, lies(Bezirk) -> {t, d} oder null
+  function staende(H, bezirke) {
+    const abl = (b) => `gelbe-saecke/${b}/2`, ZEIT = 'gelbe-saecke/alle/2/verein', gelesen = new Map(), vereint = new Map(), karte = new Map(bezirke.map((b) => [b.b, { kennung: b.b, rahmen: b.rahmen, abschnitte: b.ab.map((q) => ({ s: q.s, n: q.n, w: q.w, o: [], g: [] })), probleme: [] }]));
+    const lies = (ort, f) => { const t = H.merke(ort), k = gelesen.get(ort); if (k && k.t === t) return k.w; let w = null; try { w = t ? f(JSON.parse(t)) : null; } catch (e) { /* unlesbar: wie nichts */ } gelesen.set(ort, { t, w }); return w; };
+    const hier = (ort) => lies(ort, (j) => (j.v === 2 ? j.h || {} : null)), dort = (b) => lies(abl(b) + '/verein/blick', (j) => { let h = {}; try { h = GS.lesen(j.d, karte.get(b), true).h; } catch (e) { /* neuere Fassung */ } return { t: j.t, h }; });
+    // Was auf diesem Handy schon abgehakt, aber noch nicht übertragen ist, zählt mit
+    function stand(b) { if (!H.angemeldet()) return hier(abl(b)) || {}; const x = hier(abl(b) + '/verein'), y = dort(b), k = vereint.get(b); if (!x || !y) return x || (y && y.h) || {}; if (k && k.x === x && k.y === y) return k.h; const { h } = GS.zusammen({ h: x, a: {}, p: {} }, { h: y.h, a: {}, p: {} }); vereint.set(b, { x, y, h }); return h; }
+    const raeume = () => { if (!H.angemeldet()) for (const ort of [ZEIT, ...bezirke.map((b) => abl(b.b) + '/verein/blick')]) H.merke(ort, null); }; raeume();
+    let laeuft = null, netz = true;
+    async function neues(welche) {
+      const f = await H.fortschritte(), faellig = welche.filter((b) => f[b] && f[b].t > ((dort(b) || {}).t || 0)); let n = 0;
+      await Promise.all(faellig.map(async (b) => { const r = await H.lies(b); if (!r || typeof r.d !== 'string' || !H.angemeldet()) return; let j; try { j = JSON.parse(r.d); } catch (e) { return; } H.merke(abl(b) + '/verein/blick', JSON.stringify({ t: r.t, d: JSON.stringify({ v: j.v, b: j.b, h: j.h }) })); n++; }));
+      if (H.angemeldet()) H.merke(ZEIT, String(GS.jetzt())); return n;
+    }
+    // -> true, wenn es etwas Neues zu zeichnen gibt
+    const hole = (welche) => (laeuft = (laeuft || Promise.resolve()).then(async () => { if (!H.angemeldet()) return false; const war = netz; try { const n = await neues(welche); netz = true; return n > 0 || !war; } catch (e) { netz = false; return war; } }));
+    return { stand, hole, raeume, zeit: () => +H.merke(ZEIT) || 0, netz: () => netz };
+  }
+
+  // H: was die Karte beisteuert (app.js): map, D, kennung, eigen() = Stand des offenen Bezirks, el, taste, satz, leise, blatt, zu, oeffne, polster, kopf, ganzTaste() = Taste „ganzen Bezirk melden“ oder null,
+  // darf(b) = darf dort abhaken, konto() = Blatt „Team“ oder null ohne Konten, probe = erfundene Stände; dazu, was staende() braucht
   async function anlegen(H) {
     const { map, D, kennung, el } = H, hol = async (d) => { const r = await fetch(`daten/${d}.json?f=${H.fassung}`); if (!r.ok) throw new Error(d); return r.json(); };
     const [U, nachbarn] = await Promise.all([hol('uebersicht'), hol('nachbarn-' + kennung)]), ich = U.bezirke.findIndex((b) => b.b === kennung), name = (i) => U.bezirke[i].name;
@@ -18,9 +40,9 @@
     const fern = (b) => b.b === 'sulzau', alle = U.bezirke.filter((b) => !fern(b)).reduce((k, b) => [Math.min(k[0], b.kasten[0]), Math.min(k[1], b.kasten[1]), Math.max(k[2], b.kasten[2]), Math.max(k[3], b.kasten[3])], [180, 90, -180, -90]);
 
     // ---------------------------------------------------------------- Stand je Bezirk: wie viele Wohneinheiten, welche Abschnitte
-    const lage = [];
+    const lage = [], S = staende(H, U.bezirke), andere = U.bezirke.map((b) => b.b).filter((b) => b !== kennung), nebenan = U.bezirke[ich].nb.map(([b]) => b), allein = () => !H.probe && !H.angemeldet();      // allein: ohne Konto, die anderen Teams sind nicht zu sehen
     function rechne(i) {
-      const b = U.bezirke[i], s = i === ich ? { h: H.eigen().h, t: 0 } : H.stand(b.b), h = s ? s.h : {}, ab = b.ab.map(() => [0, 0]); let e = 0, t = s ? s.t : 0; const da = b.e.map((q) => { const v = h[q.k], ja = !!(v && v[0]); ab[q.z][1]++; if (v) t = Math.max(t, v[1]); if (ja) { ab[q.z][0]++; e += q.w; } return ja; });
+      const b = U.bezirke[i], h = i === ich ? H.eigen().h : S.stand(b.b), ab = b.ab.map(() => [0, 0]); let e = 0, t = 0; const da = b.e.map((q) => { const v = h[q.k], ja = !!(v && v[0]); ab[q.z][1]++; if (v) t = Math.max(t, v[1]); if (ja) { ab[q.z][0]++; e += q.w; } return ja; });
       lage[i] = { e, g: b.w, t, da, f: ab.map(([x, n]) => (x === n ? 2 : x ? 1 : 0)), ohne: !da.some(Boolean) };
     }
     const anteil = (i) => { const l = lage[i]; return l.ohne ? 'kein Stand' : l.f.every((f) => f === 2) ? 'fertig' : GS.prozent(l.e, l.g) + ' %'; }, punkt = (c, p) => ({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: c } });
@@ -61,23 +83,29 @@
       const za = passt(alle, platz()), zb = passt(D.bezirk, H.polster(D.bezirk)); z0 = (za + zb) / 2; map.setMinZoom(Math.min(za - .4, 11.5));
       for (const [id, a, b] of vorher) map.setLayerZoomRange(id, Math.max(a, z0), b); for (const [id, wo] of neu) map.setLayerZoomRange(id, wo === 'nah' ? z0 : 0, wo === 'weit' ? z0 : 24); pruefe();
     }
-    function pruefe() { const neuAn = map.getZoom() < z0; if (neuAn === an) return; an = neuAn; document.body.classList.toggle('alle', an); knopf.lastElementChild.textContent = an ? 'Bezirk' : 'Alle'; legende.hidden = !an; if (an) { H.zu(); male(); } H.kopf(); }
+    function pruefe() { const neuAn = map.getZoom() < z0; if (neuAn === an) return; an = neuAn; document.body.classList.toggle('alle', an); knopf.lastElementChild.textContent = an ? 'Bezirk' : 'Alle'; legende.hidden = !an; if (an) { H.zu(); male(); hole(); } H.kopf(); }
+    // Neues holen: beim Öffnen der Gesamtkarte von allen, sonst alle paar Minuten von den Nachbarn
+    let wecker = null, zuletzt = 0; const TAKT = 180000, sichtbar = () => document.visibilityState === 'visible';
+    function hole() { clearTimeout(wecker); if (!H.angemeldet()) return Promise.resolve(); zuletzt = Date.now(); return S.hole(an ? andere : nebenan).then((neu) => { if (neu) male(); else zeigeLegende(); }).finally(() => { clearTimeout(wecker); if (sichtbar()) wecker = setTimeout(hole, TAKT); }); }
+    document.addEventListener('visibilitychange', () => { if (!sichtbar()) clearTimeout(wecker); else if (Date.now() - zuletzt > TAKT) hole(); }); window.addEventListener('online', hole);
+    let warDa = H.angemeldet(); const wechsel = () => { if (H.angemeldet() === warDa) return; warDa = !warDa; S.raeume(); male(); hole(); };      // an- oder abgemeldet
     const hinaus = () => { H.zu(); male(); map.fitBounds(ecken(alle), { padding: platz(), duration: 700 }); }, hinein = () => { H.zu(); map.fitBounds(ecken(D.bezirk), { padding: H.polster(D.bezirk), duration: 700 }); };
     knopf.onclick = () => (an ? hinein() : hinaus()); map.on('zoom', pruefe); map.on('resize', schwelle); map.setMinZoom(9); { const k = U.bezirke[ich].kasten; map.setMaxBounds([[Math.min(alle[0] - .3, k[0] - .15), Math.min(alle[1] - .16, k[1] - .1)], [alle[2] + .2, alle[3] + .14]]); }
     const feld = (f) => el('i', { style: f === -1 ? 'background:repeating-linear-gradient(135deg,#e9e6df 0 3px,#bdb7ab 3px 5px)' : 'background:' + FARBE[f] });
-    function zeigeLegende() { const i = U.bezirke.findIndex(fern); legende.replaceChildren(el('p', {}, ...[[2, 'erledigt'], [1, 'angefangen'], [0, 'offen'], [-1, 'kein Stand']].map(([f, t]) => el('span', {}, feld(f), t))), el('button', { type: 'button', onclick: () => zeige(i) }, `← ${name(i)}: ${anteil(i)}`)); }
+    function zeigeLegende() { const i = U.bezirke.findIndex(fern); legende.replaceChildren(el('p', {}, ...[[2, 'erledigt'], [1, 'angefangen'], [0, 'offen'], [-1, 'kein Stand']].map(([f, t]) => el('span', {}, feld(f), t))), el('button', { type: 'button', onclick: () => zeige(i) }, `← ${name(i)}: ${anteil(i)}`), allein() ? (H.konto ? el('button', { type: 'button', className: 'mehr', onclick: H.konto }, 'Mit Konto: Stand aller Teams') : el('small', {}, 'Nur, was auf diesem Handy steht')) : H.angemeldet() ? el('small', {}, `${S.netz() ? '' : 'Gerade keine Verbindung. '}Stand: ${S.zeit() ? GS.wann(S.zeit()) : 'wird geladen …'}`) : ''); }
 
     // ---------------------------------------------------------------- Antippen
     const bezirkBei = (p) => U.bezirke.findIndex((b) => innen(p, b.g));
     function zeige(i, p) {
       const b = U.bezirke[i], l = lage[i], n = [0, 1, 2].map((f) => l.f.filter((x) => x === f).length), proz = GS.prozent(l.e, l.g); let strasse = null;
       if (p && !l.ohne) { const z = b.ab.findIndex((a) => a.f && (a.f.type === 'Polygon' ? [a.f.coordinates] : a.f.coordinates).some((r) => innen(p, r[0]))); if (z >= 0) strasse = el('p', { className: l.f[z] === 2 ? 'gut' : '' }, `${b.ab[z].s} ${spanne(b.ab[z].n)}: ${['noch offen', 'angefangen', 'erledigt'][l.f[z]]}`); }
-      H.blatt(b.name, [strasse, l.ohne ? [H.satz(`ca. ${GS.zahl(l.g)} Wohneinheiten`), H.satz('Hier ist noch nichts abgehakt. Entweder geht es erst los, oder das Team arbeitet mit der Papierkarte.')] : [el('div', { className: 'lauf', role: 'img', ariaLabel: proz + ' % erledigt' }, el('i', { style: `width:${proz}%` })), H.satz(`✓ ${GS.zahl(l.e)} von ca. ${GS.zahl(l.g)} Wohneinheiten (${proz} %)`), H.leise(`Straßenabschnitte: ${n[2]} erledigt, ${n[1]} angefangen, ${n[0]} offen. Letzter Eintrag: ${GS.wann(l.t)}.`)],
-        i === ich ? H.taste('blau', 'Zu meinem Bezirk', hinein) : H.taste('blau', b.name + ' öffnen', () => H.oeffne(b.b))], { art: 'uebersicht' });
+      H.blatt(b.name, [strasse, l.ohne ? [H.satz(`ca. ${GS.zahl(l.g)} Wohneinheiten`), H.satz(allein() && i !== ich ? 'Ohne Konto siehst Du nur, was auf diesem Handy abgehakt ist.' : 'Hier ist noch nichts abgehakt. Entweder geht es erst los, oder das Team arbeitet mit der Papierkarte.')] : [el('div', { className: 'lauf', role: 'img', ariaLabel: proz + ' % erledigt' }, el('i', { style: `width:${proz}%` })), H.satz(`✓ ${GS.zahl(l.e)} von ca. ${GS.zahl(l.g)} Wohneinheiten (${proz} %)`), H.leise(`Straßenabschnitte: ${n[2]} erledigt, ${n[1]} angefangen, ${n[0]} offen. Letzter Eintrag: ${GS.wann(l.t)}.`)],
+        i !== ich && H.angemeldet() && H.darf(b.b) && !l.f.every((x) => x === 2) ? H.leise('Mit der Papierkarte fertig? Bezirk öffnen, dann unter „Info“ alles auf einmal melden.') : null,
+        i === ich ? [H.taste('blau', 'Zu meinem Bezirk', hinein), H.ganzTaste()] : H.taste('blau', b.name + ' öffnen', () => H.oeffne(b.b))], { art: 'uebersicht' });
     }
     function tippe(ll) { const p = [ll.lng, ll.lat], i = bezirkBei(p); if (i < 0 || (i === ich && !an)) return false; rechne(i); zeige(i, an ? null : p); return true; }
-    male(); schwelle();
-    return { an: () => an, tippe, male, hinaus, hinein, kopf: () => { const s = lage.reduce((a, l) => [a[0] + l.e, a[1] + l.g], [0, 0]); return { titel: 'Alle Bezirke', text: `✓ ${GS.prozent(s[0], s[1])} % von ca. ${GS.zahl(s[1])} Wohneinheiten`, prozent: GS.prozent(s[0], s[1]) }; } };
+    male(); schwelle(); hole();
+    return { an: () => an, tippe, male, hole, wechsel, hinaus, hinein, kopf: () => { if (allein()) return { titel: 'Alle Bezirke', text: `ca. ${GS.zahl(U.bezirke.reduce((a, b) => a + b.w, 0))} Wohneinheiten`, prozent: 0 }; const s = lage.reduce((a, l) => [a[0] + l.e, a[1] + l.g], [0, 0]); return { titel: 'Alle Bezirke', text: `✓ ${GS.prozent(s[0], s[1])} % von ca. ${GS.zahl(s[1])} Wohneinheiten`, prozent: GS.prozent(s[0], s[1]) }; } };
   }
   g.UEBERSICHT = { anlegen };
 })(window);

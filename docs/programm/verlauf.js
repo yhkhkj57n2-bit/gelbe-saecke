@@ -5,7 +5,7 @@
 // Eintrag {id, z, von, d}: z = Zeit wie im Stand, von = Kurzkennung (leer: ohne Konto, bleibt auf dem Handy), d = Text (JSON) mit
 //   a   1 erledigt | 0 wieder offen | 'p' Problemstelle | 'e' Abschnitte
 //   h   Häuser je Straße [["Straße", "1-8,12"]]; bei 0 samt dem, was vorher galt: "Zeit*wer:1-8", damit sich alles wiederherstellen lässt
-//   g   1 = alle Häkchen auf einmal          r   Einträge, die damit zurückgenommen werden
+//   g   1 = alle Häkchen auf einmal, 2 = ganzer Bezirk gemeldet (Papierkarte)          r   Einträge, die damit zurückgenommen werden
 //   s, w, v, k   Problemstelle: Schlüssel, was (siehe WAS), vorherige Werte {n, u, w}, Kommentar
 //   i   Abschnitte [[Schlüssel, vorherige Häuser | 0, Zeit]]
 (function (g) {
@@ -16,7 +16,7 @@
 
   // --- Was hat sich zwischen vor und stand geändert? -> Einträge [{z, d}]. Alle Häuser einer Änderung bekommen dieselbe Zeit, daran gehören Eintrag und Stand zusammen.
   function buchen(vor, stand, D, { g: ganz, r = [] } = {}) {
-    GS.einheiten(D); const aus = [], dazu = (o, z) => aus.push({ z, d: JSON.stringify({ ...o, ...(ganz ? { g: 1 } : {}), ...(r.length ? { r } : {}) }) });
+    GS.einheiten(D); const aus = [], dazu = (o, z) => aus.push({ z, d: JSON.stringify({ ...o, ...(ganz ? { g: ganz === 2 ? 2 : 1 } : {}), ...(r.length ? { r } : {}) }) });
     const text = (l, werte) => GS.nachStrassen(l).map(([s, n]) => { const m = new Map(); for (const x of n) { const v = werte && werte[s + '|' + x], k = v ? v[1].toString(36) + (v[2] ? '*' + v[2] : '') + ':' : ''; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, x]) => k + GS.nummernText(D.str.get(s), x)).join(' ')]; });
     const neu = Object.keys(stand.h).filter((k) => D.nach.has(k) && (vor.h[k] ? vor.h[k][0] : 0) !== stand.h[k][0]), z = neu.reduce((m, k) => Math.max(m, stand.h[k][1]), 0); for (const k of neu) stand.h[k][1] = z;
     for (const a of [0, 1]) { const l = neu.filter((k) => stand.h[k][0] === a); if (l.length) dazu({ a, h: text(l, a ? null : vor.h) }, z); }
@@ -39,7 +39,7 @@
   const KENNUNG = /^[0-9a-z]{6,20}$/, WER = /^[0-9A-Za-z_-]{6}$/;
   function lies(q, D) {
     try {
-      const j = JSON.parse(q.d), liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []), x = { id: q.id, z: q.z, von: WER.test(q.von) ? q.von : '', a: j.a, g: !!j.g, r: liste(j.r, 300).filter((i) => KENNUNG.test(i)), e: [], vor: new Map() }; GS.einheiten(D);
+      const j = JSON.parse(q.d), liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []), x = { id: q.id, z: q.z, von: WER.test(q.von) ? q.von : '', a: j.a, g: j.g === 2 ? 2 : !!j.g, r: liste(j.r, 300).filter((i) => KENNUNG.test(i)), e: [], vor: new Map() }; GS.einheiten(D);
       if (!Number.isInteger(x.z) || x.z < 0 || x.z > 4e9 || ![0, 1, 'p', 'e'].includes(x.a)) return null; x.z = Math.min(x.z, GS.jetzt() + 90000);
       const haeuser = (h, f) => { for (const [s, t] of liste(h, 500)) { const alle = D.str.get(s); if (alle) for (const w of String(t).split(' ')) { const m = /^(?:([0-9a-z]{1,7})(?:\*([0-9A-Za-z_-]{6}))?:)?([\d,=-]+)$/.exec(w); if (!m) throw new Error('Häuser'); for (const n of GS.textNummern(alle, m[3])) f(D.nach.get(s + '|' + n), m); } } };
       const da = new Set(); haeuser(j.h, (i, m) => { da.add(i); if (m[1]) x.vor.set(i, [parseInt(m[1], 36), m[2] || '']); }); x.e = [...da].sort((a, b) => a - b);
@@ -95,6 +95,7 @@
   // name(s): Name einer Problemstelle
   function titel(D, x, name) {
     if (x.a === 'p') return `${name(x.s)}: ${x.w.map((w) => WAS[w]).join(', ')}`; if (x.a === 'e') return `${ort(D, x.e)}: Abschnitt geändert`;
+    if (x.g === 2) return x.a ? `Ganzer Bezirk ${x.r.length ? 'wieder ' : ''}als erledigt gemeldet` : 'Ganzer Bezirk: Meldung zurückgenommen';
     return x.g ? `Alle Häkchen ${x.a ? 'wiederhergestellt' : 'gelöscht'}` : ort(D, x.e) + (x.a ? (x.r.length ? ' wiederhergestellt' : '') : ' wieder offen');
   }
 
@@ -178,21 +179,21 @@
       if (!gr.length) i.push(satz(alle.length ? 'Dazu gibt es keinen Eintrag.' : 'Noch nichts erledigt oder geändert.')); if (gr.length > zeigen.length) i.push(taste('rand flach', 'Ältere anzeigen', () => { seiten++; reiter(true); })); if (gr.length) i.push(leise('Eintrag antippen zeigt ihn auf der Karte.'));
       if (regelnFehlen) i.push(leise('Der gemeinsame Verlauf ist noch nicht eingeschaltet. Bis dahin steht hier der letzte Stand je Haus und was Du selbst geändert hast.' + (H.verein().verwalter() ? ' In der Firebase-Konsole fehlen noch die neuen Regeln.' : '')));
       if (eigen) i.push(leise(H.verein() ? 'Hier steht, was auf diesem Handy eingetragen wurde. Mit einem Konto siehst Du auch, was die anderen getan haben.' : 'Hier steht, was auf diesem Handy eingetragen wurde.')); else if (alle.some((x) => !x.von)) i.push(leise('Ohne Namen: von früher, ohne Konto eingetragen oder der Name ist gelöscht.'));
-      blatt('Verlauf', i, { hoch: true, art: 'verlauf', still, neu: () => reiter(true) });
+      blatt(H.hierIn('Verlauf'), i, { hoch: true, art: 'verlauf', still, neu: () => reiter(true) });
     }
 
     // ---------------------------------------------------------------- Ein Eintrag: Häuser auf der Karte, was war vorher, Wiederherstellen
     function eintrag(id, zurueckZu, still) {
       const ids = new Set(id.split(',')), teile = alles().alle.filter((x) => ids.has(x.id)); if (!teile.length) { (zurueckZu || reiter)(true); return; }
-      const x = vereint(teile), i = [], darf = H.darf() && (!x.g || H.chef()), weg = zurueck(x, alles(), H.stand(), D, H.art() === 'bearbeiten' ? H.verein().kurz() : ''), nochmal = (w) => eintrag(w, () => eintrag(id, zurueckZu, true));
+      const x = vereint(teile), i = [], meins = H.art() === 'bearbeiten' && x.von === H.verein().kurz(), darf = H.darf() && (!x.g || H.chef() || x.g === 2 && meins), weg = zurueck(x, alles(), H.stand(), D, H.art() === 'bearbeiten' ? H.verein().kurz() : ''), nochmal = (w) => eintrag(w, () => eintrag(id, zurueckZu, true));
       if (haus(x)) {
         const s = strassen(D, x.e), leer = x.g && !x.a; if (!leer) i.push(leise([x.g ? '' : s.length > 1 ? s.slice(0, 8).map((n) => n + ' ' + nummern(D, n, x.e)).join('; ') + (s.length > 8 ? ` und ${s.length - 8} weitere Straßen` : '') : nummern(D, s[0], x.e), menge(D, x.e)].filter(Boolean).join(' · ')));
-        i.push(x.a ? satz(`✓ ${x.r.length ? 'Wiederhergestellt' : 'Erledigt'} ${von(x, zeitraum(x))}`, 'fertig') : el('p', {}, el('b', { className: 'wieder' }, x.g ? 'Alles wieder offen' : 'Wieder offen'), `, ${von(x, zeitraum(x))}`)); const v = leer ? `Davor waren ${menge(D, x.e)} erledigt.${weg ? ' Was seitdem neu abgehakt wurde, bleibt.' : ''}` : x.a ? '' : vorher(x); if (v) i.push(leise(v));
+        i.push(x.a ? satz(`✓ ${x.r.length ? 'Wiederhergestellt' : 'Erledigt'} ${von(x, zeitraum(x))}`, 'fertig') : el('p', {}, el('b', { className: 'wieder' }, x.g === 2 ? 'Zurückgenommen' : x.g ? 'Alles wieder offen' : 'Wieder offen'), `, ${von(x, zeitraum(x))}`)); const v = leer && x.g === 2 ? `${menge(D, x.e)} sind dadurch wieder offen.` : leer ? `Davor waren ${menge(D, x.e)} erledigt.${weg ? ' Was seitdem neu abgehakt wurde, bleibt.' : ''}` : x.a ? '' : vorher(x); if (v) i.push(leise(v));
         if (!weg || weg.n < x.e.length && !leer) {                                  // danach ging es weiter: zeigen, womit
           const s2 = new Set(x.e), danach = new Map(); for (const [e, y] of alles().letzter) if (s2.has(e) && !teile.includes(y)) danach.set(y, [...(danach.get(y) || []), e]); const l = [...danach].sort((a, b) => b[0].z - a[0].z);
           i.push(leise(weg ? `Bei ${menge(D, l.flatMap((q) => q[1]))} hat sich danach noch etwas geändert. Das bleibt, wie es ist.` : l.length ? 'Danach hat sich hier wieder etwas geändert:' : 'In der Karte steht es gerade anders.')); if (!weg && l.length) i.push(el('ul', { className: 'liste' }, l.slice(0, 4).map(([y, e]) => zeile(y, titel(D, { ...y, e }, stelle), [nameVon(y.von), GS.wann(y.z)].filter(Boolean).join(', '), () => nochmal(y.id)))));
         }
-        if (weg && darf) i.push(x.a ? taste('rand', 'Doch noch offen', () => nimmZurueck(x, weg)) : taste('gruen', 'Wiederherstellen', () => nimmZurueck(x, weg))); else if (weg && x.g && H.darf()) i.push(leise('Wiederherstellen kann das nur der Teamleiter.'));
+        if (weg && darf) i.push(x.a ? taste('rand', x.g === 2 ? 'Meldung zurücknehmen' : 'Doch noch offen', () => nimmZurueck(x, weg)) : taste('gruen', 'Wiederherstellen', () => nimmZurueck(x, weg))); else if (weg && x.g && H.darf()) i.push(leise(x.g === 2 ? 'Zurücknehmen kann das nur, wer es gemeldet hat, oder der Teamleiter.' : 'Wiederherstellen kann das nur der Teamleiter.'));
         if (teile.length > 1) i.push(el('h3', {}, `In ${teile.length} Schritten`), el('ul', { className: 'liste' }, [...teile].reverse().map((y) => zeile(y, ort(D, y.e), `${uhr(y.z)} · ${menge(D, y.e)}`, () => nochmal(y.id)))));
       } else {
         i.push(satz(`${x.a === 'e' ? 'Abschnitt geändert' : x.w.map((w, n) => (n ? WAS[w] : WAS[w][0].toUpperCase() + WAS[w].slice(1))).join(', ')}${nameVon(x.von) ? ', von ' + nameVon(x.von) : ''}, ${GS.wann(x.z)}`)); const p = x.a === 'p' && H.problem(x.s), k = p && x.k && p.kommentare.find((q) => q.id === x.k); if (k) i.push(satz(`„${k.text}“`));
@@ -204,7 +205,7 @@
     }
     const s2text = (x) => strassen(D, x.e).slice(0, 6).map((n) => n + ' ' + nummern(D, n, x.e)).join('; ');
     function nimmZurueck(x, weg) {
-      const ids = (x.teile || [x]).map((y) => y.id), z = H.tat(() => GS.zuruecknehmen(weg.vor, weg.nach, H.stand()), { r: ids, g: x.g }); H.zu(); H.melde(haus(x) ? (x.g ? `Wiederhergestellt: ${GS.zahl(weg.n)} Häuser sind wieder erledigt` : `${ort(D, x.e)} ${x.a ? 'ist wieder offen' : 'wiederhergestellt'}`) : 'Wiederhergestellt', ['Rückgängig', z], 10000);
+      const ids = (x.teile || [x]).map((y) => y.id), z = H.tat(() => GS.zuruecknehmen(weg.vor, weg.nach, H.stand()), { r: ids, g: x.g }); H.zu(); H.melde(haus(x) ? (x.g && x.a ? `Zurückgenommen: ${GS.zahl(weg.n)} Häuser sind wieder offen` : x.g ? `Wiederhergestellt: ${GS.zahl(weg.n)} Häuser sind wieder erledigt` : `${ort(D, x.e)} ${x.a ? 'ist wieder offen' : 'wiederhergestellt'}`) : 'Wiederhergestellt', ['Rückgängig', z], 10000);
     }
 
     // ---------------------------------------------------------------- Beim Antippen einer Straße oder eines Hauses: was ist hier schon passiert?

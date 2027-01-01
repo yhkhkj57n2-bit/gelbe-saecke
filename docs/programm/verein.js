@@ -9,7 +9,7 @@ window.VEREIN = function (H) {
 
   // ---------------------------------------------------------------- Wer ist im Verein, wer darf was? Auf dem Handy abgelegt, damit es auch ohne Netz stimmt
   // m = Mitglieder {Person: {name, seit}}, v = Verwalter {Person: true}, r = Rechte {Bezirk: {Person: leitung | bearbeiten | lesen | anfrage}}, f = Fortschritt {Bezirk: {t, e, g}}
-  const LEER = () => ({ m: {}, v: {}, r: {}, f: {} }); let V = LEER(), holt = null, wecker = null, geholt = 0, unbekannt = false; const gesucht = new Set();
+  const LEER = () => ({ m: {}, v: {}, r: {}, f: {} }); let V = LEER(), holt = null, wecker = null, geholt = 0, unbekannt = false, gemeldet = 0; const gesucht = new Set();
   try { V = { ...V, ...JSON.parse(merke(ORT)) }; } catch (e) { /* kommt beim nächsten Holen */ }
   const ich = K.ich, drin = () => !!(ich() && ich().stufe === 'drin'), ichId = () => (ich() || {}).uid, verwalter = () => drin() && !!V.v[ichId()];
   const recht = (b, uid = ichId()) => (V.r[b] || {})[uid] || '', darf = (b) => drin() && /^(leitung|bearbeiten)$/.test(recht(b)), leitet = (b) => drin() && recht(b) === 'leitung', gibtFrei = (b) => leitet(b) || verwalter();
@@ -162,6 +162,7 @@ window.VEREIN = function (H) {
     if (chef) i.push(taste('rand', 'Jemanden dazunehmen …', () => dazuBlatt(b)), el('p', { className: 'leise absatz' }, 'Lesen dürfen alle im Verein. Abhaken, einkreisen und kommentieren nur, wer hier „Bearbeiten“ hat.'));
     if (!darf(b) && KARTEN.includes(b) && !(verwalter() && !mit(b, 'leitung').length)) i.push(...mitlesen(b));
     if (alt) i.push(el('h3', {}, 'Bisheriges Team mit Code'), leise('Es läuft noch mit: Was dort jemand abhakt, kommt auch hier an, solange Deine Karte offen ist. Wenn alle ein Konto haben und freigegeben sind, kannst Du es beenden.'), taste('rand', 'Bisheriges Team beenden …', H.altesBeenden));
+    if (hier && darf(b) && !f.ganz) i.push(el('h3', {}, 'Mit der Papierkarte unterwegs?'), leise('Wenn der ganze Bezirk verteilt ist, meldet Ihr ihn hier auf einmal. Dann ist er auch in der Gesamtkarte grün.'), H.ganzTaste());
     if (hier) i.push(el('h3', {}, 'Mehr'), taste('rand', 'Stand als Nachricht schicken', H.nachrichtBlatt), leitet(b) ? [taste('rand', 'Alle Häkchen zurücksetzen …', H.zuruecksetzen), H.namenDa() ? taste('rand', 'Namen und Verlauf löschen …', H.namenLoeschen) : null] : null);
     if (recht(b) && !leitet(b)) i.push(flach(recht(b) === 'anfrage' ? 'Anfrage zurückziehen' : 'Team verlassen', () => gib(b, ichId(), null))); i.push(flach('Alle Teams', () => teamsBlatt())); blatt(n, i, { art: 'team', hoch: true, still, neu: () => teamBlatt(b, true) }); H.zeichen();
   }
@@ -210,7 +211,7 @@ window.VEREIN = function (H) {
   // ---------------------------------------------------------------- Datenschutz (Entwurf, vom Vorstand freizugeben)
   const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t), WER = (window.DIENST || {}).verantwortlich;
   const datenschutz = () => [
-    el('h3', {}, 'Was gespeichert wird'), el('ul', { className: 'punkte' }, ['Dein Vorname und seit wann Du dabei bist. Das sehen alle, die ein Konto haben.', 'Deine Mailadresse und Dein Passwort. Beides liegt nur beim Anmeldedienst von Google (Firebase Authentication), auf dem Weg dorthin und in der Ablage verschlüsselt, das Passwort nur als Prüfwert. In der Datenbank der Karte steht die Adresse nicht. Die anderen im Verein sehen sie nicht; einsehen kann sie nur, wer das Firebase-Projekt für den Verein betreut.', 'Deine Teams und was Du dort darfst.', 'Häkchen, Abschnitte, Problemstellen und Kommentare, bei Häkchen und Kommentaren mit Uhrzeit und Vorname.', 'Der Verlauf: wer wann welche Häuser als erledigt markiert oder wieder geöffnet und was an Problemstellen und Abschnitten geändert hat. Daraus lässt sich ablesen, wann Du wo verteilt hast. Sehen können das alle, die ein Konto haben.'].map((t) => el('li', {}, t))),
+    el('h3', {}, 'Was gespeichert wird'), el('ul', { className: 'punkte' }, ['Dein Vorname und seit wann Du dabei bist. Das sehen alle, die ein Konto haben.', 'Deine Mailadresse und Dein Passwort. Beides liegt nur beim Anmeldedienst von Google (Firebase Authentication), auf dem Weg dorthin und in der Ablage verschlüsselt, das Passwort nur als Prüfwert. In der Datenbank der Karte steht die Adresse nicht. Die anderen im Verein sehen sie nicht; einsehen kann sie nur, wer das Firebase-Projekt für den Verein betreut.', 'Deine Teams und was Du dort darfst.', 'Häkchen, Abschnitte, Problemstellen und Kommentare, bei Häkchen und Kommentaren mit Uhrzeit und Vorname. Die Gesamtkarte zeigt allen, die ein Konto haben, wie weit jeder Bezirk ist.', 'Der Verlauf: wer wann welche Häuser als erledigt markiert oder wieder geöffnet und was an Problemstellen und Abschnitten geändert hat. Daraus lässt sich ablesen, wann Du wo verteilt hast. Sehen können das alle, die ein Konto haben.'].map((t) => el('li', {}, t))),
     satz('Dein Standort bleibt immer auf Deinem Handy. Keine Zählung, keine Werbung.'),
     el('h3', {}, 'Wofür'), satz('Damit die Teams gemeinsam verteilen können, nur Berechtigte etwas ändern und sich Versehen wieder zurücknehmen lassen. Rechtsgrundlage ist die Organisation der Vereinsarbeit (Art. 6 Abs. 1 Buchst. b und f DSGVO).'),
     el('h3', {}, 'Wo'), el('p', {}, 'Bei Google Firebase im Auftrag des Vereins. Die Datenbank der Karte liegt in Belgien, der Anmeldedienst arbeitet in den USA. Bei jedem Abgleich erhält Google die Internetadresse des Handys (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), ').'),
@@ -224,6 +225,10 @@ window.VEREIN = function (H) {
     start: async () => { if (!ich()) return; if (!ich().r) melde('Bitte noch einmal anmelden, dann geht es im Team weiter.', ['Anmelden', weiter], 20000); else if (drin()) hole(true); else if (ich().stufe !== 'mail') melde('Dein Konto ist noch nicht fertig.', ['Weiter', weiter], 20000); else if (!(await pruefeMail(true)) && ich() && !drin()) melde('Deine Mailadresse ist noch nicht bestätigt.', ['Ansehen', mailBlatt], 20000); },
     // Einladung mit dem Vereinskennwort (#v=…)
     einladung: (k) => { if (drin()) { reiter(); melde('Du bist schon angemeldet.'); } else anlegenBlatt({ kennwort: k }); },
-    meldeFortschritt: (t, e, g) => { if (typeof t === 'number') K.schreib('fortschritt/' + BEZIRK, { t, e, g }).catch(() => {}); },
+    meldeFortschritt: (t, e, g) => { if (typeof t === 'number' && t > gemeldet) { gemeldet = t; K.schreib('fortschritt/' + BEZIRK, { t, e, g }).catch((x) => { if (x.message !== 'verboten' && gemeldet === t) gemeldet = 0; }); } },
+    // Kam der Fortschritt zu einem Stand nie an (Karte gleich nach dem Abhaken weggelegt), holt das nächste Handy im Team es nach
+    fortschrittFehlt: (t) => typeof t === 'number' && !!geholt && t > gemeldet && t > ((V.f[BEZIRK] || {}).t || 0),
+    // Für die Gesamtkarte: Was hat sich in welchem Bezirk wann geändert?
+    fortschritte: async () => { const f = (await K.lies('fortschritt')) || {}; if (!drin()) return {}; if (JSON.stringify(f) !== JSON.stringify(V.f)) { V = { ...V, f }; sichern(); if (H.offen() === 'team') H.frischen(); } return f; },
   };
 };

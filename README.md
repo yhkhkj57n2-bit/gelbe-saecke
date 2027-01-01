@@ -39,6 +39,8 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Straßenabschnitte anpassen: an einem Haus teilen, Straßenseiten trennen, Häuser dazunehmen oder wegnehmen
 - Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
 - Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
+- Gesamtkarte: weit herauszoomen oder „Alle“ antippen zeigt alle Bezirke mit Bearbeitungsstand, im eigenen Bezirk sind die Nachbarn samt Stand blass zu sehen
+- Papierkarte: Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Info oder Team → Bezirk → „Ganzen Bezirk als erledigt melden …“)
 - Teams: Mit einem Konto haben alle denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
 - ohne Konto geht die Karte auch, dann nur für einen selbst; der Stand lässt sich als Nachricht mit Link verschicken
 
@@ -55,7 +57,7 @@ Solange in `docs/programm/dienst.js` keine Zugangsdaten stehen, ist das alles ab
 | ohne Konto | die Karte für sich allein benutzen |
 | Mitglied | alle Bezirke samt Verlauf mitlesen und beim Teamleiter anfragen |
 | freigegeben | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern, Einträge im Verlauf zurücknehmen |
-| Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen und das wieder zurückholen, Namen und Verlauf löschen; auch zwei je Bezirk |
+| Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen und das wieder zurückholen, die Meldung „ganzer Bezirk erledigt“ anderer zurücknehmen, Namen und Verlauf löschen; auch zwei je Bezirk |
 | Verwalter | Teamleiter ernennen, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
 
 - **Mitglied werden:** Vorname, Mailadresse, Passwort und Vereinskennwort eingeben, dann den Link in der Bestätigungsmail antippen. Jeden Vornamen gibt es nur einmal („Jonas K“).
@@ -76,6 +78,7 @@ Nach Änderungen an `firebase/regeln.js` die Regeln in der Konsole neu einfügen
 ### Ablauf auf dem Handy
 - `konto.js` spricht Anmeldedienst und Datenbank über einfache Netzaufrufe an, ohne Google-Skripte. `verein.js` ist die Oberfläche dazu, `team.js` der laufende Abgleich.
 - Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab, jede Minute die Freigaben. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
+- Gesamtkarte: Sie liest zuerst die kleine Liste `fortschritt` (wann hat sich in welchem Bezirk etwas geändert?) und holt dann nur die Stände, die neu sind: beim Öffnen von allen Bezirken, sonst alle drei Minuten von den Nachbarn. Das Geholte liegt auf dem Handy und verschwindet beim Abmelden.
 - Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, die Karte bittet nur um eine neue.
 - Neue Bezirke: siehe „KARTEN“ weiter unten, die Datenbankregeln gelten schon für alle Bezirke.
 
@@ -84,6 +87,7 @@ Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verla
 
 - Jede Änderung läuft durch `tat()` in `app.js`; dort wird auch gebucht. Die Datenbank nimmt unter `verlauf/<bezirk>` nur neue Einträge an, niemand kann einen ändern oder einzeln löschen. Leeren kann ihn nur der Teamleiter, und nur ganz (Team → Bezirk → „Namen und Verlauf löschen …“).
 - Wiederherstellen ist selbst eine neue Änderung mit eigenem Eintrag. Häuser, an denen seitdem etwas anderes geschehen ist, bleiben, wie sie sind.
+- „Ganzen Bezirk als erledigt melden“ ist ein einziger Eintrag (`g: 2`). Zurücknehmen kann ihn, wer ihn gemeldet hat, oder der Teamleiter; was vorher schon abgehakt war, bleibt.
 - Häkchen ohne Eintrag (von früher, aus einem Link, aus dem Team mit Code) erscheinen mit dem, was der Stand über sie weiß.
 - Wer sich innerhalb von zwei Minuten selbst korrigiert, hinterlässt in der Liste keine Zeile. Mehrere Schritte in derselben Straße werden zu einer Zeile.
 - Ohne Konto bleibt der Verlauf auf dem Handy. Höchstens 1500 Einträge hebt es auf.
@@ -107,7 +111,7 @@ Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `bezirke.js` (Liste der Bezirke), `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `bezirke.js` (Liste der Bezirke), `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `uebersicht.js` (Gesamtkarte und Nachbarn), `app.js` (Bedienung) |
 | `firebase/regeln.js` | Regeln der Datenbank: wer darf was |
 | `test/` | Tests der Handy-Karte und der Regeln |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
@@ -124,7 +128,11 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
     python karte.py ../bezirke/6_west.json ../ausgabe/6_west
     node drucken.js ../ausgabe/6_west.html ../docs/druck/Bezirk_6_West_2xA4.pdf
     python webkarte.py ../bezirke/6_west.json          # schreibt docs/daten/bezirk-6_west.json
+    GRUNDDATEN=… python uebersicht.py                  # Gesamtkarte und Nachbarn, aus allen docs/daten/bezirk-*.json; nötig, sobald sich ein Bezirk ändert
     node fassung.js                                    # neue Fassung: nach jeder Änderung in docs/ nötig
+
+- `uebersicht.py` schreibt `docs/daten/uebersicht.json` (Gebiet je Straßenabschnitt, Grenzen, Beschriftung) und `docs/daten/nachbarn-*.json` (welches blasse Haus gehört zu welchem Nachbarn). `GRUNDDATEN` ist ein Ordner mit Flächen, Straßen und Gewässern im größeren Ausschnitt 8.72,48.38,9.28,48.68. Ob sie noch zu den Bezirken passen, prüft `node test/logik.js`.
+- `skripte/probe/seite.js` baut daraus eine Probeseite mit erfundenen Ständen, ohne Konto und Abgleich.
 
 - `webkarte.py` benutzt `reihenfolge.py`: Reihenfolge der Häuser entlang der Straße und Straßenseite, nötig für „bis Nr. …“ und zum Teilen.
 - `webkarte.py` benutzt außerdem `stichwege.py`: kleine Stichwege ohne eigenen Namen und die Häuser, die nur über sie zu erreichen sind. Gebäude ohne Hausnummer gehören zum nächsten Haus mit Nummer.
