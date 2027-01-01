@@ -8,9 +8,10 @@ from shapely.geometry import Point
 KLASSEN=[((1,2,3),1,1),((4,5,6),2,2),((7,),3,6),((8,),7,12),((9,),13,200)]
 KEIN={"industrial","commercial","retail","school","kindergarten","church","chapel","shed","garage","garages","carport","roof","service","transformer_tower","government","office","warehouse","barn","greenhouse","sports_centre","sports_hall","hospital","civic","public","allotment_house","hut","supermarket","parking","university","college","library"}
 GESCH=dict(apartments=3); ORTE={"residential","commercial","industrial","retail","school","kindergarten","university","allotments","cemetery"}
+MISCH={"commercial","retail","government","office","civic","public"}      # Innenstadt: laut Karte Büro oder Laden, oft mit Wohnungen darüber
 WOHN={"house","detached","semidetached_house","terrace","apartments","residential","bungalow","farm","dormitory"}
-def haeuser(A):
-    """Adressen zu Häusern zusammenfassen (gleiche Hauptnummer im selben Gebäude) -> [Adressliste, Geschossfläche, vermutlich bewohnt]"""
+def haeuser(A,misch=False):
+    """Adressen zu Häusern zusammenfassen (gleiche Hauptnummer im selben Gebäude) -> [Adressliste, Geschossfläche, vermutlich bewohnt]; misch: nur Büro- und Geschäftshäuser"""
     xs=[a["x"] for a in A]; ys=[a["y"] for a in A]; ll=grad(min(xs),min(ys),max(xs),max(ys),100); bld=buildings(ll); bt=STRtree([q["g"] for q in bld]); H=collections.defaultdict(list)
     art=collections.defaultdict(list); [art[r["class"]].append(P(from_wkb(r["geometry"]))) for r in load("land_use",ll) if r["class"] in ORTE]; art={k:unary_union(v) for k,v in art.items()}
     for i,a in enumerate(A):
@@ -19,7 +20,7 @@ def haeuser(A):
     n=collections.Counter(k[0] for k in H); aus=[]                                  # Reihenhäuser als ein Umriss: Fläche teilen
     for (g,_,_),I in H.items():
         q=bld[g]; f=q["floors"] or (max(1,round(q["height"]/3.1)) if q["height"] else GESCH.get(q["cls"],2)); fl=q["g"].area
-        if q["cls"] in KEIN or fl<40: continue
+        if (q["cls"] not in MISCH or fl<60) if misch else (q["cls"] in KEIN or fl<40): continue
         m=q["g"].representative_point(); wo={k for k,v in art.items() if v.contains(m)}
         bewohnt=fl/n[g]>=30 and "allotments" not in wo if q["cls"] in WOHN else not q["cls"] and ("residential" in wo and fl>=50 or not wo and 60<=fl<=250)
         aus.append((I,min(fl,1500)*min(f,12)/n[g],bewohnt))
@@ -55,10 +56,11 @@ if __name__=="__main__":
         t=pq.read_table(os.path.join(DATEN,f+".parquet"),filters=[("x",">=",b[0]),("x","<=",b[1]),("y",">=",b[2]),("y","<=",b[3])]); return collections.Counter({(int(x),int(y)):float(v) for x,y,v in zip(t["x"].to_numpy(),t["y"].to_numpy(),t["value"].fill_null(0).to_numpy())})
     W=[sum((zellen(f"z22_dbs_{i}") for i in s),collections.Counter()) for s,_,_ in KLASSEN]; ANDERE=zellen("z22_dbs_10"); HH=zellen("z22_households_0"); G=[zellen(f"z22_bd_{i}") for i in range(1,6)]; HS=haeuser(A)
     # Felder mit Wohnungen, aber ohne Adresse in der Liste, gibt es am Rand; sie gehören zu anderen Bezirken
-    felder=collections.defaultdict(list); [felder[cell[h[0][0]]].append(h) for h in HS]; we=[0]*len(A); fehlt=0
+    felder=collections.defaultdict(list); [felder[cell[h[0][0]]].append(h) for h in HS]; ersatz=collections.defaultdict(list); [ersatz[cell[h[0][0]]].append(h) for h in (haeuser(A,True) if json.load(open(sys.argv[1])).get("gemischt") else [])]; we=[0]*len(A); fehlt=0
     for c in set(cell)|set(felder):
         w=[W[k][c] for k in range(5)]; g=[G[k][c] for k in range(5)]; h=felder.get(c,[])
         if ANDERE[c]: s=sum(w); w=[v*(1+ANDERE[c]/s) for v in w] if s else [0,0,ANDERE[c],0,0]
+        if not h and sum(w): h=ersatz.get(c,[])                                       # laut Zensus wird hier gewohnt: dann eben in den Geschäftshäusern
         if not h: fehlt+=sum(w); continue
         if not sum(w) and HH[c]: w=[HH[c],0,0,0,0]                                     # Wohnungen nicht veröffentlicht, Haushalte schon
         for (I,_,_),v in zip(h,verteile([(v,wo) for _,v,wo in h],w,g)): we[I[0]]=v

@@ -8,8 +8,9 @@ RAND,WEIT=420,1300                         # so weit reichen Häuser bzw. Straß
 f=sys.argv[1]; base=f[:-5]; kurz=os.path.basename(base); C=json.load(open(f)); lade=lambda t: json.load(open(f"{base}_{t}.json"))
 grenze=Polygon(lade("grenze")); ADR=[a for a in lade("adressen") if not a["garten"]]; AB=lade("abschnitte")["abschnitte"]; PST=lade("problemstellen"); WE=lade("wohneinheiten")
 e0,n0,e1,n1=grenze.bounds; nah=box(e0-RAND,n0-RAND,e1+RAND,n1+RAND); fr=box(e0-WEIT,n0-WEIT,e1+WEIT,n1+WEIT); ll=grad(*fr.bounds)
-sicht=fr                                    # langer, schräg liegender Bezirk ("schlank"): nur das Umfeld der Grenze statt des ganzen Rechtecks, sonst lädt das Handy die halbe Stadt
-if C.get("schlank"): nah,sicht=nah.intersection(grenze.buffer(280)),fr.intersection(grenze.buffer(800))
+rahmen,sicht=fr,fr                          # langer, schräg liegender Bezirk ("schlank"): Häuser und kleine Straßen nur im Umfeld der Grenze, sonst lädt das Handy die halbe Stadt;
+if C.get("schlank"):                        # dafür Flächen und Hauptstraßen weiter nach Süden, weil die Übersicht auf dem hohen Bildschirm so weit herauszoomt
+    nah=nah.intersection(grenze.buffer(280)); fr=box(e0-WEIT,n0-3300,e1+WEIT,n1+WEIT); ll=grad(*fr.bounds); sicht=grenze.buffer(800)
 def koord(c): return [[round(float(x),6),round(float(y),6)] for x,y in c]
 def geo(g):
     """UTM-Geometrie -> GeoJSON-Geometrie in Grad"""
@@ -118,7 +119,7 @@ for i,s in enumerate(stich,1):
         for l,li,re_ in t: k=koord(B(l).coords); wo.append([max(0,len(c)-1),einheit[li],einheit[re_]]); c+=k if not c else k[1:]
         strecken.append(dict(c=c,t=wo,n=i,e=sorted(einheit[k] for k in s["haeuser"])))
 print("Stichwege",len(stich),"mit",len(abseits),"Häusern:","; ".join(", ".join(f"{a} {n}" for a,n in s["haeuser"]) for s in stich))
-w,s,o,n=grad(*fr.bounds)
+w,s,o,n=grad(*rahmen.bounds)
 D=dict(fassung=2,kennung=kurz,name=C["name"],ort=C["ort"],stand=C["stand"].replace("Stand ",""),rahmen=[round(v,5) for v in (w,s,o,n)],bezirk=[round(v,5) for v in grad(*grenze.bounds)],
     grenze=koord(B(grenze).exterior.coords),druck=C.get("druck"),luftbild=C.get("luftbild",{}).get("aufnahme"),abschnitte=abschnitte,strecken=strecken,
     probleme=[dict(nr=p["nr"],name=p["name"],**{k:v for q in C["problemstellen"] if q["nr"]==p["nr"] for k,v in q.items() if k in("hinweis","kennung") and v},umriss=[koord(B(Polygon(q)).exterior.coords) for q in p["umriss"]]) for p in PST],

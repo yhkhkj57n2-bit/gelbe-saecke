@@ -2,10 +2,11 @@
 
 Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und fürs Handy. Beide entstehen aus denselben Daten.
 
-**Stand 01.01.2027:** Die Bezirke 5 Ost, 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern freigegeben. Offen: 13 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
+**Stand 01.01.2027:** Die Bezirke 1 Süd, 5 Ost, 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern. Offen: 12 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
 
 | Bezirk | Wohneinheiten (geschätzt) | Hausnummern | Druckkarte |
 | --- | --- | --- | --- |
+| 1 Süd | 1.890 | 646 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_1_Sued_2xA4.pdf), 1:5.500, Uhlandstraße bis Freibad 1:5.650 |
 | 5 Ost | 2.510 | 574 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_5_Ost_2xA4.pdf), 1:4.700, Au-Ost 1:7.100 |
 | 5 West | 2.140 | 582 | [zwei A4-Blätter](docs/druck/Bezirk_5_West_2xA4.pdf), 1:4.200 |
 | 6 Ost | 3.100 | 719 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_6_Ost_2xA4.pdf), 1:4.850 |
@@ -125,6 +126,8 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 Die Adresse nennt den Bezirk (`?b=5_west`), ohne Angabe öffnet sich der zuletzt benutzte. Links von früher ohne Angabe öffnen weiter 6 West. Jedes Handy legt nur die Karten ab, die es geöffnet hat (je rund 2,5 MB).
 
 ### Problemstellen beschreiben
+Weitere Angaben in der Bezirksdatei (Beispiel `bezirke/1_sued.json`): `handlinie` zieht ein Stück der Grenze von Hand, `nummern_zusammen` druckt Reihenhäuser als Sammelnummer (250–260), `gemischt` verteilt Wohnungen in Innenstadtfeldern auch auf Büro- und Geschäftshäuser, `schlank` begrenzt die Handy-Daten langer Bezirke auf das Umfeld der Grenze, `balken` in `nebenkarten` verschiebt Maßstab und Nordpfeil.
+
 In `bezirke/6_west.json` unter `problemstellen`: `haeuser` (Straße, wahlweise `nummern` oder `ohne`), `strassen` (deren Verlauf mit umrandet wird), wahlweise `schluss` (Lücken bis zu dieser Breite schließen, m) und `rand` (Abstand der Linie, m), `bereich` (nur dieser Teil der Straße: x0, y0, x1, y1), `hinweis` (kurzer Zusatz, steht auch auf der Druckkarte). Ein von Hand gezeichneter `umriss` geht vor.
 
 ### Änderungen vom Handy übernehmen

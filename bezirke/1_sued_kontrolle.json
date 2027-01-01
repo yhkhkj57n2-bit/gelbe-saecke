@@ -1,0 +1,61 @@
+[
+ {
+  "titel": "Bezirk 1 Süd, Teil 1: neue Grenze auf eurer alten Karte",
+  "hoehe": 1745,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "Q",
+    "titel": "Freibad, Paul-Horn-Arena und Europastraße 30 bis 65:",
+    "text": "liegt innerhalb der alten Linie, dort wohnt aber kaum jemand. Bekommen die Sportstätten und Betriebe Säcke?",
+    "x": 433,
+    "y": 1319,
+    "zx": 699,
+    "zy": 1161
+   },
+   {
+    "k": "R",
+    "titel": "Problemstelle Europastraße:",
+    "text": "Welches Stück ist gemeint, das am Bahnhof oder das beim Freibad? Ich habe beide umrandet.",
+    "x": 1745,
+    "y": 779,
+    "zx": 1874,
+    "zy": 555
+   }
+  ]
+ },
+ {
+  "titel": "Bezirk 1 Süd, Teil 2: neue Grenze auf eurer alten Karte",
+  "hoehe": 1749,
+  "text": "Buchstaben: Hier musste ich entscheiden, oder das alte Blatt ist überholt.",
+  "stellen": [
+   {
+    "k": "N",
+    "titel": "Am Lustnauer Tor 1 bis 9:",
+    "text": "Hier überschneiden sich eure alten Blätter 1 Süd, 2 Ost und 4 Ost. Jetzt ganz zu 1 Süd, rund 50 Wohneinheiten. Stimmt das?",
+    "x": 237,
+    "y": 688,
+    "zx": 68,
+    "zy": 853
+   },
+   {
+    "k": "O",
+    "titel": "Neckargasse, unteres Ende:",
+    "text": "Die Linien von 1 Süd und 4 Ost liegen hier rund 20 m auseinander (Nr. 14 bis 27). Jetzt die ganze Neckargasse zu 4 Ost. Stimmt das?",
+    "x": 237,
+    "y": 1218,
+    "zx": 66,
+    "zy": 1097
+   },
+   {
+    "k": "P",
+    "titel": "Alte Weberei:",
+    "text": "Das neue Viertel (Nürtinger Straße 30 bis 36, Elisabeth-Käsemann-Straße) steht auf keinem alten Blatt. Jetzt zu 7 Ost. Stimmt das?",
+    "x": 2222,
+    "y": 301,
+    "zx": 2408,
+    "zy": 86
+   }
+  ]
+ }
+]
