@@ -91,6 +91,9 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
     node fassung.js                                    # neue Fassung: nach jeder Änderung in docs/ nötig
 
 - `webkarte.py` benutzt `reihenfolge.py`: Reihenfolge der Häuser entlang der Straße und Straßenseite, nötig für „bis Nr. …“ und zum Teilen.
+- `webkarte.py` benutzt außerdem `stichwege.py`: kleine Stichwege ohne eigenen Namen und die Häuser, die nur über sie zu erreichen sind. Gebäude ohne Hausnummer gehören zum nächsten Haus mit Nummer.
+- Liegt ein Haus an einem ganz anderen Abschnitt als seine Nachbarn (wie Sieben-Höfe-Straße 147), hilft `abschnitte_umziehen` in der Bezirksdatei.
+- Marker zum Wischen (`docs/programm/marker.js`) ist noch eine Probe und nur mit `?probe=marker` zu sehen. Geprüft mit `node test/marker.js`, mit `--tafel` auch die Treffsicherheit.
 - Ausgaben von `grenze.py` und `abschnitte.py` nicht mit `head` abschneiden, sonst fehlen die Ergebnisdateien.
 - `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen müssen leer sein.
 - `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst passen verschickte Stände nicht mehr.

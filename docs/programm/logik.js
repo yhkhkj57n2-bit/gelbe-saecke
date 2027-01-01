@@ -19,6 +19,7 @@
     D.e = []; D.nach = new Map(); D.str = new Map();
     D.abschnitte.forEach((q, z) => q.n.forEach((n, j) => { const e = { i: D.e.length, k: q.s + '|' + n, s: q.s, n, w: q.w[j], o: q.o[j], g: q.g[j], z }; D.nach.set(e.k, e.i); D.e.push(e); if (!D.str.has(e.s)) D.str.set(e.s, []); D.str.get(e.s).push(n); }));
     for (const l of D.str.values()) l.sort((a, b) => a - b);
+    for (const q of D.strecken || []) for (const i of q.e || []) D.e[i].r = q.n;        // r: Nummer des kleinen Stichwegs, an dem das Haus liegt
     return D.e;
   }
 
@@ -97,7 +98,9 @@
 
   // --- Teilstand: erledigt bis zu einem Haus.
   // Schnitt einer Häuserreihe: e = letztes erledigtes Haus; ab = erstes, wenn von hinten gezählt wird; null, wenn nichts, alles oder Verstreutes erledigt ist
-  function kante(l, stand) { const m = l.map((e) => da(stand, e)), k = m.filter(Boolean).length; return !k || k === l.length ? null : m.slice(0, k).every(Boolean) ? { e: l[k - 1], zurueck: false } : m.slice(-k).every(Boolean) ? { e: l[l.length - k], ab: l[l.length - 1], zurueck: true } : null; }
+  // Häuser an einem kleinen Stichweg (r) zählen dabei nicht mit, sie werden für sich erledigt.
+  const vorn = (l) => { const m = l.filter((e) => !e.r); return m.length ? m : l; };
+  function kante(alle, stand) { const l = vorn(alle), m = l.map((e) => da(stand, e)), k = m.filter(Boolean).length; return !k || k === l.length ? null : m.slice(0, k).every(Boolean) ? { e: l[k - 1], zurueck: false } : m.slice(-k).every(Boolean) ? { e: l[l.length - k], ab: l[l.length - 1], zurueck: true } : null; }
   const reihe = (a, e, seite) => a.e.filter((x) => x.s === e.s && (!seite || x.g === e.g));
   // zurueck: vom anderen Ende her, seite: nur die Straßenseite dieses Hauses. -> [erledigt, wieder offen]; offen wird, was direkt dahinter schon erledigt war
   function bisHaus(a, e, w, stand) {
@@ -113,7 +116,7 @@
   // umgekehrter Richtung, leer: Seite ganz erledigt). Keine Angabe, wenn die erledigten Häuser verstreut liegen.
   function schnitte(a, stand) {
     return a.strassen.flatMap((s) => {
-      const l = a.e.filter((e) => e.s === s), q = kante(l, stand); if (q) return [{ s, ...q }];
+      const l = vorn(a.e.filter((e) => e.s === s)), q = kante(l, stand); if (q) return [{ s, ...q }];
       const seiten = [0, 1].map((g) => l.filter((e) => e.g === g)).map((x) => ({ x, k: x.filter((e) => da(stand, e)).length, q: kante(x, stand) }));
       if (seiten.some((y) => !y.x.length || (y.k && y.k < y.x.length && !y.q)) || seiten.every((y) => !y.k || y.k === y.x.length) && seiten[0].k * seiten[1].k) return [];
       return seiten.filter((y) => y.k).map((y) => ({ s, ...y.q, seite: y.x.every((e) => e.n % 2) ? 'ungerade Seite' : y.x.every((e) => e.n % 2 === 0) ? 'gerade Seite' : `Seite von Nr. ${y.x[0].n}` }));

@@ -416,6 +416,13 @@
    "titel": "Bläsiberg mit Kelter, 1:7.500"
   }
  ],
+ "abschnitte_umziehen": [
+  {
+   "strasse": "Sieben-Höfe-Straße",
+   "nummer": 147,
+   "zu": 145
+  }
+ ],
  "abschnitte_trennen": [
   {
    "strasse": "Steinlachwasen",

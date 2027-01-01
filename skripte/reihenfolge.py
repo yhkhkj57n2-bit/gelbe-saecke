@@ -21,20 +21,15 @@ def gang(linien):
                 fertig.add(e); l=d["g"]; l=l if kn(l.coords[0])==k else LineString(list(l.coords)[::-1]); out.append((weg,l)); weg+=l.length; lauf(v)
         lauf(a)
     return out
-def lage(z,nr):
-    """z: Abschnitt (nummern, linien), nr: Nummer -> (x,y); liefert je Nummer Weg und Seite und die Straßenstücke mit linker und rechter Nummer"""
-    N=z["nummern"]
-    if not z["linien"]: return {n:(10*i,n%2) for i,n in enumerate(N)},[]
-    g=gang([LineString(l) for l in z["linien"]]); P_={n:Point(nr[n]) for n in N}
-    def ort(g):
-        o={}
-        for n in N:
-            k=min(range(len(g)),key=lambda i:g[i][1].distance(P_[n])); w,l=g[k]; t=l.project(P_[n]); p,q=l.interpolate(max(0,t-1)),l.interpolate(min(l.length,t+1)); links=(q.x-p.x)*(P_[n].y-p.y)-(q.y-p.y)*(P_[n].x-p.x)>0
-            o[n]=(w+t,int(not links),k,t)
-        return o
-    o=ort(g)
-    if len(N)>2 and np.corrcoef(np.argsort(np.argsort(N)),np.argsort(np.argsort([o[n][0] for n in N])))[0,1]<0:       # Laufrichtung: mit den Hausnummern aufwärts
-        ges=sum(l.length for _,l in g); g=[(ges-w-l.length,LineString(list(l.coords)[::-1])) for w,l in g][::-1]; o=ort(g)
+def orte_an(g,P_):
+    """g: Linien aus gang(), P_: Nummer -> Point; -> Nummer: (Weg, rechts?, Linie, Stelle auf der Linie)"""
+    o={}
+    for n in P_:
+        k=min(range(len(g)),key=lambda i:g[i][1].distance(P_[n])); w,l=g[k]; t=l.project(P_[n]); p,q=l.interpolate(max(0,t-1)),l.interpolate(min(l.length,t+1)); links=(q.x-p.x)*(P_[n].y-p.y)-(q.y-p.y)*(P_[n].x-p.x)>0
+        o[n]=(w+t,int(not links),k,t)
+    return o
+def stuecke(g,o,N,P_):
+    """Jede Linie in Stücke teilen: welche Nummer aus N liegt links und rechts am nächsten?"""
     stk=[]
     for k,(w,l) in enumerate(g):
         hier=[n for n in N if o[n][2]==k]; m=max(1,int(round(l.length/3))); d=np.linspace(0,l.length,m+1); wahl=[]
@@ -47,6 +42,17 @@ def lage(z,nr):
         for i in range(1,m+1):
             if i==m or wahl[i]!=wahl[a]: t.append((substring(l,d[a],d[i]).simplify(.4),*wahl[a])); a=i
         stk.append(t)
+    return stk
+def lage(z,nr,abseits=()):
+    """z: Abschnitt (nummern, linien), nr: Nummer -> (x,y); liefert je Nummer Weg und Seite und die Straßenstücke mit linker und rechter Nummer
+    abseits: Nummern an einem Stichweg, sie zählen nicht als Nachbarn der Straßenstücke"""
+    N=z["nummern"]
+    if not z["linien"]: return {n:(10*i,n%2) for i,n in enumerate(N)},[]
+    g=gang([LineString(l) for l in z["linien"]]); P_={n:Point(nr[n]) for n in N}
+    o=orte_an(g,P_)
+    if len(N)>2 and np.corrcoef(np.argsort(np.argsort(N)),np.argsort(np.argsort([o[n][0] for n in N])))[0,1]<0:       # Laufrichtung: mit den Hausnummern aufwärts
+        ges=sum(l.length for _,l in g); g=[(ges-w-l.length,LineString(list(l.coords)[::-1])) for w,l in g][::-1]; o=orte_an(g,P_)
+    stk=stuecke(g,o,[n for n in N if n not in abseits] or N,P_)
     # Seite: gerade/ungerade, wenn das zur Lage passt (sicherer bei Häusern in zweiter Reihe), sonst links/rechts
     gl=np.mean([o[n][1]==n%2 for n in N]); seite=(lambda n:n%2) if max(gl,1-gl)>=.75 else (lambda n:o[n][1])
     weg={n:round(o[n][0]) for n in N}

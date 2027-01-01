@@ -74,9 +74,9 @@
 
   // ---------------------------------------------------------------- Karte
   const meterbreit = (m, klein) => ['interpolate', ['exponential', 2], ['zoom'], 13, Math.max(klein, m / 6.33), 20, m / 0.0495];
-  // Linie nur auf einer Straßenseite (o = -1 links, 1 rechts) oder über die ganze Breite (0)
-  const streifenbreit = (m, klein) => { const w = (z) => ['case', ['==', ['get', 'o'], 0], z, z / 2]; return ['interpolate', ['exponential', 2], ['zoom'], 13, w(Math.max(klein, m / 6.33)), 20, w(m / 0.0495)]; };
-  const streifenlage = (m, klein) => ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', ['get', 'o'], Math.max(klein, m / 6.33) / 4], 20, ['*', ['get', 'o'], m / 0.0495 / 4]];
+  // Linie nur auf einer Straßenseite (o = -1 links, 1 rechts) oder über die ganze Breite (0); auf kleinen Stichwegen (n) schmaler
+  const streifenbreit = (m, klein) => { const w = (z) => ['*', ['case', ['has', 'n'], .6, 1], ['case', ['==', ['get', 'o'], 0], z, z / 2]]; return ['interpolate', ['exponential', 2], ['zoom'], 13, w(Math.max(klein, m / 6.33)), 20, w(m / 0.0495)]; };
+  const streifenlage = (m, klein) => { const w = (z) => ['*', ['case', ['has', 'n'], .6, 1], ['get', 'o'], z / 4]; return ['interpolate', ['exponential', 2], ['zoom'], 13, w(Math.max(klein, m / 6.33)), 20, w(m / 0.0495)]; };
   const LEER = { type: 'FeatureCollection', features: [] };
   const sammlung = (f) => ({ type: 'FeatureCollection', features: f });
   function stil() {
@@ -176,7 +176,7 @@
     D.haeuser.features.forEach((f, i) => { f.id = i; const e = f.properties.e; if (f.properties.k && !e) return; for (const p of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) { const r = p[0].map(m.hin), h = { i, e: e || [], r, k: FORM.kasten(r) }; gebaeude.push(h); if (e) haeuser.push(h); } });
     const nummern = D.nummern.features.filter((f) => f.properties.r < 3).map((f) => ({ ...f.properties, p: m.hin(f.geometry.coordinates), g: f.geometry.coordinates }));
     for (const q of nummern) if (!ort[q.e] || (!q.r && ort[q.e].r)) ort[q.e] = q;
-    for (const q of D.strecken) q.t.forEach((t, i) => { const l = q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1).map(m.hin); stuecke.push({ li: t[1], re: t[2], l, k: FORM.kasten(l) }); });
+    for (const q of D.strecken) q.t.forEach((t, i) => { const l = q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1).map(m.hin); stuecke.push({ li: t[1], re: t[2], n: q.n, l, k: FORM.kasten(l) }); });
     const wege = D.wege.features.filter((f) => ['strasse', 'haupt', 'zufahrt'].includes(f.properties.art)).flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates)).map((c) => { const l = c.map(m.hin); return { l, k: FORM.kasten(l) }; });
     const mit = new Set(haeuser.flatMap((h) => h.e)); return { ...m, haeuser, gebaeude, nummern, ort, stuecke, wege, ohneHaus: E.filter((e) => !mit.has(e.i)).map((e) => e.i) };
   }
@@ -213,14 +213,14 @@
     const aus = [];
     for (const q of D.strecken) for (let i = 0, j; i < q.t.length; i = j) {
       const art = (t) => (ist(t[1]) ? 1 : 0) + (ist(t[2]) ? 2 : 0), a = art(q.t[i]); for (j = i + 1; j < q.t.length && art(q.t[j]) === a;) j++;
-      if (a) aus.push({ type: 'Feature', properties: { o: [0, -1, 1, 0][a] }, geometry: { type: 'LineString', coordinates: q.c.slice(q.t[i][0], (j < q.t.length ? q.t[j][0] : q.c.length - 1) + 1) } });
+      if (a) aus.push({ type: 'Feature', properties: { o: [0, -1, 1, 0][a], ...(q.n ? { n: 1 } : {}) }, geometry: { type: 'LineString', coordinates: q.c.slice(q.t[i][0], (j < q.t.length ? q.t[j][0] : q.c.length - 1) + 1) } });
     }
     return aus;
   }
   const hakenOrte = new Map(), hausStand = [];
   function hakenort(a) {                                                 // Mitte des längsten Straßenstücks, bei nur einer Seite dorthin gerückt
     const s = a.id + a.e.length + a.e[0].k + a.e[a.e.length - 1].k; if (hakenOrte.has(s)) return hakenOrte.get(s); const meine = new Set(a.e.map((e) => e.i)); let best = null, p;
-    for (const f of streifen((i) => meine.has(i))) { const l = f.geometry.coordinates.map(M.hin), L = FORM.laenge(l); if (!best || L > best.L) best = { l, L, o: f.properties.o }; }
+    for (const f of streifen((i) => meine.has(i))) { const l = f.geometry.coordinates.map(M.hin), L = FORM.laenge(l) / (f.properties.n ? 3 : 1); if (!best || L > best.L) best = { l, L, o: f.properties.o }; }
     if (best) { p = aufLinie(best.l, .5); if (best.o) { const u = aufLinie(best.l, .47), v = aufLinie(best.l, .53), d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; p = [p[0] + (v[1] - u[1]) / d * 7 * best.o, p[1] - (v[0] - u[0]) / d * 7 * best.o]; } } else p = a.e.reduce((q, e) => [q[0] + M.ort[e.i].p[0] / a.e.length, q[1] + M.ort[e.i].p[1] / a.e.length], [0, 0]);
     hakenOrte.set(s, M.her(p)); return hakenOrte.get(s);
   }
@@ -269,7 +269,7 @@
     if (w.adresse) inhalt.push(satz(`Haus Nr. ${w.adresse}${haus ? ' · ' + GS.einheitenText(haus.w) : ''}`, 'fett')); inhalt.push(leise(`${w.adresse ? 'Abschnitt ' : ''}${GS.nummern(D, a)} · ${GS.einheitenText(a.w)}`));
     if (a.ganz) inhalt.push(satz(von ? `✓ Erledigt von ${von}, ${a.wer.length > 1 ? 'zuletzt ' : ''}${GS.wann(a.zeit)}` : `✓ Erledigt am ${GS.zeit(a.zeit)}`, 'fertig'), darf() ? taste('rand', 'Doch noch offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null);
     else {
-      if (a.nf) { const k = GS.kantenText(a, stand); inhalt.push(satz('✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`].filter(Boolean).join(', ') || 'Teilweise erledigt') + (von ? `, von ${von}, ${GS.wann(a.zeit)}` : ''), 'fertig')); }
+      if (a.nf) { const k = GS.kantenText(a, stand); inhalt.push(satz('✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`, rest.length < 4 && 'noch offen: ' + hausliste(rest)].filter(Boolean).join(', ') || 'Teilweise erledigt') + (von ? `, von ${von}, ${GS.wann(a.zeit)}` : ''), 'fertig')); }
       if (darf()) inhalt.push(taste('gruen', a.nf ? '✓ Der Rest ist auch erledigt' : eine && str.length === a.e.length ? '✓ Erledigt' : '✓ Dieser Abschnitt ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)));
     }
     const marke = haus && GS.kanten(a, stand).some((k) => k.e === haus);                  // steht hier schon das gelbe Schild?
@@ -279,6 +279,7 @@
     inhalt.push(...(darf() ? [el('div', { className: 'paar' }, a.nf && !a.ganz ? taste('rand flach', 'Alles wieder offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null, taste('rand flach', 'Abschnitt ändern …', () => aendernBlatt(id)))] : verein.mitlesen(BEZIRK)));
     blatt(name, inhalt, { art: 'abschnitt', still: w.still, neu: () => { const b = zuAb[(haus || a.e[0]).i]; abschnittBlatt(b.id, { ...w, still: true }); } }); if (!w.still) hin(kastenVon(indizes(a.e)), 17.4);
   }
+  const hausliste = (l) => { const s = [...new Set(l.map((e) => e.s))]; return s.map((x) => (s.length > 1 ? x + ' ' : '') + 'Nr.\u00a0' + l.filter((e) => e.s === x).map((e) => e.n).join(', ')).join(', '); };
   const stelleKnopf = (p) => el('button', { type: 'button', className: 'stelle', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, 'Problemstelle ' + p.name), el('br'), el('span', { className: 'leise' }, p.kommentare.length || p.hinweis ? 'Hinweise lesen' : 'Noch kein Hinweis')));
   const zeile = (titel, klein, tun, haken) => el('li', {}, el('button', { type: 'button', onclick: tun }, el('span', {}, el('b', {}, titel), el('small', {}, klein))), !haken || !(darf() || haken.nf) ? null : darf() ? el('button', { type: 'button', className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), 'aria-pressed': String(!!haken.ganz), 'aria-label': `${haken.name} erledigt`, onclick: haken.tun }, el('i', {}, '✓'))
     : el('span', { className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), role: 'img', 'aria-label': `${haken.name}: ${haken.ganz ? 'erledigt' : haken.nf ? 'teilweise erledigt' : 'offen'}` }, el('i', {}, '✓')));
@@ -346,20 +347,20 @@
   // Auf der Straße ansetzen markiert, neben der Straße oder mit zwei Fingern verschiebt sich die Karte. Jeder Strich gilt beim Loslassen.
   let NETZ = null;
   function markerModus() {
-    if (nurLesen()) return; if (!NETZ) NETZ = MARKER.netz(M.stuecke, M.ort.map((o) => o.p), D.e.map((e) => e.s), M.wege);
+    if (nurLesen()) return; if (!NETZ) NETZ = MARKER.netz(M.stuecke, M.ort.map((o) => o.p), D.e, M.wege);
     const AB_ZOOM = 15.8, stapel = [], start = GS.fortschritt(D, stand).wf; let weg = false, einseitig = false, S = null, finger = null, von = null, gezogen = false, haeuser = '', bild = 0, roll = 0, uhr = 0;
     const meter = (p) => { const g = map.unproject([p.x, p.y]); return M.hin([g.lng, g.lat]); }, fang = (px, min) => Math.max(px * proPunkt(), min), nah = () => map.getZoom() >= AB_ZOOM;
     const sag = (titel, text) => { $('maltitel').textContent = titel; malText(text); };
     const ruhig = () => { if (!nah()) sag(weg ? 'Radierer' : 'Marker', 'Bitte näher heran, dann lässt sich markieren.'); else sag(weg ? 'Radierer' : 'Marker', `${weg ? 'Das Falsche auf der Straße wegwischen.' : 'Straße entlangwischen, so weit sie erledigt ist.'} Daneben verschiebst Du die Karte.`); };
     const tasten = () => malTasten([taste('rand', 'Radierer', () => { weg = !weg; tasten(); ruhig(); }, { 'aria-pressed': String(weg) }), taste('rand', 'Nur eine Seite', () => { einseitig = !einseitig; tasten(); if (einseitig) sag('Nur eine Straßenseite', 'Auf der Seite wischen, die erledigt ist, gern über die Häuser.'); else ruhig(); }, { 'aria-pressed': String(einseitig) })],
-      [taste('rand', '↶ Rückgängig', () => { const z = stapel.pop(); z(); tasten(); sag('Letzter Strich ist weg', 'Einfach weiterwischen.'); }, { disabled: !stapel.length }), taste('blau', 'Fertig', fertig)]);
+      [taste('rand zurueck', [el('span', { className: 'pfeil' }), 'Rückgängig'], () => { const z = stapel.pop(); z(); tasten(); sag('Letzter Strich ist weg', 'Einfach weiterwischen.'); }, { disabled: !stapel.length }), taste('blau', 'Fertig', fertig)]);
     const wohin = (l, letztes) => { const s = [...new Set(l.map((e) => e.s))], z = letztes === null ? l[l.length - 1] : D.e[letztes], andere = s.filter((x) => x !== z.s); return `${andere.length > 2 ? `${andere.slice(0, 1)}, ${andere.length - 1} weitere` : andere.join(', ')}${andere.length ? ', ' : ''}${z.s} bis Nr. ${z.n}`; };
-    const ergebnis = () => { const p = proPunkt(), r = S.ergebnis({ kurz: Math.min(12, 12 * p), luft: Math.min(9, Math.max(4, 10 * p)), einseitig }); r.e = r.haeuser.map((i) => D.e[i]); return r; };
+    const ergebnis = () => { const p = proPunkt(), r = S.ergebnis({ kurz: Math.min(12, 12 * p), luft: Math.min(9, Math.max(4, 10 * p)), grob: Math.min(20, 24 * p), einseitig }); r.e = r.haeuser.map((i) => D.e[i]); return r; };
     const neu = (l) => l.filter((e) => GS.da(stand, e) === weg);
     function zeichne() {
       bild = 0; if (!S || !gezogen) return; const r = ergebnis(), s = r.haeuser.join();
       map.getSource('marker').setData(sammlung(r.linien.filter((l) => l.length > 1).map((l) => ({ type: 'Feature', properties: { o: r.seite, ...(weg ? { weg: 1 } : {}) }, geometry: { type: 'LineString', coordinates: l.map(M.her) } }))));
-      if (s !== haeuser) { haeuser = s; const h = { ...stand.h }; for (const e of r.e) h[e.k] = [weg ? 0 : 1, 0]; modus.probe = { ...stand, h }; malen(); if (r.e.length) sag(wohin(r.e, r.letztes), `${GS.einheitenText(GS.summe(r.e))}${weg ? ', wieder offen' : ''}. Zurückwischen kürzt.`); else ruhig(); }
+      if (s !== haeuser) { haeuser = s; const h = { ...stand.h }; for (const e of r.e) h[e.k] = [weg ? 0 : 1, 0]; modus.probe = { ...stand, h }; malen(); if (r.e.length) sag(wohin(r.e, r.letztes), `${menge(r.e)}${weg ? ', wieder offen' : ''}. Zurückwischen kürzt.`); else ruhig(); }
       const b = $('blase'), z = r.letztes === null ? null : D.e[r.letztes]; b.hidden = !z; if (z) { b.textContent = 'bis ' + z.n; const oben = finger.y - 62 > $('malkopf').getBoundingClientRect().bottom + 34; b.style.left = Math.max(50, Math.min(innerWidth - 50, finger.x)) + 'px'; b.style.top = (oben ? finger.y - 56 : finger.y + 100) + 'px'; }
     }
     const spaeter = () => { if (!bild) bild = requestAnimationFrame(zeichne); };
@@ -379,9 +380,10 @@
       },
     };
     // Bleiben in einem der Abschnitte nur ein paar Häuser übrig, steht das da: eines davon ist leicht übersehen
+    const menge = (l) => (GS.summe(l) ? GS.einheitenText(GS.summe(l)) : l.length === 1 ? '1 Haus' : `${l.length} Häuser`);
     const strichGilt = (l, wort) => {
-      stapel.push(tat(() => setze(l, weg ? 0 : 1))); tasten(); const rest = weg ? [] : [...new Set(l.map((e) => zuAb[e.i]))].map((a) => offene(a.e)).filter((r) => r.length && r.length < 4).flat().slice(0, 4), s = new Set(rest.map((e) => e.s));
-      sag(`${weg ? '' : '✓ '}${wort}`, `${GS.einheitenText(GS.summe(l))} ${weg ? 'wieder offen' : 'erledigt'}${rest.length ? `. Hier noch offen: ${[...s].map((x) => (s.size > 1 ? x + ' ' : '') + 'Nr.\u00a0' + rest.filter((e) => e.s === x).map((e) => e.n).join(', ')).join(', ')}` : ''}`);
+      stapel.push(tat(() => setze(l, weg ? 0 : 1))); tasten(); const rest = weg ? [] : [...new Set(l.map((e) => zuAb[e.i]))].map((a) => offene(a.e)).filter((r) => r.length && r.length < 4).flat();
+      sag(`${weg ? '' : '✓ '}${wort}`, `${menge(l)} ${weg ? 'wieder offen' : 'erledigt'}${rest.length ? '. Hier noch offen: ' + hausliste(rest.slice(0, 4)) : ''}`);
     };
     const fertig = () => { const w = GS.fortschritt(D, stand).wf - start; modusEnde(); seiteWeg(); if (w > 0) melde(`Erledigt: ${GS.einheitenText(w)} dazu`); };
     modusAn({ art: 'marker', klasse: 'marker', titel: 'Marker', wisch, aus: () => { if (S) schluss(); map.off('zoomend', amZoom); },

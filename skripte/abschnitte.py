@@ -31,8 +31,9 @@ def trenne(z,gruppen,nr):
         for i in range(1,n+1):
             if i==n or w[i]!=w[a]: teil[w[a]].append(substring(l,d[a],d[i])); a=i
     return [dict(strasse=z["strasse"],nummern=g,linien=teil[i]) for i,g in enumerate(gruppen)]
-def abschnitte(ADR,seg,grenze,einzeln=()):
-    """einzeln: Häusergruppen, die immer ein eigener Abschnitt sind (Bezirksdatei: abschnitte_trennen)"""
+def abschnitte(ADR,seg,grenze,einzeln=(),umziehen=()):
+    """einzeln: Häusergruppen, die immer ein eigener Abschnitt sind (Bezirksdatei: abschnitte_trennen)
+    umziehen: Häuser, die zum Abschnitt eines anderen Hauses gehören, weil man nur von dort hinkommt (Bezirksdatei: abschnitte_umziehen)"""
     innen=grenze.buffer(12); seg=[{**q,"nn":norm(q["name"])} for q in seg if q["sub"]=="road" and q["g"].intersects(innen)]; nach=collections.defaultdict(lambda:collections.defaultdict(list))
     for a in ADR:
         if a["drin"] and not a["garten"]: nach[a["s"]][a["n"]].append(a)
@@ -58,11 +59,14 @@ def abschnitte(ADR,seg,grenze,einzeln=()):
             fest=[sorted(set(e["nummern"])&set(z["nummern"])) for e in einzeln if e["strasse"]==S]; fest=[g for g in fest if g]; uebrig=set(z["nummern"])-{n for g in fest for n in g}
             gr=fest+(haufen({n:nr[n] for n in uebrig},190) if uebrig else [])
             if len(gr)>1: out.remove(z); out+=trenne(z,gr,nr)
+    for u in umziehen:
+        von,zu=(next(z for z in out if z["strasse"]==u["strasse"] and n in z["nummern"]) for n in (u["nummer"],u["zu"]))
+        if von is not zu: von["nummern"].remove(u["nummer"]); zu["nummern"]=sorted(zu["nummern"]+[u["nummer"]])
     out.sort(key=lambda z:(z["strasse"],z["nummern"][0]))
     return out
 if __name__=="__main__":
     f=sys.argv[1]; base=f[:-5]; C=json.load(open(f)); ADR=json.load(open(base+"_adressen.json")); G=Polygon(json.load(open(base+"_grenze.json"))); seg=umbenennen(segments(grad(*G.bounds,60)),C)
-    A=abschnitte(ADR,seg,G,C.get("abschnitte_trennen",[])); ziel=base+"_abschnitte.json"
+    A=abschnitte(ADR,seg,G,C.get("abschnitte_trennen",[]),C.get("abschnitte_umziehen",[])); ziel=base+"_abschnitte.json"
     # Kennungen bleiben gleich, damit gespeicherte und verschickte Stände weiter passen: gleiche Straße, größte Überschneidung der Hausnummern
     alt=json.load(open(ziel)) if os.path.exists(ziel) else dict(naechste=0,abschnitte=[]); frei={z["id"]:z for z in alt["abschnitte"]}; naechste=alt["naechste"]
     for ueb,i,k in sorted(((len(set(z["nummern"])&set(q["nummern"])),i,k) for i,z in enumerate(A) for k,q in frei.items() if q["strasse"]==z["strasse"]),reverse=True):

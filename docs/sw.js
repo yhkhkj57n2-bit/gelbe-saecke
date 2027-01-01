@@ -1,19 +1,19 @@
 // Legt die Karte auf dem Handy ab: Sie startet immer von dort, also sofort und auch ohne Netz.
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Liste und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '5cbb1cafed', DATEIEN = {
-  './': 'WQt2W2/YTjVQPB1USYS1tPeBJSNYTJ8u8u2Jy9Oy5wY=',
-  'programm/app.js': 'htI+1rXWBTNHKh8BF1sM3sjAh8l5Lkiur3JS/13hcNw=',
-  'programm/logik.js': '8OHjkhESfDxy64W5p+HK7TC0ZxslTk1flky9wSDib4A=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'aaa7ac5bc0', DATEIEN = {
+  './': 'OltcOZrQ7hF8/h3Yg08wfqGUErIrhAtqtaaqnPURefo=',
+  'programm/app.js': 'z+coU4RaTrTOPNJkQr0HyPB2+dVvIyqldlsp2r97ID0=',
+  'programm/logik.js': 'rqVG+ynrTE5ciLdJl5Oa4KkXDAfowiOIdk5O+Tw0LVQ=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
-  'programm/marker.js': 'qmyWQnQAaiVtNxbFVHXZXobP68xdVNbz3r23ZaXOKec=',
+  'programm/marker.js': 'CGzwGTq2LXKldqlcqbCByqiIe6uuB8ZMIXDgBPF2hiM=',
   'programm/team.js': 'ucTrkIzRb6+mSBPRvUqkjwz4hOofrUIj/r0dg5DytqE=',
   'programm/luftbild.js': 'JzpQGRc4qVSBcN5SQAJ5IbdMtQvtPjCZYJyyRdlNUHE=',
   'programm/dienst.js': '6KHL0GCEkOEK9ONFDLf7SAibDl83m2e8s0aUfj7QP8w=',
   'programm/konto.js': 'hel5HicpCEJy3rAbm48NYPGqEfdFW1OiNlrMBwZB2Go=',
   'programm/verein.js': 'LULnQ6Y/xioWkxIKd6mtn4CiYZm6Terg4+W5ntE0lnQ=',
-  'programm/stil.css': 'jxIXEROpNzZR5Z+TRVv7zGG7UY20Fiuoyvzn0BesQuk=',
-  'daten/bezirk-6_west.json': 'nLORoqRRwK4SuFtE1RveLqk8rfhAnSa6GZZeO/hqsz4=',
+  'programm/stil.css': 'e0R4+8hx7udYwehIGsaU17Q7UJsNnfgFMZpZlEp+gNs=',
+  'daten/bezirk-6_west.json': 'o9U0cf3iBRnvoIdN6YfoS4C0hxVqdjyTOayMOxbxE4Y=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.css': 'qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=',

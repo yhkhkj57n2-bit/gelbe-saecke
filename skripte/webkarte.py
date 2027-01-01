@@ -3,7 +3,7 @@
 import sys, json, networkx as nx; from geo import *
 from shapely.geometry import Polygon, Point, LineString, box
 from shapely.strtree import STRtree
-from problemstellen import umbenennen; from reihenfolge import lage
+from problemstellen import umbenennen; from reihenfolge import lage; from stichwege import stichwege
 RAND,WEIT=420,1300                         # so weit reichen Häuser bzw. Straßen und Flächen über den Bezirk hinaus (m)
 f=sys.argv[1]; base=f[:-5]; kurz=os.path.basename(base); C=json.load(open(f)); lade=lambda t: json.load(open(f"{base}_{t}.json"))
 grenze=Polygon(lade("grenze")); ADR=[a for a in lade("adressen") if not a["garten"]]; AB=lade("abschnitte")["abschnitte"]; PST=lade("problemstellen"); WE=lade("wohneinheiten")
@@ -75,6 +75,14 @@ fest={i:set(v) for i,v in zu.items()}                                       # Pu
 for u,j in daneben:
     i=next((i for _,i in j if fest.get(i,{u})=={u}),None)
     if i is not None: zu[i].add(u)
+# Gebäude ohne eigene Hausnummer (Anbau, Hinterhaus, Werkstatt) gehören zum nächsten Haus mit Nummer: sie werden mit ihm grün und lassen sich antippen
+mit=sorted(zu); mt=STRtree([G[i] for i in mit]); punkte=collections.defaultdict(list); [punkte[u].append(p) for p,u in drin_]
+for i,b in enumerate(B_):
+    if i in zu or b["cls"] in KLEIN or b["g"].area<30 or not grenze.contains(b["g"].representative_point()): continue
+    j=[(G[i].distance(G[mit[k]]),mit[k]) for k in mt.query(G[i].buffer(30)) if G[i].distance(G[mit[k]])<=30]
+    if j: dazu=min(j)[1]; fest[i]={min(fest.get(dazu) or zu[dazu],key=lambda u:(min(p.distance(G[i]) for p in punkte[u]),u))}
+for i in fest:
+    if i not in zu: zu[i]=fest[i]
 haus=[merkmal(b["g"],e=sorted(zu[i]) if i in zu else None,k=1 if (b["cls"] in KLEIN or b["g"].area<30) and i not in zu else None) for i,b in enumerate(B_)]
 # Hausnummern: r = Rang für die Beschriftung (0 Hauptnummer, 1 Zusatz wie 12/1, 2 Nebengebäude, 3 Nachbarbezirk)
 nr=[]; haupt={(a["s"],a["n"]) for a in ADR if a["drin"] and not a["u"]}
@@ -93,13 +101,21 @@ gruppe=[merkmal(Point(np.mean(v,0)),name=ohne_zusatz(next(z["strasse"] for z in 
 # Lage jeder Nummer an der Straße und Straßenstücke mit der Nummer links und rechts (t: ab Punkt i, links, rechts)
 ort_=collections.defaultdict(list); [ort_[a["s"],a["n"]].append(a) for a in ADR if a["drin"]]
 mitte={k:tuple(np.mean([(a["x"],a["y"]) for a in ([q for q in v if not q["u"]] or v)],0)) for k,v in ort_.items()}; abschnitte=[]; strecken=[]
+stich=stichwege(AB,mitte,[q["g"] for q in seg if q["sub"]=="road" and q["subclass"] not in("parking_aisle","sidewalk","crosswalk") and q["cls"] not in DUENN|{"steps"}],grenze); abseits={k for s in stich for k in s["haeuser"]}
 for z in AB:
-    S_,N=z["strasse"],z["nummern"]; o,stk=lage(z,{n:mitte[S_,n] for n in N}); abschnitte.append(dict(id=z["id"],s=ohne_zusatz(S_),n=N,w=[WE[S_][str(n)] for n in N],o=[o[n][0] for n in N],g=[o[n][1] for n in N]))
+    S_,N=z["strasse"],z["nummern"]; o,stk=lage(z,{n:mitte[S_,n] for n in N},{n for n in N if (S_,n) in abseits}); abschnitte.append(dict(id=z["id"],s=ohne_zusatz(S_),n=N,w=[WE[S_][str(n)] for n in N],o=[o[n][0] for n in N],g=[o[n][1] for n in N]))
     for t in stk:
         c=[]; wo=[]
         for l,li,re_ in t:
             k=koord(B(l).coords); wo.append([max(0,len(c)-1),einheit[S_,li],einheit[S_,re_]]); c+=k if not c else k[1:]
         strecken.append(dict(c=c,t=wo))
+# Stichwege: n zählt sie durch, e nennt ihre Häuser
+for i,s in enumerate(stich,1):
+    for t in s["stuecke"]:
+        c=[]; wo=[]
+        for l,li,re_ in t: k=koord(B(l).coords); wo.append([max(0,len(c)-1),einheit[li],einheit[re_]]); c+=k if not c else k[1:]
+        strecken.append(dict(c=c,t=wo,n=i,e=sorted(einheit[k] for k in s["haeuser"])))
+print("Stichwege",len(stich),"mit",len(abseits),"Häusern:","; ".join(", ".join(f"{a} {n}" for a,n in s["haeuser"]) for s in stich))
 w,s,o,n=grad(*fr.bounds)
 D=dict(fassung=2,kennung=kurz,name=C["name"],ort=C["ort"],stand=C["stand"].replace("Stand ",""),rahmen=[round(v,5) for v in (w,s,o,n)],bezirk=[round(v,5) for v in grad(*grenze.bounds)],
     grenze=koord(B(grenze).exterior.coords),druck=C.get("druck"),luftbild=C.get("luftbild",{}).get("aufnahme"),abschnitte=abschnitte,strecken=strecken,
