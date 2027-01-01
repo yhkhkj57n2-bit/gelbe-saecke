@@ -119,7 +119,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 ### Einen weiteren Bezirk anlegen
 1. Bezirksdatei `bezirke/<Kennung>.json` nach dem Muster der vorhandenen anlegen. `nachbarn` nennt die fertigen Nachbarbezirke: Deren Grenze wird übernommen, Lücken werden geschlossen, nichts überschneidet sich.
 2. Alle Schritte oben ausführen. Ist der Bezirk breiter als hoch, setzt `karte.blatt: "nebeneinander"` zwei A4-Blätter hochkant nebeneinander.
-3. Kontrollblatt bauen (`kontrolle.py`, `kontrollblatt.js`): neue Grenze auf der alten Karte. Erst nach der Durchsicht veröffentlichen.
+3. Kontrollblatt bauen (`kontrolle.py`, `kontrollblatt.js`): neue Grenze auf der alten Karte. Erst nach der Durchsicht veröffentlichen. Offene Fragen in die Fragenliste für die Gebietskenner übernehmen, mit denselben Buchstaben.
 4. Kennung in `KARTEN` in `docs/programm/bezirke.js` eintragen, dann `node skripte/fassung.js`. Auswahl, Team-Reiter, Ablage ohne Netz und die Tests der Kartendaten richten sich danach.
 
 Die Adresse nennt den Bezirk (`?b=5_west`), ohne Angabe öffnet sich der zuletzt benutzte. Links von früher ohne Angabe öffnen weiter 6 West. Jedes Handy legt nur die Karten ab, die es geöffnet hat (je rund 2,5 MB).
