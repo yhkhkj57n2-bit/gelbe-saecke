@@ -34,7 +34,7 @@ def umrisse(C,ADR,G,seg):
         dabei=[(a,i) for a,i in zip(ADR,hof) if a["drin"] and passt(a)]; ids={i for a,i in dabei if a["fl"]>=30}-{None}; fremd={i for a,i in zip(ADR,hof) if i is not None and not passt(a)}-ids
         ids|={int(j) for i in ids for j in bt.query(G[i].buffer(.6)) if j not in fremd and G[j].distance(G[i])<.6}      # angebaute Teile ohne eigene Adresse
         namen={norm(st) for st in pr.get("strassen",[])}; quer=unary_union([q["g"] for q in seg if q["sub"]=="road" and q["name"] and norm(q["name"]) not in namen and q["cls"] not in("path","footway","steps","cycleway")]).buffer(9)      # Einmündungen aussparen
-        kern=[G[i] for i in ids]; nah=unary_union(kern).buffer(38); li=[l for st in pr.get("strassen",[]) for q in seg if q["sub"]=="road" and norm(q["name"])==norm(st) for l in lines(q["g"].intersection(nah).difference(quer))]
+        kern=[G[i] for i in ids]; nah=unary_union(kern).buffer(38); li=[l for st in pr.get("strassen",[]) for q in seg if q["sub"]=="road" and norm(q["name"])==norm(st) for l in lines(q["g"].intersection(nah).intersection(box(*pr["bereich"]) if pr.get("bereich") else nah).difference(quer))]   # bereich: nur dieses Stück der Straße
         kern+=[l.buffer(4) for l in li]; mitte=unary_union(kern).buffer(14); kern+=[Point(a["x"],a["y"]).buffer(5) for a,i in dabei if i is None and mitte.contains(Point(a["x"],a["y"]))]
         R=pr.get("schluss",22); m=pr.get("rand",5); weg=unary_union([G[i] for i in fremd]); f=unary_union(kern).buffer(R).buffer(m-R).difference(weg.buffer(2))
         f=f.buffer(-3.5).buffer(7).buffer(-3.5); f=unary_union([f,unary_union([G[i] for i in ids]).buffer(2)]).buffer(3).buffer(-3).difference(weg.buffer(.8))

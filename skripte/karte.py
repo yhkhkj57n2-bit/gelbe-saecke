@@ -1,4 +1,5 @@
 # Druckkarte eines Bezirks: zwei A4-Blätter quer, zusammengeklebt eine A3-Karte hoch.
+# Breite Bezirke (Bezirksdatei: karte.blatt = "nebeneinander"): zwei A4-Blätter hoch nebeneinander, zusammengeklebt eine A3-Karte quer.
 # Aufruf: python karte.py ../bezirke/6_west.json ../ausgabe/NAME   -> NAME.html (dann drucken.js -> PDF)
 import sys, json, math, html; from geo import *
 import cv2, shapely
@@ -10,7 +11,8 @@ linemerge=lambda g: (lambda u: u if u.geom_type=='LineString' else _lm(u))(unary
 from PIL import ImageFont
 cfgf,OUT=sys.argv[1:3]; C=json.load(open(cfgf)); base=cfgf[:-5]; HIER=os.path.dirname(os.path.abspath(__file__))
 PST=json.load(open(base+"_problemstellen.json")); grenze=Polygon(json.load(open(base+"_grenze.json"))); ADR=json.load(open(base+"_adressen.json"))
-BW,BH,RAND,NAHT,UEB=283.0,387.0,7.0,191.0,5.0        # Kartenfläche gesamt, Blattrand, Naht (y), Überlappung – alles mm
+QUER=C["karte"].get("blatt")=="nebeneinander"
+(BW,BH),RAND,NAHT,UEB=(387.0,283.0) if QUER else (283.0,387.0),7.0,191.0,5.0        # Kartenfläche gesamt, Blattrand, Naht (y, bei QUER x), Überlappung – alles mm
 PXM=10; RW,RH=int(BW*PXM),int(BH*PXM)
 _f={}
 def F(w): 
@@ -26,7 +28,7 @@ def anteil(arr,p):
     x0,y0,x1,y1=[int(v) for v in (p.bounds[0]*PXM-1,p.bounds[1]*PXM-1,p.bounds[2]*PXM+2,p.bounds[3]*PXM+2)]
     if x0<0 or y0<0 or x1>RW or y1>RH: return 1.0
     m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.fillPoly(m,[ipx(p.exterior.coords)-[x0,y0]],1); s=int(m.sum()); return float((arr[y0:y1,x0:x1][m>0]>0).sum())/max(s,1)
-E=[]                                   # (Ebene, ymin, ymax, svg)
+E=[]                                   # (Ebene, ymin, ymax, svg); bei QUER xmin, xmax
 def add(l,y0,y1,s): E.append((l,y0,y1,s))
 def pts(c): return " ".join(f"{p[0]:.2f},{p[1]:.2f}" for p in c)
 def dpath(g): return "".join("M"+pts(q.exterior.coords).replace(" ","L")+"Z"+"".join("M"+pts(i.coords).replace(" ","L")+"Z" for i in q.interiors) for q in polys(g))
@@ -74,7 +76,7 @@ def zeichne(K,rect,nr_=0,schon_da=frozenset()):
     fr=box(X,Y,X+Wd,Y+Ht); clip="h" if haupt else "n"; ecken=[inv(x,y) for x in(X,X+Wd) for y in(Y,Y+Ht)]
     ll=grad(min(p[0] for p in ecken),min(p[1] for p in ecken),max(p[0] for p in ecken),max(p[1] for p in ecken),30); f=1.0 if haupt else .8
     L=(lambda n:("" if haupt else f"n{nr_}_")+n)
-    def drauf(l,g,svg): b=g.bounds; add(L(l),b[1]-2,b[3]+2,svg)
+    def drauf(l,g,svg): b=g.bounds; add(L(l),b[0 if QUER else 1]-2,b[2 if QUER else 3]+2,svg)
     gr=T(grenze); inn=gr.intersection(fr)
     # Flächen
     for name,flt,col in (("land",lambda r:r["subtype"]=="forest","#cfe0bd"),("land_use",lambda r:r["class"] in("grass","meadow","park","orchard","vineyard","village_green","garden","allotments","playground"),"#e6eed8"),("land_use",lambda r:r["class"]=="cemetery","#dfe6cf"),("land_use",lambda r:r["class"] in("pitch","track"),"#d9e8c4")):
@@ -126,7 +128,7 @@ def zeichne(K,rect,nr_=0,schon_da=frozenset()):
                 belege(l.buffer(.4)) if cl else None
     # Nachbarbezirk blass, dann die Bezirksgrenze
     aus=fr.difference(gr)
-    if not aus.is_empty: add(L("blass"),Y,Y+Ht,f'<path d="{dpath(aus)}" fill="#fff" fill-opacity=".62" fill-rule="evenodd"/>')
+    if not aus.is_empty: add(L("blass"),-9e9,9e9,f'<path d="{dpath(aus)}" fill="#fff" fill-opacity=".62" fill-rule="evenodd"/>')
     gl=[l for l in lines(gr.exterior.intersection(fr.buffer(5)))] if not gr.contains(fr) else []; 
     if len(gl)>1: gl=lines(linemerge(gl)) 
     GB=1.5*f
@@ -231,7 +233,7 @@ def zeichne(K,rect,nr_=0,schon_da=frozenset()):
             _,x,y,z,zl,fs,h=best; belege(z); drin_namen.add(n)
             drauf("name",z,"".join(f'<text x="{x:.2f}" y="{y-h/2+fs*.755+i_*fs*.95:.2f}" font-size="{fs}" font-weight="700" fill="#7a1010" stroke="#fff" stroke-width=".7" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">{esc(q_)}</text>' for i_,q_ in enumerate(zl)))
     # Gewässer und Orte (nur wenn Platz ist)
-    for n in sorted({z[0] for z in fluss if z[0]}):
+    for n in sorted({z[0] for z in fluss if z[0] and not z[0].startswith("NN-")}):
         m=linemerge(unary_union([z[2] for z in fluss if z[0]==n])); 
         for l in sorted(lines(m.intersection(frame)),key=lambda z:-z.length)[:3]:
             fs=2.3 if any(z[1]=="river" for z in fluss if z[0]==n) else 1.9; need=tw(n,fs,500)+1; done=False
@@ -296,7 +298,9 @@ def zeichne(K,rect,nr_=0,schon_da=frozenset()):
     bericht["haupt" if haupt else f"neben{nr_}"]=dict(hauptnummern=nm,unternummern=ns,nebengebaeude_ausgeblendet=hid,ohne_platz=offen,erzwungen=zwang_n,ohne_name=fehl,orte=sorted(schon))
     return sicht,T,k,drin_namen
 # feste Kästen zuerst sperren
-hart[int((NAHT-.55)*PXM):int((NAHT+.55)*PXM),:]=1
+def naht():
+    a=slice(int((NAHT-.55)*PXM),int((NAHT+.55)*PXM)); hart[(slice(None),a) if QUER else (a,slice(None))]=1
+naht()
 belege(box(0,BH-3.6,BW,BH)); K=C["karte"]; NKS=C.get("nebenkarten",[]); KA=C["kaesten"]
 for q in KA.values(): belege(box(q[0]-.6,q[1]-.6,q[0]+q[2]+.6,q[1]+q[3]+.6),v=9)
 for NK in NKS: r=NK["rahmen"]; belege(box(r[0]-.8,r[1]-.8,r[0]+r[2]+.8,r[1]+r[3]+.8),v=9)
@@ -313,7 +317,7 @@ for a in ADR:
         q=Point(a["x"],a["y"]); i=min(range(len(fen)),key=lambda i:fen[i][0].distance(fen[i][1](q))*fen[i][2]); WEIT[(i,a["s"])].append(a)
 s1,T1,k1,n1=zeichne(K,(0,0,BW,BH)); s2=set(); n2=set()
 for i_,NK in enumerate(NKS,1):
-    r=NK["rahmen"]; belege(box(r[0],r[1],r[0]+r[2],r[1]+r[3]),v=0); hart[int((NAHT-.55)*PXM):int((NAHT+.55)*PXM),:]=1; belege(box(r[0],r[1],r[0]+r[2],r[1]+5.2))
+    r=NK["rahmen"]; belege(box(r[0],r[1],r[0]+r[2],r[1]+r[3]),v=0); naht(); belege(box(r[0],r[1],r[0]+r[2],r[1]+5.2))
     if r[2]>70: mb=200*1000/NK["massstab"]; belege(box(r[0]+r[2]-mb-6,r[1]+r[3]-7,r[0]+r[2],r[1]+r[3])); belege(box(r[0]+r[2]-12,r[1]+r[3]-20,r[0]+r[2]-1.5,r[1]+r[3]-7))
     a_,_,_,b_=zeichne(NK,tuple(r),i_,frozenset(s1|s2)); s2|=a_; n2|=b_
 mein=[a for a in ADR if a["drin"] and not a["garten"]]
@@ -326,9 +330,9 @@ s=tx(x+2.6,y+8.3,C["name"],9.4,700)+tx(x+2.9,y+12.8,C["ort"],3.8,500,"#444")
 s+=f'<line x1="{x+2.8}" x2="{x+w-2.8}" y1="{y+14.7}" y2="{y+14.7}" stroke="#222" stroke-width=".25"/>'
 s+=tx(x+2.9,y+(14.7+h)/2+1.7,WZ,5,700)+tx(x+2.9+tw(WZ,5)+1.4,y+(14.7+h)/2+1.7,"Wohneinheiten*",3.7,400)
 kasten(q,s)
-q=KA["probleme"]; x,y,w,h=q; s=tx(x+3,y+6,"Problemstellen",4.4,700); yy=y+11.6; sp=KA_sp=C.get("problem_spalten",1); PR=PST; je=math.ceil(len(PR)/sp); zh=min(5.9,(h-(14.6 if C.get("problem_hinweis") else 9.5))/je)
+q=KA["probleme"]; x,y,w,h=q; s=tx(x+3,y+6,"Problemstellen",4.4,700); yy=y+11.6; sp=KA_sp=C.get("problem_spalten",1); PR=PST; HIN={z["nr"]:z.get("hinweis") for z in C["problemstellen"] if len(z.get("hinweis") or "")<32}; je=math.ceil(len(PR)/sp); zh=min(5.9,(h-(14.6 if C.get("problem_hinweis") else 9.5))/je)
 for i,p in enumerate(PR):
-    a,b=divmod(i,je); X_=x+3+a*(w-3)/sp; Y_=yy+b*zh; s+=f'<circle cx="{X_+2.1:.2f}" cy="{Y_-.2:.2f}" r="2.1" fill="#c1121f"/>'+tx(X_+2.1,Y_+.85,str(p["nr"]),3,700,"#fff","middle")+tx(X_+5.6,Y_+1.15,p["name"],3.5,500)
+    a,b=divmod(i,je); X_=x+3+a*(w-3)/sp; Y_=yy+b*zh; s+=f'<circle cx="{X_+2.1:.2f}" cy="{Y_-.2:.2f}" r="2.1" fill="#c1121f"/>'+tx(X_+2.1,Y_+.85,str(p["nr"]),3,700,"#fff","middle")+tx(X_+5.6,Y_+1.15,p["name"],3.5,500)+(tx(X_+5.6+tw(p["name"],3.5,500)+1.6,Y_+1.15,HIN[p["nr"]],2.7,400,"#555") if HIN.get(p["nr"]) else "")
 if C.get("problem_hinweis"):
     for j,z in enumerate(C["problem_hinweis"]): s+=tx(x+3,y+h-2.4-(len(C["problem_hinweis"])-1-j)*3,z,2.6,400,"#555")
 kasten(q,s)
@@ -349,27 +353,33 @@ for i_,NK in enumerate(NKS,1):
 q="Karte 1:"+f"{K['massstab']:,}".replace(",",".")+" · Straßen, Gebäude: © OpenStreetMap-Mitwirkende, Overture Maps Foundation · Adressen: Datenquelle LGL, www.lgl-bw.de, dl-de/by-2-0 · *Schätzung aus Zensus 2022: © Statistisches Bundesamt, BKG, dl-de/by-2-0 · "+C.get("stand","")
 EB=["flaeche","haus","strasse","blass","grenze","umriss","name","nummer","marke"]
 def seite(nr,y0,y1):
-    o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-RAND} {y0-RAND} 297 210" width="297mm" height="210mm" font-family="RC"><defs><clipPath id="h{nr}"><rect x="0" y="{y0}" width="{BW}" height="{y1-y0}"/></clipPath>']
+    x_,y_,b_,h_=(y0,0,y1-y0,BH) if QUER else (0,y0,BW,y1-y0); bb,bh=(210,297) if QUER else (297,210)
+    o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x_-RAND} {y_-RAND} {bb} {bh}" width="{bb}mm" height="{bh}mm" font-family="RC"><defs><clipPath id="h{nr}"><rect x="{x_}" y="{y_}" width="{b_}" height="{h_}"/></clipPath>']
     for i_,NK in enumerate(NKS,1): r=NK["rahmen"]; o.append(f'<clipPath id="n{nr}_{i_}"><rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="{r[3]}"/></clipPath>')
-    o.append(f'</defs><g clip-path="url(#h{nr})"><rect x="0" y="{y0}" width="{BW}" height="{y1-y0}" fill="#fbf9f4"/>')
-    w=lambda l:[s for e,a,b,s in E if e==l and b>=y0 and a<=y1]
+    o.append(f'</defs><g clip-path="url(#h{nr})"><rect x="{x_}" y="{y_}" width="{b_}" height="{h_}" fill="#fbf9f4"/>')
+    w=lambda l:[s for e,a,b,s in E if e==l and (b>=y0 and a<=y1 or QUER and "kasten" in l)]
     ren=lambda s: s.replace('id="s',f'id="s{nr}_').replace('href="#s',f'href="#s{nr}_')
     for l in EB: o+=[f'<g>']+[ren(s) for s in w(l)]+['</g>']
     for i_,NK in enumerate(NKS,1):
         r=NK["rahmen"]
-        if not (r[1]<y1 and r[1]+r[3]>y0): continue
+        if not (r[1]<y1 and r[1]+r[3]>y0 or QUER): continue
         o.append(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="{r[3]}" fill="#fbf9f4"/><g clip-path="url(#n{nr}_{i_})">')
         for l in EB: o+=[ren(s) for s in w(f"n{i_}_{l}")]
         o.append('</g>'); o+=w(f"nkasten{i_}")
     o+=w("kasten")
     o.append(f'<rect x="0" y="0" width="{BW}" height="{BH}" fill="none" stroke="#222" stroke-width=".5"/></g>')
-    if nr==1:
+    if QUER:                                            # zwei Blätter hoch nebeneinander: Klebestreifen senkrecht, Quellen auf beide Blätter verteilt
+        m=q.index(" · Adressen"); qt=(q[:m],q[m+3:])[nr-1]; o.append(f'<rect x="{x_}" y="{BH-3}" width="{b_}" height="3" fill="#fff"/><text x="{x_+(1.5 if nr==1 else UEB+1.5)}" y="{BH-.95}" font-size="1.95" fill="#444">{esc(qt)}</text>')
+        xS=NAHT; li=f'<line x1="{xS}" x2="{xS}" y1="-{RAND}" y2="{BH+RAND}" stroke="#111" stroke-width=".2" stroke-dasharray="1.6 1.2"/>'; sch=lambda x,s:f'<text transform="translate({x},{BH/2}) rotate(-90)" font-size="2.7" font-weight="500" fill="#111" text-anchor="middle">{s}</text>'
+        if nr==1: o.append(f'<rect x="{xS}" y="0" width="{UEB}" height="{BH}" fill="#fff" fill-opacity=".55"/>{li}<rect x="{xS+.7}" y="{BH/2-82}" width="3.6" height="164" fill="#fff"/>'+sch(xS+3.4,f'Klebestreifen – hier Blatt 2 auflegen, Schnittkante genau an die gestrichelte Linie · {esc(C["name"])}, Blatt 1 von 2 (links)'))
+        else: o.append(li+sch(xS-1.5,f'Diesen Rand entlang der gestrichelten Linie abschneiden · {esc(C["name"])}, Blatt 2 von 2 (rechts)'))
+    elif nr==1:
         yS=y1-UEB; o.append(f'<rect x="0" y="{yS}" width="{BW}" height="{UEB}" fill="#fff" fill-opacity=".55"/><line x1="-{RAND}" x2="{BW+RAND}" y1="{yS}" y2="{yS}" stroke="#111" stroke-width=".2" stroke-dasharray="1.6 1.2"/><rect x="60" y="{yS+.7}" width="163" height="3.6" fill="#fff"/><text x="{BW/2}" y="{yS+3.4}" font-size="2.7" font-weight="500" fill="#111" text-anchor="middle">Klebestreifen – hier Blatt 2 auflegen, Schnittkante genau an die gestrichelte Linie · {esc(C["name"])}, Blatt 1 von 2 (oben)</text>')
     else:
         o.append(f'<line x1="-{RAND}" x2="{BW+RAND}" y1="{y0}" y2="{y0}" stroke="#111" stroke-width=".2" stroke-dasharray="1.6 1.2"/><text x="{BW/2}" y="{y0-1.5}" font-size="2.7" font-weight="500" fill="#111" text-anchor="middle">Diesen Rand entlang der gestrichelten Linie abschneiden · {esc(C["name"])}, Blatt 2 von 2 (unten)</text>')
         o.append(f'<rect x="0" y="{y1-3}" width="{BW}" height="3" fill="#fff"/><text x="1.5" y="{y1-.95}" font-size="1.95" fill="#444">{esc(q)}</text>')
     o.append("</svg>"); return "\n".join(o)
 css="".join(f"@font-face{{font-family:RC;font-weight:{w};src:url('file://{HIER}/schrift/roboto-condensed-latin-{w}-normal.woff2')}}" for w in(400,500,600,700))
-open(OUT+".html","w").write(f'<!doctype html><html lang="de"><meta charset="utf-8"><title>{esc(C["name"])} – Verteilkarte</title><style>{css}@page{{size:297mm 210mm;margin:0}}body{{margin:0}}svg{{display:block;break-after:page}}svg:last-child{{break-after:auto}}</style>'+seite(1,0,NAHT+UEB)+seite(2,NAHT,BH)+"</html>")
+open(OUT+".html","w").write(f'<!doctype html><html lang="de"><meta charset="utf-8"><title>{esc(C["name"])} – Verteilkarte</title><style>{css}@page{{size:{"210mm 297mm" if QUER else "297mm 210mm"};margin:0}}body{{margin:0}}svg{{display:block;break-after:page}}svg:last-child{{break-after:auto}}</style>'+seite(1,0,NAHT+UEB)+seite(2,NAHT,BW if QUER else BH)+"</html>")
 print(json.dumps(bericht,ensure_ascii=False,indent=0)); print("Hausnummern im Bezirk:",len(alle),"davon auf der Karte:",len(alle)-len(fehlt),"| fehlen:",fehlt)
 print("Bezirksstraßen ohne Namen auf der Karte:",sorted({a["s"] for a in mein if norm(a["s"]) not in {norm(z) for z in n1|n2}}))

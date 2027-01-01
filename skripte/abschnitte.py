@@ -62,6 +62,7 @@ def abschnitte(ADR,seg,grenze,einzeln=(),umziehen=()):
     for u in umziehen:
         von,zu=(next(z for z in out if z["strasse"]==u["strasse"] and n in z["nummern"]) for n in (u["nummer"],u["zu"]))
         if von is not zu: von["nummern"].remove(u["nummer"]); zu["nummern"]=sorted(zu["nummern"]+[u["nummer"]])
+        if von is not zu and not von["nummern"]: out.remove(von)
     out.sort(key=lambda z:(z["strasse"],z["nummern"][0]))
     return out
 if __name__=="__main__":

@@ -1,0 +1,368 @@
+{
+ "name": "Bezirk 6 Ost",
+ "alte_linie": [
+  [
+   504195.0,
+   5373187.0
+  ],
+  [
+   504205.0,
+   5373181.0
+  ],
+  [
+   504330.0,
+   5373176.5
+  ],
+  [
+   504396.0,
+   5373176.0
+  ],
+  [
+   504397.0,
+   5373185.0
+  ],
+  [
+   504447.0,
+   5373183.0
+  ],
+  [
+   504448.0,
+   5372902.0
+  ],
+  [
+   504556.0,
+   5372972.0
+  ],
+  [
+   504656.0,
+   5373006.0
+  ],
+  [
+   504732.0,
+   5373044.0
+  ],
+  [
+   504812.0,
+   5373074.0
+  ],
+  [
+   504956.0,
+   5373120.0
+  ],
+  [
+   505080.0,
+   5373164.0
+  ],
+  [
+   505224.0,
+   5373220.0
+  ],
+  [
+   505348.0,
+   5373264.0
+  ],
+  [
+   505472.0,
+   5373308.0
+  ],
+  [
+   505520.0,
+   5373320.0
+  ],
+  [
+   505700.0,
+   5373248.0
+  ],
+  [
+   506020.0,
+   5373139.0
+  ],
+  [
+   505458.0,
+   5372268.0
+  ],
+  [
+   504510.0,
+   5372127.0
+  ],
+  [
+   504384.0,
+   5372088.0
+  ],
+  [
+   504370.0,
+   5372195.0
+  ],
+  [
+   504198.0,
+   5372655.0
+  ],
+  [
+   504104.0,
+   5372905.0
+  ],
+  [
+   504111.0,
+   5372934.0
+  ],
+  [
+   504136.0,
+   5373038.0
+  ],
+  [
+   504169.0,
+   5373149.0
+  ]
+ ],
+ "nachbarn": [
+  "6_west",
+  "5_west"
+ ],
+ "einschliessen": [
+  [
+   "Hechinger Straße",
+   "156",
+   "1"
+  ]
+ ],
+ "ausschliessen": [
+  [
+   "Stuttgarter Straße",
+   "3",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "5",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "7",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "9",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "13",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "15",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "17",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "19",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "23",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "95",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "97",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "99",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "15",
+   "1"
+  ],
+  [
+   "Gölzstraße",
+   "4",
+   null
+  ]
+ ],
+ "notizen": [
+  "Blatt 11. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt.",
+  "Lorettoareal: Blatt 6 Ost legt die Linie rund 30 m nördlich der Stuttgarter Straße, Blatt 5 Ost direkt an die Straße und nennt das Areal als eigene Problemstelle. Übernommen ist Blatt 5 Ost: alles nördlich der Stuttgarter Straße samt deren Nordseite (3 bis 23, 95 bis 99) gehört zu 5 Ost.",
+  "Hechinger Straße: Ostseite ab Nr. 43 nach der Straßenregel zu 6 Ost, auch die Zeile 49 bis 67 am Loretto mit den Eckhäusern Gölzstraße 1 und 2 und Stuttgarter Straße 1. Noch zu bestätigen.",
+  "Hechinger Straße 46 liegt zwischen den Linien von Blatt 5 West und 6 Ost. Zufahrt von Süden, deshalb 6 Ost. Noch zu bestätigen.",
+  "Hechinger Straße 156 und 156/1 gehören zu 6 Ost, siehe 6 West."
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Tilsiter Weg",
+   "haeuser": [
+    {
+     "strasse": "Tilsiter Weg"
+    }
+   ],
+   "strassen": [
+    "Tilsiter Weg"
+   ],
+   "hinweis": "vom Wennfelder Garten her"
+  },
+  {
+   "nr": 2,
+   "name": "Mathildenstraße",
+   "haeuser": [
+    {
+     "strasse": "Mathildenstraße"
+    }
+   ],
+   "strassen": [
+    "Mathildenstraße"
+   ]
+  },
+  {
+   "nr": 3,
+   "name": "Französisches Viertel",
+   "haeuser": [
+    {
+     "strasse": "Aixer Straße"
+    },
+    {
+     "strasse": "Allee des Chasseurs"
+    },
+    {
+     "strasse": "Französische Allee"
+    },
+    {
+     "strasse": "Bei den Pferdeställen"
+    },
+    {
+     "strasse": "Cezanneweg"
+    },
+    {
+     "strasse": "Provenceweg"
+    },
+    {
+     "strasse": "Mirabeauweg"
+    },
+    {
+     "strasse": "Mistralweg"
+    },
+    {
+     "strasse": "Mömpelgarder Weg"
+    },
+    {
+     "strasse": "Wankheimer Täle",
+     "ohne": [
+      2
+     ]
+    },
+    {
+     "strasse": "Landkutschersweg"
+    },
+    {
+     "strasse": "Henriettenweg"
+    }
+   ],
+   "strassen": [
+    "Aixer Straße",
+    "Französische Allee",
+    "Mirabeauweg",
+    "Bei den Pferdeställen",
+    "Landkutschersweg",
+    "Mömpelgarder Weg",
+    "Provenceweg",
+    "Cezanneweg",
+    "Allee des Chasseurs",
+    "Wankheimer Täle",
+    "Marienburger Straße",
+    "Wennfelder Garten",
+    "Eisenhutstraße",
+    "Französischer Platz",
+    "Henriettenweg",
+    "Mistralweg"
+   ],
+   "schluss": 60,
+   "rand": 7
+  }
+ ],
+ "ort": "Tübingen-Südstadt",
+ "karte": {
+  "mitte": [
+   505080,
+   5372740
+  ],
+  "drehung": 0,
+  "massstab": 4850,
+  "blatt": "nebeneinander"
+ },
+ "kaesten": {
+  "titel": [
+   312,
+   195,
+   70,
+   25.4
+  ],
+  "probleme": [
+   312,
+   222,
+   70,
+   27
+  ],
+  "legende": [
+   292,
+   251,
+   90,
+   25.5
+  ]
+ },
+ "stand": "Stand 01.01.2027",
+ "orte_ersetzen": {},
+ "druck": "Bezirk_6_Ost_2xA4.pdf",
+ "gartenstrassen": [
+  "Vordere Halde",
+  "Hintere Halde",
+  "Riedern"
+ ],
+ "strassen_umbenennen": [
+  {
+   "statt": "Stuttgarter Straße",
+   "name": "Völkerweg",
+   "klasse": "residential",
+   "um": [
+    [
+     504612,
+     5372900
+    ],
+    [
+     504800,
+     5372900
+    ],
+    [
+     504800,
+     5373000
+    ],
+    [
+     504612,
+     5373000
+    ]
+   ]
+  }
+ ],
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08"
+  ],
+  "abgefragt": "2027-01-01"
+ }
+}

@@ -81,6 +81,11 @@ while True:
     if best is None or n<8: break
     r.pop(best[1])
 neu=Polygon(r); assert neu.is_valid
+# Fertige Nachbarbezirke gelten: Ihre Linie wird übernommen, schmale Lücken dazwischen kommen zu diesem Bezirk
+if C.get("nachbarn"):
+    N=uu([Polygon(json.load(open(os.path.join(os.path.dirname(cfgf),b+"_grenze.json")))) for b in C["nachbarn"]]); gem=uu([neu,N]); L=gem.buffer(20,join_style=2).buffer(-20,join_style=2).difference(gem).buffer(0)
+    luecken=[g for g in polys(L) if g.area>1 and g.distance(neu)<.5 and g.distance(N)<.5 and g.exterior.intersection(gem.buffer(.3)).length>.8*g.exterior.length]
+    neu=max(polys(uu([neu]+[g.buffer(.05,join_style=2) for g in luecken]).difference(N).buffer(-.3,join_style=2).buffer(.3,join_style=2)),key=lambda p:p.area); neu=Polygon(neu.exterior.simplify(.4)); print("Anschluss an",", ".join(C["nachbarn"]),"| Lücken geschlossen:",round(sum(g.area for g in luecken)),"m² | Überschneidung:",round(neu.intersection(N).area),"m²")
 print(len(r),"Eckpunkte; Fläche",round(neu.area/1e4),"ha | Haus im Bezirk ragt über die Linie:",round(hin.difference(neu).area),"m² | Nachbarhaus ragt herein:",round(hout.intersection(neu).area),"m²")
 fal=[a for a in fest if a["drin"]!=neu.buffer(1).contains(Point(a["x"],a["y"])) and a["drin"]!=neu.contains(Point(a["x"],a["y"]))]
 print("Adressen im Bezirk:",sum(a["drin"] for a in wohn),"| Hausnummern:",len({(a['s'],a['n']) for a in wohn if a['drin']}),"| Gartenhäuser ausgeblendet:",sum(a["garten"] for a in adr),sorted(gart))
