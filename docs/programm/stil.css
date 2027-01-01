@@ -20,10 +20,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .maplibregl-cooperative-gesture-screen{display:none!important}
 
 #kopf{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(7px + var(--oben)) calc(10px + var(--rechts)) 11px calc(14px + var(--links));background:var(--tinte);color:#fff;z-index:3}
-#kopftext{flex:1;min-width:0;line-height:1.15}
-#kopftext strong{display:block;font-weight:700;font-size:21px}
-#kopftext span{display:block;font-size:16px;color:#e9e6df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:350px){#kopftext span{font-size:14.5px}}
+#k-bezirk{flex:1;min-width:0;line-height:1.15;text-align:left;color:inherit;min-height:44px;padding:0}
+#k-bezirk strong{display:block;font-weight:700;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bezirk::after{content:'';display:inline-block;width:8px;height:8px;margin:0 3px 4px 9px;border:solid var(--gelb);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#k-bezirk span{display:block;font-size:16px;color:#e9e6df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:350px){#k-bezirk span{font-size:14.5px}}
 #k-info{min-width:64px;height:44px;border:2px solid #fff;border-radius:8px;font-weight:700;color:#fff}
 #balken{position:absolute;left:0;right:0;bottom:0;height:5px;background:#4a4a4a}
 #balken i{display:block;height:100%;width:0;background:var(--gelb);transition:width .3s}

@@ -2,12 +2,18 @@
 
 Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und fürs Handy. Beide entstehen aus denselben Daten.
 
-**Stand 31.12.2026:** Bezirk 6 West (Derendingen) ist fertig zum Testen. Offen: 16 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
+**Stand 01.01.2027:** Bezirk 6 West ist fertig, 5 West und 6 Ost sind gebaut und werden noch durchgesehen. Offen: 14 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
 
-- **Handy-Karte:** https://yhkhkj57n2-bit.github.io/gelbe-saecke/ (GitHub Pages, Ordner `docs/`)
-- **Druckkarte:** [docs/druck/Bezirk_6_West_2xA4.pdf](docs/druck/Bezirk_6_West_2xA4.pdf), zwei A4-Blätter quer, zusammengeklebt 297 × 401 mm
+| Bezirk | Wohneinheiten (geschätzt) | Hausnummern | Druckkarte |
+| --- | --- | --- | --- |
+| 5 West | 2.140 | 582 | [zwei A4-Blätter](docs/druck/Bezirk_5_West_2xA4.pdf), 1:4.200 |
+| 6 Ost | 3.100 | 719 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_6_Ost_2xA4.pdf), 1:4.850 |
+| 6 West | 2.370 | 829 | [zwei A4-Blätter](docs/druck/Bezirk_6_West_2xA4.pdf), zusammengeklebt 297 × 401 mm |
+
+**Handy-Karte:** https://yhkhkj57n2-bit.github.io/gelbe-saecke/ (GitHub Pages, Ordner `docs/`)
 
 ## Was die Handy-Karte kann
+- Bezirk wechseln: oben links auf den Namen tippen; Häkchen, Problemstellen und Verlauf bleiben je Bezirk getrennt
 - eigener Standort, Suche nach Straße und Hausnummer, läuft nach dem ersten Öffnen auch ohne Netz
 - Haus oder Straße antippen und auf „erledigt“ setzen, Fortschritt in Wohneinheiten
 - Marker: erledigte Straßen mit dem Finger nachfahren wie mit dem Stift auf Papier; der Strich rastet auf der Straße ein und endet am letzten erledigten Haus. Zurückwischen kürzt, dazu Radierer, „Nur eine Seite“ und Rückgängig
@@ -82,7 +88,7 @@ Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `bezirke.js` (Liste der Bezirke), `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
 | `firebase/regeln.js` | Regeln der Datenbank: wer darf was |
 | `test/` | Tests der Handy-Karte und der Regeln |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
@@ -109,8 +115,16 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 - `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen müssen leer sein.
 - `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst passen verschickte Stände nicht mehr.
 
+### Einen weiteren Bezirk anlegen
+1. Bezirksdatei `bezirke/<Kennung>.json` nach dem Muster der vorhandenen anlegen. `nachbarn` nennt die fertigen Nachbarbezirke: Deren Grenze wird übernommen, Lücken werden geschlossen, nichts überschneidet sich.
+2. Alle Schritte oben ausführen. Ist der Bezirk breiter als hoch, setzt `karte.blatt: "nebeneinander"` zwei A4-Blätter hochkant nebeneinander.
+3. Kontrollblatt bauen (`kontrolle.py`, `kontrollblatt.js`): neue Grenze auf der alten Karte. Erst nach der Durchsicht veröffentlichen.
+4. Kennung in `KARTEN` in `docs/programm/bezirke.js` eintragen, dann `node skripte/fassung.js`. Auswahl, Team-Reiter, Ablage ohne Netz und die Tests der Kartendaten richten sich danach.
+
+Die Adresse nennt den Bezirk (`?b=5_west`), ohne Angabe öffnet sich der zuletzt benutzte. Links von früher ohne Angabe öffnen weiter 6 West. Jedes Handy legt nur die Karten ab, die es geöffnet hat (je rund 2,5 MB).
+
 ### Problemstellen beschreiben
-In `bezirke/6_west.json` unter `problemstellen`: `haeuser` (Straße, wahlweise `nummern` oder `ohne`), `strassen` (deren Verlauf mit umrandet wird), wahlweise `schluss` (Lücken bis zu dieser Breite schließen, m) und `rand` (Abstand der Linie, m). Ein von Hand gezeichneter `umriss` geht vor.
+In `bezirke/6_west.json` unter `problemstellen`: `haeuser` (Straße, wahlweise `nummern` oder `ohne`), `strassen` (deren Verlauf mit umrandet wird), wahlweise `schluss` (Lücken bis zu dieser Breite schließen, m) und `rand` (Abstand der Linie, m), `bereich` (nur dieser Teil der Straße: x0, y0, x1, y1), `hinweis` (kurzer Zusatz, steht auch auf der Druckkarte). Ein von Hand gezeichneter `umriss` geht vor.
 
 ### Änderungen vom Handy übernehmen
 Die Nachricht aus „Teilen“ → „Stand als Nachricht schicken“ in eine Datei legen, dann:

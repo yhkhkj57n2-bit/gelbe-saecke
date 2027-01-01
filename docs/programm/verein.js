@@ -3,10 +3,9 @@
 // H: Bausteine und Anschlüsse aus app.js
 window.VEREIN = function (H) {
   'use strict';
-  const K = window.KONTO, { GS, BEZIRK, ADRESSE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke } = H, ORT = 'gelbe-saecke/verein', TAKT = 60000;
-  // Alle Teams heißen wie ihr Bezirk. KARTEN: Bezirke, deren Handy-Karte fertig ist (daten/bezirk-<Kennung>.json)
-  const TEAMS = [...['1 Nord', '1 Süd', '2 Ost', '2 West', '3', '4 Ost', '4 West', '5 Ost', '5 West', '6 Ost', '6 West', '7 Ost', '7 West', '8 Ost', '8 Mitte', '8 West', '9'].map((n) => [n.toLowerCase().replace(' ', '_').replace('ü', 'ue'), 'Bezirk ' + n]), ['hagelloch', 'Hagelloch'], ['hirschau', 'Hirschau'], ['sulzau', 'Sulzau']], KARTEN = ['6_west'], ZEIGE = [...TEAMS].sort((a, b) => KARTEN.includes(b[0]) - KARTEN.includes(a[0]));      // ZEIGE: Bezirke mit Karte zuerst
-  const bezirk = (b) => (TEAMS.find((t) => t[0] === b) || [b, b])[1], paar = (...l) => el('div', { className: 'paar' }, l), flach = (text, tun) => taste('rand flach', text, tun);
+  const K = window.KONTO, { TEAMS, KARTEN, name: bezirk } = window.BEZIRKE, { GS, BEZIRK, SEITE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke } = H, ORT = 'gelbe-saecke/verein', TAKT = 60000;
+  const ZEIGE = [...TEAMS].sort((a, b) => KARTEN.includes(b[0]) - KARTEN.includes(a[0]));      // Bezirke mit Karte zuerst
+  const paar = (...l) => el('div', { className: 'paar' }, l), flach = (text, tun) => taste('rand flach', text, tun);
 
   // ---------------------------------------------------------------- Wer ist im Verein, wer darf was? Auf dem Handy abgelegt, damit es auch ohne Netz stimmt
   // m = Mitglieder {Person: {name, seit}}, v = Verwalter {Person: true}, r = Rechte {Bezirk: {Person: leitung | bearbeiten | lesen | anfrage}}, f = Fortschritt {Bezirk: {t, e, g}}
@@ -187,7 +186,7 @@ window.VEREIN = function (H) {
 
   // ---------------------------------------------------------------- Verwaltung
   const rollen = (u) => [V.v[u] ? 'Verwalter' : null, ...TEAMS.filter(([b]) => /^(leitung|bearbeiten|lesen)$/.test(recht(b, u))).map(([b, n]) => ({ leitung: 'Leitung ', bearbeiten: '', lesen: 'liest ' }[recht(b, u)] + n))].filter(Boolean).join(', ');
-  const EINLADUNG = (k) => `Gelbe Säcke Tübingen: unsere Karte fürs Handy.\n1. Link antippen und Konto anlegen (Vorname, Mailadresse, Passwort).\n2. In der Bestätigungsmail den Link antippen.\n3. Unter „Team“ Deinen Bezirk suchen und auf „Mitmachen“ tippen.\nVereinskennwort: ${k}\n${ADRESSE}#v=${encodeURIComponent(k)}`;
+  const EINLADUNG = (k) => `Gelbe Säcke Tübingen: unsere Karte fürs Handy.\n1. Link antippen und Konto anlegen (Vorname, Mailadresse, Passwort).\n2. In der Bestätigungsmail den Link antippen.\n3. Unter „Team“ Deinen Bezirk suchen und auf „Mitmachen“ tippen.\nVereinskennwort: ${k}\n${SEITE}#v=${encodeURIComponent(k)}`;
   // Vereinskennwort ansehen, ändern, Einladung verschicken; erstes: direkt nach der Gründung
   async function kennwortBlatt(erstes) {
     let k = null; blatt(erstes ? 'Du bist der Verwalter' : 'Einladen', [satz('Einen Moment …')], { art: 'team', hoch: true }); if (!erstes) { try { k = await K.lies('intern/kennwort'); } catch (e) { blatt('Einladen', [satz(grund(e)), flach('Zurück', () => teamsBlatt())], { art: 'team', hoch: true }); return; } }
@@ -220,7 +219,7 @@ window.VEREIN = function (H) {
   function datenschutzBlatt(zurueck) { blatt('Datenschutz', [datenschutz(), taste('rand', 'Zurück', zurueck)], { art: 'konto', hoch: true }); }
 
   return {
-    drin, darf, leitet, verwalter, recht, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
+    drin, darf, leitet, verwalter, recht, kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : 'Nur lesen', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
     // Beim Öffnen der Karte: Rechte auffrischen oder an das erinnern, was noch fehlt
     start: async () => { if (!ich()) return; if (!ich().r) melde('Bitte noch einmal anmelden, dann geht es im Team weiter.', ['Anmelden', weiter], 20000); else if (drin()) hole(true); else if (ich().stufe !== 'mail') melde('Dein Konto ist noch nicht fertig.', ['Weiter', weiter], 20000); else if (!(await pruefeMail(true)) && ich() && !drin()) melde('Deine Mailadresse ist noch nicht bestätigt.', ['Ansehen', mailBlatt], 20000); },
     // Einladung mit dem Vereinskennwort (#v=…)

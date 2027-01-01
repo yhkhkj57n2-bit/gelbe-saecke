@@ -12,8 +12,8 @@
     return e;
   }
   const taste = (klasse, text, tun, mehr) => el('button', { type: 'button', className: klasse, onclick: tun, ...mehr }, ...[text].flat().map((z) => (typeof z === 'string' ? z.replace(/ …$/, '\u00a0…') : z))), satz = (text, klasse) => el('p', { className: klasse || '' }, text), leise = (text) => satz(text, 'leise');
-  const BEZIRK = (/^[0-9a-z_]{1,30}$/.exec(new URLSearchParams(location.search).get('b') || '') || ['6_west'])[0], FASSUNG = 2;
-  const ADRESSE = location.origin + location.pathname + (BEZIRK === '6_west' ? '' : '?b=' + BEZIRK), ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', GEFRAGT = ALT + '/gefragt', ERSTER = 'gelbe-saecke/start', ANSICHT = 'gelbe-saecke/ansicht', KENNUNG = document.documentElement.dataset.fassung || '';
+  const ZULETZT = 'gelbe-saecke/bezirk', gemerkt = (() => { try { return localStorage.getItem(ZULETZT); } catch (e) { return null; } })(), WUNSCH = new URLSearchParams(location.search).get('b') || location.hash, BEZIRK = BEZIRKE.welcher(location.search, location.hash, gemerkt), FASSUNG = 2;
+  const SEITE = location.origin + location.pathname, ADRESSE = SEITE + '?b=' + BEZIRK, ALT = 'gelbe-saecke/' + BEZIRK, ABLAGE = ALT + '/2', CODE = ALT + '/team', GEFRAGT = ALT + '/gefragt', ERSTER = 'gelbe-saecke/start', ANSICHT = 'gelbe-saecke/ansicht', KENNUNG = document.documentElement.dataset.fassung || '';
   const IPHONE = navigator.standalone !== undefined && navigator.maxTouchPoints > 0, WEBAPP = IPHONE && navigator.standalone === true;      // WEBAPP: vom Home-Bildschirm als eigene App gestartet
   if (IPHONE) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }       // sonst legt das iPhone die Karte als App ab, und dort sperrt es den Standort
   const FARBE = { rot: '#c1121f', gruen: '#1f7a33', blau: '#0b57d0' };
@@ -575,8 +575,8 @@
   const sicher = (titel, text, ja, tun) => blatt(titel, [satz(text), taste('rot', ja, tun), taste('rand', 'Nein', () => zu())]);
   function alleHaken(alle) { const l = D.e.filter((e) => GS.da(stand, e)); if (!l.length) { melde('Es ist noch nichts abgehakt.'); return; } sicher('Alle Häkchen löschen?', alle ? 'Damit sind bei allen im Team alle Straßen wieder offen.' : 'Am besten vorher den Stand teilen, dann gibt es eine Sicherung.', 'Ja, alle Häkchen löschen', () => { const z = tat(() => setze(l, 0), { g: true }); zu(); melde('Alle Straßen sind wieder offen', ['Rückgängig', z], 10000); }); }
   function vereinAn() {
-    verein = VEREIN({ GS, BEZIRK, ADRESSE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen, nachrichtBlatt, zeichen: teamZeichen, offen: () => offen, imModus: () => !!modus, wechsel: () => { umstellen(); if (laufV && lageV.art === 'abgemeldet' && !verein.abgelaufen()) laufV.jetzt(); teamZeichen(); frischen(); },
-      fortschritt: () => GS.fortschritt(D, stand), gemeinsam: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen(), oeffne: (b) => { location.href = location.pathname + '?b=' + b; }, altesTeam: () => !!team, altesVerlassen: verlassenBlatt, zuruecksetzen: () => alleHaken(true), namenDa: () => GS.namenDa(stand) || verlauf.da(),
+    verein = VEREIN({ GS, BEZIRK, SEITE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen, nachrichtBlatt, zeichen: teamZeichen, offen: () => offen, imModus: () => !!modus, wechsel: () => { umstellen(); if (laufV && lageV.art === 'abgemeldet' && !verein.abgelaufen()) laufV.jetzt(); teamZeichen(); frischen(); },
+      fortschritt: () => GS.fortschritt(D, stand), gemeinsam: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen(), oeffne, altesTeam: () => !!team, altesVerlassen: verlassenBlatt, zuruecksetzen: () => alleHaken(true), namenDa: () => GS.namenDa(stand) || verlauf.da(),
       namenLoeschen: () => sicher('Namen und Verlauf löschen?', 'Entfernt bei allen, wer wann was erledigt, geöffnet oder geändert hat. Häkchen, Kommentare und die letzte Uhrzeit bleiben. Gedacht für das Ende der Aktion; rückgängig machen lässt es sich nicht.', 'Ja, löschen', async (e) => { const k = e.target; k.disabled = true; try { await verlauf.leeren(); } catch (x) { k.disabled = false; melde(netzfehler); return; } tat(() => { GS.ohneNamen(stand); }, { ohne: true }); zu(); melde('Namen und Verlauf sind gelöscht.'); }),
       altesBeenden: () => sicher('Bisheriges Team beenden?', 'Löscht den gemeinsamen Stand des Teams mit dem Code. Alles daraus ist im neuen Team. Wer noch kein Konto hat, bekommt auf seiner Karte Bescheid.', 'Ja, beenden', async (e) => { const k = e.target; k.disabled = true; try { if (team.art !== 'gut' || lageV.art !== 'gut') throw new Error('offen'); await TEAM.loesche(await TEAM.oeffne(team.code, BEZIRK)); teamEnde(); verein.teamBlatt(BEZIRK); melde('Bisheriges Team beendet und dort alles gelöscht.', null, 9000); } catch (x) { k.disabled = false; melde(x.message === 'offen' ? 'Es wird gerade noch abgeglichen. Bitte gleich noch einmal versuchen.' : netzfehler); } }) });
   }
@@ -645,7 +645,7 @@
     const m = M.hin([x, y]); map.getSource('genau').setData(g > 12 && g < 800 ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 49 }, (_, i) => M.her([m[0] + g * Math.cos(i * Math.PI / 24), m[1] + g * Math.sin(i * Math.PI / 24)]))] } } : LEER);
     // Draußen: einmal melden, Karte stehen lassen. Kommt danach eine Ortung im Bezirk (die erste ist oft ungenau), springt die Karte dorthin.
     const wechsel = erst || ort.drin !== drin; ort.drin = drin;
-    if (!drin) { if (wechsel) { const k = FORM.kasten(D.grenze.map(M.hin)), d = Math.hypot(Math.max(k[0] - m[0], 0, m[0] - k[2]), Math.max(k[1] - m[1], 0, m[1] - k[3])); melde(`Du bist gerade ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m'} vom Bezirk entfernt.`, null, 7000); } return; }
+    if (!drin) { if (wechsel) { const k = FORM.kasten(D.grenze.map(M.hin)), d = Math.hypot(Math.max(k[0] - m[0], 0, m[0] - k[2]), Math.max(k[1] - m[1], 0, m[1] - k[3])); melde(`Du bist gerade ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m'} vom Bezirk entfernt.`, ['Bezirk wechseln', () => bezirkBlatt()], 7000); } return; }
     if (ort.folgt && !modus) map.easeTo({ center: [x, y], zoom: wechsel ? Math.max(map.getZoom(), 17) : map.getZoom(), offset: [0, -blattHoehe() / 2], duration: wechsel ? 900 : 500 }, { selbst: true });
   }
   // iPhone: als App vom Home-Bildschirm wird der Standort oft gesperrt, in Safari geht er. Das Symbol soll deshalb Safari öffnen.
@@ -658,6 +658,17 @@
     blatt(standort ? 'Standort gesperrt' : 'Auf den Home-Bildschirm', i, { hoch: true, art: 'iphone' });
   }
 
+  // ---------------------------------------------------------------- Bezirk wechseln
+  const oeffne = (b) => { location.href = location.pathname + '?b=' + b; }, datenVon = (b) => new URL(`daten/bezirk-${b}.json`, location.href).href, liegtHier = async (b) => { try { return !!(await caches.match(datenVon(b))); } catch (e) { return false; } };
+  // erstes: wer die Karte ohne Bezirk in der Adresse zum ersten Mal öffnet, sucht ihn zuerst aus
+  function bezirkBlatt(erstes) {
+    waehle(null); const mitTeam = verein && verein.drin(), ohneNetz = navigator.onLine === false, reihe = (b) => {
+      const hier = b === BEZIRK && !erstes, zeile = [hier ? 'Gerade offen' : '', mitTeam ? verein.kurzstand(b) : ''].filter(Boolean).join(' · '), klein = el('small', {}, zeile), k = el('button', { type: 'button', onclick: () => { if (b !== BEZIRK) oeffne(b); else if (erstes) { merke(ZULETZT, b); infoBlatt(true); } else zu(); } }, el('span', {}, el('b', {}, BEZIRKE.name(b)), klein)), li = el('li', { className: 'bezirk' + (hier ? ' hier' : '') }, k);
+      if (ohneNetz && b !== BEZIRK) liegtHier(b).then((da) => { if (!da) { k.disabled = true; li.classList.add('grau'); klein.textContent = 'Braucht beim ersten Öffnen Netz'; } }); return li;
+    };
+    blatt(erstes ? 'Gelbe Säcke Tübingen' : 'Bezirk wechseln', [erstes ? satz('Welchen Bezirk verteilst Du?') : null, el('ul', { className: 'liste' }, BEZIRKE.KARTEN.map(reihe)), leise(erstes ? 'Wechseln geht jederzeit: oben links auf den Namen des Bezirks tippen. Weitere Bezirke folgen.' : 'Häkchen und Problemstellen bleiben in jedem Bezirk gespeichert. Weitere Bezirke folgen.')], { art: 'bezirk', neu: () => bezirkBlatt(erstes) });
+  }
+
   // ---------------------------------------------------------------- Info
   function infoBlatt(erstes) {
     const linie = (svg, t) => { const d = el('div', { className: 'zeichen' }); const s = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 24">${svg}</svg>`, 'image/svg+xml').documentElement; d.append(document.importNode(s, true), el('span', {}, t)); return d; };
@@ -666,7 +677,7 @@
       linie('<path transform="translate(11)" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3.2 2" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>', '„Verlauf“: wer wann was erledigt oder entfernt hat, mit einer Taste zum Wiederherstellen.')];
     if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe.filter((_, i) => i !== 2 && i !== 6), leise(gemeinsam() ? 'Testversion. Dein Standort bleibt immer auf Deinem Handy.' : 'Testversion. Alles bleibt auf Deinem Handy, bis Du es teilst.'), taste('blau', 'Los geht’s', () => zu()), verein && !verein.drin() ? taste('rand', 'Konto anlegen oder anmelden', () => verein.reiter()) : null], { art: 'start' }); merke(ERSTER, '1'); return; }
     const datum = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), aufnahme = D.luftbild ? `, aufgenommen am ${D.luftbild.map(datum).join(' und ')}` : '';
-    const netz = leise(''); if ('caches' in window) caches.match(new URL(`daten/bezirk-${BEZIRK}.json`, location.href).href).then((r) => { netz.textContent = r ? 'Die Karte ist auf diesem Handy gespeichert und läuft auch ohne Netz.' : ''; }).catch(() => {});
+    const netz = leise(''); if ('caches' in window) liegtHier(BEZIRK).then((r) => { netz.textContent = r ? 'Die Karte ist auf diesem Handy gespeichert und läuft auch ohne Netz.' : ''; });
     const eigene = Object.keys(stand.a).filter((i) => stand.a[i][0]), alle = gemeinsam() ? ' Das gilt für das ganze Team.' : '', vorn = art === 'eigen' || verein.leitet(BEZIRK);      // im Team mit Konto setzt nur der Teamleiter zurück
     blatt('Info', [D.druck ? el('a', { className: 'knopf dino', href: 'druck/' + D.druck, target: '_blank', rel: 'noopener' }, el('img', { src: 'bild/dino.svg', alt: '' }), el('span', {}, 'Karte zum Ausdrucken ', el('small', {}, '(PDF, 2 × A4)'))) : null, IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, linie('<path d="M23 2 9 9l14 7 14-7zM9 13l14 7 14-7" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>', '„Luftbild“ rechts am Rand: dieselbe Karte auf dem Foto. Lädt übers Netz, rund 0,3 MB je Bildschirm. Was Du schon angesehen hast, geht auch ohne Netz.'), netz,
       el('h3', {}, 'Wohneinheiten'), leise('Geschätzt aus dem Zensus 2022: Bekannt ist die Zahl der Wohnungen je 100-Meter-Feld, verteilt nach Größe und Art der Häuser. In der Summe passt das gut, beim einzelnen Haus kann es danebenliegen. Neubauten seit 2022 können fehlen.'),
@@ -690,6 +701,7 @@
   async function los() {
     const warte = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
     const r = await fetch(`daten/bezirk-${BEZIRK}.json?f=${KENNUNG}`); if (!r.ok) throw new Error('Daten'); D = await r.json(); if (D.fassung !== FASSUNG) throw new Error('Fassung');
+    if (!/[?&]b=/.test(location.search)) history.replaceState(history.state, '', location.pathname + '?b=' + BEZIRK + location.hash); const neuHier = !gemerkt && !WUNSCH && !merke(ERSTER); if (!neuHier) merke(ZULETZT, BEZIRK);      // Lesezeichen und Symbol auf dem Home-Bildschirm öffnen so immer diesen Bezirk
     M = vermessen(); if (window.KONTO && KONTO.an) vereinAn(); const alt = !merke(ABLAGE) && merke(ALT); if (alt) { stand = laden(); speichern(); } art = artJetzt(); stand = laden(); verlaufAn(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
     if (document.fonts) await warte(Promise.all(['500 20px "Karte Medium"', '600 20px "Karte Semibold"', '700 20px "Karte Bold"', '500 20px "Karte Medium Italic"'].map((f) => document.fonts.load(f, 'Aß1'))), 4000);
     const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s);
@@ -698,13 +710,14 @@
     await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
     map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
     verlauf.schweben(map); luftbildAn(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c); vereinStart(); teamZeichen();
-    if (!ausAdresse() && !merke(ERSTER)) infoBlatt(true); if (verein) verein.start();
+    if (!ausAdresse() && !merke(ERSTER)) { if (neuHier) bezirkBlatt(true); else infoBlatt(true); } if (verein) verein.start();
   }
-  $('k-zu').onclick = () => zu(); $('k-info').onclick = $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-verlauf').onclick = () => verlauf.reiter(); $('k-teilen').onclick = () => teilenBlatt(); $('k-marker').onclick = markerModus;
+  $('k-zu').onclick = () => zu(); $('k-bezirk').onclick = () => (offen === 'bezirk' ? zu() : bezirkBlatt()); $('k-info').onclick = $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-verlauf').onclick = () => verlauf.reiter(); $('k-teilen').onclick = () => teilenBlatt(); $('k-marker').onclick = markerModus;
   // Tastatur offen: So viel Platz unter dem Blatt lassen, dass sich jedes Feld und jede Taste darüberschieben lässt
   if (window.visualViewport) { const v = window.visualViewport, f = () => { const h = document.documentElement.clientHeight - v.height - v.offsetTop; document.documentElement.style.setProperty('--tastatur', (v.scale > 1.01 || h < 80 ? 0 : Math.round(h)) + 'px'); }; v.addEventListener('resize', f); v.addEventListener('scroll', f); }
   $('k-ort').onclick = ortTaste; $('k-nah').onclick = () => map.zoomIn(); $('k-weit').onclick = () => map.zoomOut();
-  los().catch((e) => { console.error(e); const l = $('laden') || document.body.appendChild(el('div', { id: 'laden' })); l.replaceChildren(el('div', {}, satz(e.message === 'Fassung' ? 'Es gibt eine neue Fassung der Karte. Bitte einmal mit gutem Netz neu laden.' : 'Die Karte lässt sich auf diesem Gerät nicht anzeigen.'), taste('blau', 'Neu laden', () => location.reload()), el('a', { className: 'knopf', href: 'druck/' + (D && D.druck || 'Bezirk_6_West_2xA4.pdf') }, 'Karte als PDF öffnen'))); });
+  los().catch((e) => { console.error(e); const l = $('laden') || document.body.appendChild(el('div', { id: 'laden' })); const fehlt = !D && navigator.onLine === false, andere = el('div', {}); if (fehlt) for (const b of BEZIRKE.KARTEN) if (b !== BEZIRK) liegtHier(b).then((da) => { if (da) andere.append(taste('rand', BEZIRKE.name(b) + ' öffnen', () => oeffne(b))); });      // ohne Netz geht nur, was schon auf dem Handy liegt
+    l.replaceChildren(el('div', {}, satz(fehlt ? `Ohne Netz: Die Karte von ${BEZIRKE.name(BEZIRK)} ist noch nicht auf diesem Handy. Bitte einmal mit Netz öffnen.` : e.message === 'Fassung' ? 'Es gibt eine neue Fassung der Karte. Bitte einmal mit gutem Netz neu laden.' : 'Die Karte lässt sich auf diesem Gerät nicht anzeigen.'), taste('blau', 'Neu laden', () => location.reload()), andere, fehlt ? null : el('a', { className: 'knopf', href: 'druck/' + BEZIRKE.druck(BEZIRK) }, 'Karte als PDF öffnen'))); });
 
   // ---------------------------------------------------------------- Neue Fassung
   // Das Handy lädt eine neue Fassung im Hintergrund ganz herunter (sw.js). Direkt nach dem Öffnen wechselt die Karte von selbst, mittendrin nur auf Tipp.
@@ -718,7 +731,8 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', async () => {
     const sw = navigator.serviceWorker; sw.addEventListener('controllerchange', () => { if (neuLaden) location.reload(); });
     try {
-      const a = await sw.register('sw.js'); if (!a) return; const da = (w) => { if (w && sw.controller) neueFassung(w); }; let zuletzt = Date.now();
+      const a = await sw.register('sw.js'); if (!a) return; sw.ready.then((r) => r.active.postMessage({ karte: BEZIRK })).catch(() => {});      // die Karte dieses Bezirks fürs nächste Mal ablegen
+      const da = (w) => { if (w && sw.controller) neueFassung(w); }; let zuletzt = Date.now();
       a.addEventListener('updatefound', () => { const w = a.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') da(w); }); }); da(a.waiting);
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - zuletzt > 1800000) { zuletzt = Date.now(); a.update().catch(() => {}); } });      // lange offene Karte
     } catch (e) { /* ohne geht es auch, nur nicht ohne Netz */ }

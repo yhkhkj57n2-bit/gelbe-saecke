@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-fassung="983486baaa">
+<html lang="de" data-fassung="b088b5910d">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,14 +11,14 @@
 <meta name="format-detection" content="telephone=no, date=no, address=no">
 <title>Gelbe Säcke Tübingen</title>
 <meta name="description" content="Verteilkarte Gelbe Säcke, Tübingen (Testversion)">
-<meta property="og:title" content="Gelbe Säcke, Bezirk 6 West">
+<meta property="og:title" content="Gelbe Säcke Tübingen">
 <meta property="og:description" content="Verteilkarte fürs Handy (Testversion)">
 <meta name="apple-mobile-web-app-title" content="Gelbe Säcke">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="bild/zeichen-192.png">
 <link rel="apple-touch-icon" href="bild/zeichen-180.png">
 <link rel="stylesheet" href="lib/maplibre-gl-5.24.2/maplibre-gl.css">
-<link rel="stylesheet" href="programm/stil.css?f=983486baaa">
+<link rel="stylesheet" href="programm/stil.css?f=b088b5910d">
 </head>
 <body>
 <div id="karte"></div>
@@ -27,7 +27,7 @@
 <div id="schwebe" aria-hidden="true" hidden></div>
 
 <header id="kopf">
-  <div id="kopftext"><strong id="bezirk">Gelbe Säcke</strong><span id="stand"></span></div>
+  <button id="k-bezirk" type="button" aria-label="Bezirk wechseln" aria-describedby="bezirk stand"><strong id="bezirk">Gelbe Säcke</strong><span id="stand"></span></button>
   <button id="k-info" type="button">Info</button>
   <div id="balken"><i></i></div>
 </header>
@@ -59,15 +59,16 @@
 <div id="laden"><p>Karte wird geladen …</p></div>
 
 <script src="lib/maplibre-gl-5.24.2/maplibre-gl.js"></script>
-<script src="programm/logik.js?f=983486baaa"></script>
-<script src="programm/formen.js?f=983486baaa"></script>
-<script src="programm/marker.js?f=983486baaa"></script>
-<script src="programm/team.js?f=983486baaa"></script>
-<script src="programm/luftbild.js?f=983486baaa"></script>
-<script src="programm/dienst.js?f=983486baaa"></script>
-<script src="programm/konto.js?f=983486baaa"></script>
-<script src="programm/verein.js?f=983486baaa"></script>
-<script src="programm/verlauf.js?f=983486baaa"></script>
-<script src="programm/app.js?f=983486baaa"></script>
+<script src="programm/bezirke.js?f=b088b5910d"></script>
+<script src="programm/logik.js?f=b088b5910d"></script>
+<script src="programm/formen.js?f=b088b5910d"></script>
+<script src="programm/marker.js?f=b088b5910d"></script>
+<script src="programm/team.js?f=b088b5910d"></script>
+<script src="programm/luftbild.js?f=b088b5910d"></script>
+<script src="programm/dienst.js?f=b088b5910d"></script>
+<script src="programm/konto.js?f=b088b5910d"></script>
+<script src="programm/verein.js?f=b088b5910d"></script>
+<script src="programm/verlauf.js?f=b088b5910d"></script>
+<script src="programm/app.js?f=b088b5910d"></script>
 </body>
 </html>

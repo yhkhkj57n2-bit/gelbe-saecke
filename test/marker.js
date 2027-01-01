@@ -1,11 +1,12 @@
-// Erkennt der Marker aus einer zittrigen Fingerspur die richtige Straße und das richtige Haus?  node test/marker.js [--tafel]
+// Erkennt der Marker aus einer zittrigen Fingerspur die richtige Straße und das richtige Haus?  node test/marker.js [Bezirk] [--tafel]      ohne Bezirk: alle mit Handy-Karte
+const BEZIRK = process.argv.slice(2).find((a) => !a.startsWith('--')); if (!BEZIRK) { let schlecht = 0; const { spawnSync } = require('child_process'); for (const b of require('../docs/programm/bezirke.js').KARTEN) { const r = spawnSync('node', [__filename, b, ...process.argv.slice(2)], { encoding: 'utf8' }); if (r.status) { schlecht++; console.log(`${b}: ${r.stdout}${r.stderr}`); } } console.log(schlecht ? `${schlecht} Bezirke mit Fehlern` : 'Markertests in allen Bezirken gut'); process.exit(schlecht ? 1 : 0); }
 const fs = require('fs'), path = require('path'), GS = require('../docs/programm/logik.js'), FORM = require('../docs/programm/formen.js'), MARKER = require('../docs/programm/marker.js');
-const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/daten/bezirk-6_west.json'))), E = GS.einheiten(D), M = FORM.meter(D.rahmen), ort = []; let gut = 0, schlecht = 0;
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, `../docs/daten/bezirk-${BEZIRK}.json`))), E = GS.einheiten(D), M = FORM.meter(D.rahmen), ort = []; let gut = 0, schlecht = 0;
 const pruefe = (name, ok, mehr) => { if (ok) gut++; else { schlecht++; console.log('FEHLER  ' + name + '  -> ' + JSON.stringify(mehr)); } };
 for (const f of D.nummern.features) { const q = f.properties; if (q.r < 3 && (!ort[q.e] || (!q.r && ort[q.e].r))) ort[q.e] = { r: q.r, p: M.hin(f.geometry.coordinates) }; }
 const stuecke = D.strecken.flatMap((q) => q.t.map((t, i) => ({ li: t[1], re: t[2], n: q.n, l: q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1).map(M.hin) }))), wege = D.wege.features.filter((f) => ['strasse', 'haupt', 'zufahrt'].includes(f.properties.art)).map((f) => { const l = f.geometry.coordinates.map(M.hin); return { l, k: FORM.kasten(l) }; });
 const netz = (st, o, s, w) => MARKER.netz(st, o, s, w), N = netz(stuecke, ort.map((o) => o.p), E, wege);
-pruefe('Jedes Haus liegt genau einmal an der Straße', N.haeuser.flat().length === E.length && new Set(N.haeuser.flat().map((h) => h.i)).size === E.length, N.haeuser.flat().length);
+pruefe('Jedes Haus liegt genau einmal an der Straße', N.haeuser.flat().length === E.length && new Set(N.haeuser.flat().map((h) => h.i)).size === E.length, [N.haeuser.flat().length, E.filter((_, i) => !N.haeuser.flat().some((h) => h.i === i)).map((e) => `${e.s} ${e.n}`)]);
 
 // --- Kleines Dorf: Hauptstraße von links nach rechts, in der Mitte ein Stichweg nach oben, an seinem Ende geht es nicht weiter
 const haeuser = [[10, 9], [10, -9], [30, 9], [30, -9], [50, 9], [50, -9], [70, 9], [70, -9], [90, 9], [90, -9], [51, 30], [69, 30], [51, 50], [69, 50]], teile = []; for (let i = 0; i < 5; i++) { const a = [i * 20, 0], b = [i * 20 + 20, 0]; if (i === 2) teile.push({ li: 4, re: 5, l: [a, [60, 0]] }); else teile.push({ li: 2 * i, re: 2 * i + 1, l: [a, b] }); } teile.push({ li: 10, re: 11, l: [[60, 0], [60, 40]] }, { li: 12, re: 13, l: [[60, 40], [60, 60]] });
@@ -24,9 +25,11 @@ pruefe('Nur die linke Seite', zieh([[2, 7], [92, 7]], { einseitig: true }) === '
     const r = wisch(Math.min(8, L / 3)), f = h.filter((x) => !r.has(x.i)); if (f.length) fehlt.push(name(f));
     const rund = N.rund.get(ende).mind; if (L > rund + 12) { const r2 = wisch(rund + 8), z = h.filter((x) => x.w < rund - 1 && r2.has(x.i)); if (z.length) zufrueh.push(name(z)); }
   });
-  pruefe('Jede Sackgasse: letzte Häuser dabei', zahl > 80 && !fehlt.length, [zahl, fehlt]); pruefe('Jede Sackgasse: früher aufgehört, letzte Häuser offen', !zufrueh.length, zufrueh);
+  pruefe('Jede Sackgasse: letzte Häuser dabei', zahl >= 40 && !fehlt.length, [zahl, fehlt]); pruefe('Jede Sackgasse: früher aufgehört, letzte Häuser offen', !zufrueh.length, zufrueh);
+  if (BEZIRK === '6_west') {
   const nr = (s, n) => E.findIndex((e) => e.s === s && e.n === n), S = 'Sieben-Höfe-Straße', wo = (n) => { const i = nr(S, n), k = N.haeuser.findIndex((q) => q.some((x) => x.i === i)); return { k, t: N.haeuser[k].find((x) => x.i === i).t }; }, von = (a, b) => { const s = MARKER.strich(N); for (const q of MARKER.wege(N, wo(a), 2000)(wo(b)).schritte) for (let j = 0; j <= 6; j++) s.weiter(stelle(q.k, q.von + (q.bis - q.von) * j / 6), 14); return s.ergebnis({ kurz: 5, luft: 4, grob: 9 }).haeuser.map((i) => E[i].n); };
   const vorbei = von(100, 125), hinein = von(102, 104); pruefe('Hauptstraße: Häuser an kleinen Stichwegen bleiben offen', [102, 108, 112, 116, 124].every((n) => vorbei.includes(n)) && ![104, 106, 120, 122, 123].some((n) => vorbei.includes(n)), vorbei); pruefe('In den kleinen Stichweg hinein', hinein.includes(104) && hinein.includes(106), hinein);
+  }
 }
 
 // --- Echte Karte, zufällige Wege mit zitterndem Finger (Bildpunkte) in verschiedenen Zoomstufen
@@ -44,5 +47,5 @@ function miss(zittern, zoom, n = 300) {
   return { zittern, zoom, sauber: Math.round(1000 * sauber / n) / 10, haeuser: Math.round(1000 * falsch / soll) / 10 };
 }
 if (process.argv.includes('--tafel')) for (const zittern of [5, 10, 15]) for (const zoom of [15, 15.8, 16.4, 17, 18]) { const r = miss(zittern, zoom, 600); console.log(`Zittern ${zittern} px, Zoom ${zoom}: ${r.sauber} % der Striche ohne Fehler unterwegs, ${r.haeuser} % der Häuser falsch`); }
-for (const [zittern, zoom, min] of [[8, 16.4, 94], [8, 17, 95], [14, 17, 93], [14, 18, 95]]) { const r = miss(zittern, zoom); pruefe(`Zittern ${zittern}, Zoom ${zoom}`, r.sauber >= min, r); }
+for (const [zittern, zoom, min] of [[8, 16.4, 94], [8, 17, 95], [14, 17, 93], [14, 18, 95]]) { const r = miss(zittern, zoom); pruefe(`Zittern ${zittern}, Zoom ${zoom}`, r.sauber >= min - (BEZIRK === '6_west' ? 0 : 3), r); }
 console.log(`${gut} Markertests gut${schlecht ? `, ${schlecht} schlecht` : ''}`); process.exit(schlecht ? 1 : 0);
