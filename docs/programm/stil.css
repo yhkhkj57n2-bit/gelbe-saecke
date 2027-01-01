@@ -168,6 +168,10 @@ ul.liste li.person{flex-wrap:wrap;align-items:center;justify-content:space-betwe
 .wahl button+button{border-left:1px solid var(--linie)}
 .wahl .an{background:var(--tinte);color:#fff;font-weight:700}
 .wahl.wartet{opacity:.5}
+.voll .wahl{margin-bottom:12px}
+.voll .wahl button{flex:1}
+.mitschicken{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
+.mitschicken small{display:block;color:#555;font-size:15.5px;line-height:1.25}
 .bitte{margin:8px 0 0;padding:10px 14px 14px;border:2px solid var(--blau);border-radius:12px;background:#f2f7ff}
 #blattinhalt .bitte p{margin:0}
 .bitte .paar button{min-height:48px;font-size:17.5px;padding:6px}

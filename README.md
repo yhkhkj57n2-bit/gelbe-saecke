@@ -42,6 +42,7 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Gesamtkarte: weit herauszoomen oder „Alle“ antippen zeigt alle Bezirke mit Bearbeitungsstand, im eigenen Bezirk sind die Nachbarn samt Stand blass zu sehen
 - Papierkarte: Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Info oder Team → Bezirk → „Ganzen Bezirk als erledigt melden …“)
 - Teams: Mit einem Konto haben alle denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
+- Feedback geben (unter „Info“): Fehler, Karte oder Idee, auf Wunsch mit Kartenausschnitt
 - ohne Konto geht die Karte auch, dann nur für einen selbst; der Stand lässt sich als Nachricht mit Link verschicken
 
 Ohne Konto bleibt alles auf dem Handy, bis es jemand verschickt. Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
@@ -92,6 +93,14 @@ Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verla
 - Wer sich innerhalb von zwei Minuten selbst korrigiert, hinterlässt in der Liste keine Zeile. Mehrere Schritte in derselben Straße werden zu einer Zeile.
 - Ohne Konto bleibt der Verlauf auf dem Handy. Höchstens 1500 Einträge hebt es auf.
 - Stehen in Firebase noch Regeln ohne `verlauf`, läuft der Abgleich des Standes trotzdem. Die Einträge warten auf dem Handy und gehen hinaus, sobald die neuen Regeln gelten.
+
+### Feedback
+Unter „Info“ → „Feedback geben“ (`docs/programm/feedback.js`). Mit Konto landet es in der Datenbank unter `feedback/<Kennung>`, ohne Netz wartet es auf dem Handy und geht später von selbst hinaus.
+
+- Lesen, als erledigt markieren und löschen können es nur Verwalter. Bei ihnen zeigt „Team“ die Zahl der offenen Rückmeldungen, neue meldet die Karte beim Öffnen und solange sie offen ist jede Minute. Die Liste steht unter Team → Verwaltung → „Feedback“.
+- Eine Meldung auf das gesperrte Handy gibt es nicht, dafür bräuchte Firebase einen bezahlten Tarif. Wenn es eilt, bietet die Karte nach dem Abschicken zusätzlich eine fertige Mail an die Adresse `feedback` aus `dienst.js` an. Ohne Konto geht es nur so.
+- Mit dabei sind Kurzkennung, Uhrzeit, Bezirk, Gerätetyp und Fassung der Karte, auf Wunsch der Kartenausschnitt. Ist der eigene Standort eingeschaltet, steht dieser Wunsch von selbst auf „Nein“.
+- Stehen in Firebase noch Regeln ohne `feedback`, sagt die Karte das beim Abschicken und bietet die Mail an. Das Feedback wartet und kommt nach, sobald die neuen Regeln gelten.
 
 ### Bisheriges Team mit Code
 Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen) steht nur in der Einladung, gespeichert wird nur Verschlüsseltes (AES-GCM). Ein laufendes Team arbeitet weiter. Sobald dessen Teamleiter ein Konto hat, wandert der Stand ins neue Team, und sein Handy gleicht beide ab, bis er unter Team → Bezirk „Bisheriges Team beenden“ wählt. Das löscht den alten Stand. Danach können dieser Teil von `team.js` und die Adresse des Strom-Beraters in `docs/index.html` weg.

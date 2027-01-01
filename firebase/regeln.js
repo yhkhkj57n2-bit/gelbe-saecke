@@ -13,6 +13,7 @@
 // verlauf/<bezirk>/<Kennung>       {t, z, von, d} ein Eintrag je Änderung: wer hat wann was erledigt, wieder geöffnet, geändert (verlauf.js). Kommt nur dazu, ändert sich nie;
 //                                  von = erste sechs Zeichen der Person. Leeren kann ihn der Teamleiter, und nur als Ganzes.
 // fortschritt/<bezirk>             {t, e, g} erledigte und alle Wohneinheiten, für die Liste der Teams
+// feedback/<Kennung>               {t, von, art, text, bezirk, geraet, karte, ok} Rückmeldung zur App. Schreiben darf jedes Mitglied, lesen, als erledigt markieren (ok) und löschen nur der Verwalter.
 const wo = (p, wer = 'auth.uid') => `root.child('${p}').child(${wer})`, DA = 'auth != null', ICH = `${DA} && auth.uid === $uid`, MITGLIED = `${DA} && ${wo('mitglieder')}.exists()`, VERWALTER = `${DA} && ${wo('verwaltung')}.exists()`, FREI = `!${wo('gesperrt')}.exists()`;
 const VERSUCH = `${wo('eintritt')}.child('k').val()`, RECHT = "root.child('rechte').child($team).child(auth.uid).val()", BEZIRK = '$team.matches(/^[0-9a-z_]{1,20}$/)', NICHTS = { '.validate': false };
 const NAME = '/^[^0-9@._%+]{2,20}$/', SCHREIBT = `${MITGLIED} && newData.exists() && (${RECHT} === 'leitung' || ${RECHT} === 'bearbeiten')`;
@@ -60,6 +61,14 @@ const regeln = (gruender) => {
         t: { '.validate': 'newData.val() === now' }, z: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() < 4000000000' }, von: { '.validate': 'newData.isString() && newData.val().length === 6 && auth.uid.beginsWith(newData.val())' },
         d: { '.validate': 'newData.isString() && newData.val().length < 60000' }, $anderes: NICHTS,
       },
+    } },
+    // Auch hier: dieselbe Rückmeldung darf noch einmal kommen, aber nur unverändert
+    feedback: { '.read': VERWALTER, '.indexOn': ['t'], $eintrag: {
+      '.write': `${MITGLIED} && newData.exists() && !newData.child('ok').exists() && (!data.exists() || ${['von', 'art', 'text'].map((f) => `data.child('${f}').val() === newData.child('${f}').val()`).join(' && ')} && !data.child('ok').exists()) || ${VERWALTER} && data.exists() && !newData.exists()`,
+      '.validate': "$eintrag.matches(/^[0-9a-z]{6,20}$/) && newData.hasChildren(['t', 'von', 'art', 'text', 'bezirk', 'geraet'])",
+      t: { '.validate': 'newData.val() === now' }, von: { '.validate': 'newData.isString() && newData.val().length === 6 && auth.uid.beginsWith(newData.val())' }, art: { '.validate': 'newData.isString() && newData.val().matches(/^(fehler|karte|idee)$/)' },
+      text: { '.validate': 'newData.isString() && newData.val().length >= 3 && newData.val().length <= 1500' }, bezirk: { '.validate': 'newData.isString() && newData.val().matches(/^[0-9a-z_]{1,20}$/)' }, geraet: { '.validate': 'newData.isString() && newData.val().length <= 200' }, karte: { '.validate': 'newData.isString() && newData.val().matches(/^[0-9.,]{5,40}$/)' },
+      ok: { '.write': `${VERWALTER} && data.parent().exists()`, '.validate': 'newData.val() === true' }, $anderes: NICHTS,
     } },
     fortschritt: { '.read': MITGLIED, $team: {
       '.write': SCHREIBT, '.validate': `${BEZIRK} && newData.hasChildren(['t', 'e', 'g']) && (!data.exists() || newData.child('t').val() >= data.child('t').val())`,
