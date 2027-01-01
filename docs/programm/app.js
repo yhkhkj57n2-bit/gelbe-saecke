@@ -528,6 +528,7 @@
   function nimm(text) {
     const fern = text ? GS.lesen(text, D, true) : GS.leer(), neu = darf() ? GS.zusammen(stand, fern) : fern;
     if (GS.alsText(neu, D) !== GS.alsText(stand, D)) { stand = neu; speichern(); malen(); frischen(); }
+    if (!darf() && merke(WARTET) && GS.alsText(GS.zusammen(laden(WARTET), fern), D) === GS.alsText(fern, D)) { merke(WARTET, null); frischen(); }      // war doch schon alles übertragen
     return darf() && GS.alsText(neu, D) !== GS.alsText(fern, D);
   }
 
@@ -600,7 +601,7 @@
     verein = VEREIN({ feedback, GS, BEZIRK, SEITE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen, zeichen: teamZeichen, offen: () => offen, imModus: () => !!modus, vorTor: () => vorTor, einlass: () => { if (vorTor && drinnen()) einlass(); }, torwort: (text) => { try { sessionStorage.setItem(TORWORT, text); } catch (e) { /* dann fehlt nur der Hinweis */ } },
       eigenes: () => BEZIRKE.KARTEN.some((b) => { try { return !merke(`gelbe-saecke/${b}/gefragt`) && Object.values(JSON.parse(merke(`gelbe-saecke/${b}/2`)).h || {}).some((h) => h[0]); } catch (e) { return false; } }),
       wechsel: () => { if (vorTor) { if (!verein.drin()) aufraeumen(); return; } if (!drinnen()) { ausgang(); return; } umstellen(); if (map && D) kopf(); if (laufV && lageV.art === 'abgemeldet' && !verein.abgelaufen()) laufV.jetzt(); teamZeichen(); frischen(); if (ueb) ueb.wechsel(); },
-      fortschritt: () => GS.fortschritt(D, stand), geladen: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen(), oeffne, ganzerBezirk, alleHaken, eigeneAbschnitte, abschnitteZurueck, dinoTaste, namenDa: () => GS.namenDa(stand) || verlauf.da(),
+      fortschritt: () => GS.fortschritt(D, stand), geladen: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen() || !!merke(WARTET), wartet: () => lageV.art === 'gut' && !!merke(WARTET), oeffne, ganzerBezirk, alleHaken, eigeneAbschnitte, abschnitteZurueck, dinoTaste, namenDa: () => GS.namenDa(stand) || verlauf.da(),
       namenLoeschen: () => sicher('Namen und Verlauf löschen?', 'Entfernt bei allen, wer wann was erledigt, geöffnet oder geändert hat. Häkchen, Kommentare und die letzte Uhrzeit bleiben. Gedacht für das Ende der Aktion; rückgängig machen lässt es sich nicht.', 'Ja, löschen', async (e) => { const k = e.target; k.disabled = true; try { await verlauf.leeren(); } catch (x) { k.disabled = false; melde(netzfehler); return; } tat(() => { GS.ohneNamen(stand); }, { ohne: true }); zu(); melde('Namen und Verlauf sind gelöscht.'); }) });
   }
   function verlaufAn() {
