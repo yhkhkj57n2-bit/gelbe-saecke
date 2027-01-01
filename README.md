@@ -48,10 +48,10 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
 
 ### iPhone: Standort vom Home-Bildschirm
-Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er erlaubt ist. Deshalb soll das Symbol die Karte in Safari öffnen: in Safari Teilen → „Zum Home-Bildschirm“, dort den Schalter „Als Web-App öffnen“ ausschalten. Die Karte erklärt das selbst, sobald der Standort gesperrt ist, und nimmt den Stand mit nach Safari.
+Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er erlaubt ist. Deshalb soll das Symbol die Karte in Safari öffnen: in Safari Teilen → „Zum Home-Bildschirm“, dort den Schalter „Als Web-App öffnen“ ausschalten. Die Karte erklärt das selbst, sobald der Standort gesperrt ist. In Safari einmal anmelden, dann ist alles wieder da.
 
 ## Konto, Teams und Rechte
-Solange in `docs/programm/dienst.js` keine Zugangsdaten stehen, ist das alles abgeschaltet, und die Karte arbeitet wie früher mit dem Team-Code (siehe unten).
+Stehen in `docs/programm/dienst.js` Zugangsdaten, geht die Karte nur mit Konto. Ohne Zugangsdaten läuft sie ganz ohne Konten und Teams, jedes Handy für sich; das brauchen nur die Probeseite und die meisten Tests.
 
 | Wer | darf |
 | --- | --- |
@@ -62,7 +62,7 @@ Solange in `docs/programm/dienst.js` keine Zugangsdaten stehen, ist das alles ab
 | Verwalter | Teamleiter ernennen, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
 
 - **Mitglied werden:** Vorname, Mailadresse, Passwort und Vereinskennwort eingeben, dann den Link in der Bestätigungsmail antippen. Jeden Vornamen gibt es nur einmal („Jonas K“).
-- **Anmeldepflicht:** `pflicht: true` in `dienst.js`. Dann lädt die Karte ihre Daten erst nach dem Anmelden. Wer sich abmeldet, entfernt wird oder dessen Anmeldung abläuft, landet wieder auf dem Anmeldebildschirm; was noch nicht übertragen war, wartet bei einer abgelaufenen Anmeldung auf dem Handy. Häkchen aus der Zeit ohne Konto bleiben liegen, nach der Freigabe fragt die Karte einmal, ob sie mit ins Team sollen. Mit `pflicht: false` geht die Karte auch ohne Konto.
+- **Anmeldepflicht:** Die Karte lädt ihre Daten erst nach dem Anmelden. Wer sich abmeldet, entfernt wird oder dessen Anmeldung abläuft, landet wieder auf dem Anmeldebildschirm; was noch nicht übertragen war, wartet bei einer abgelaufenen Anmeldung auf dem Handy. Häkchen aus der Zeit ohne Konto bleiben liegen, nach der Freigabe fragt die Karte einmal, ob sie mit ins Team sollen (`eigenesMitnehmen` in `app.js`; kann weg, sobald nach der Aktion 2026/27 alle umgestiegen sind).
 - **Was das nicht leistet:** Straßen, Hausnummern, Problemstellen und die Druckkarten liegen als Dateien in diesem öffentlichen Repository und auf der Webseite. Wer die Adressen der Dateien kennt, kann sie auch ohne Konto abrufen. Persönliches steht dort nicht. Abhilfe wäre, die Dateien zu verschlüsseln oder auf die eigene Homepage umzuziehen.
 - **Die Datenbank prüft selbst**, wer was lesen und ändern darf (`firebase/regeln.js`). Die Karte blendet nur aus, was ohnehin abgelehnt würde.
 - **Mailadressen** kennt nur der Anmeldedienst (Firebase Authentication, von Google auf dem Transport und in der Ablage verschlüsselt, Passwörter nur als Prüfwert). In der Datenbank der Karte stehen sie nicht, deren Regeln weisen jedes zusätzliche Feld ab. Kein Mitglied und kein Fremder kann sie abfragen. Einsehen kann sie nur, wer das Firebase-Projekt besitzt: Dieses Google-Konto deshalb mit der Bestätigung in zwei Schritten sichern.
@@ -90,22 +90,19 @@ Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verla
 
 - Jede Änderung läuft durch `tat()` in `app.js`; dort wird auch gebucht. Die Datenbank nimmt unter `verlauf/<bezirk>` nur neue Einträge an, niemand kann einen ändern oder einzeln löschen. Leeren kann ihn nur der Teamleiter, und nur ganz (Team → Bezirk → „Namen und Verlauf löschen …“).
 - Wiederherstellen ist selbst eine neue Änderung mit eigenem Eintrag. Häuser, an denen seitdem etwas anderes geschehen ist, bleiben, wie sie sind.
-- „Ganzen Bezirk als erledigt melden“ ist ein einziger Eintrag (`g: 2`). Zurücknehmen kann ihn, wer ihn gemeldet hat, oder der Teamleiter; was vorher schon abgehakt war, bleibt.
-- Häkchen ohne Eintrag (von früher, aus einem Link, aus dem Team mit Code) erscheinen mit dem, was der Stand über sie weiß.
+- Team → Bezirk → „Alle Häkchen zurücksetzen …“ (nur Teamleiter) ist ein einziger Eintrag (`g: 1`), „Ganzen Bezirk als erledigt melden …“ ebenso (`g: 2`). Die Meldung zurücknehmen kann, wer sie gemacht hat, oder der Teamleiter; was vorher schon abgehakt war, bleibt.
+- Häkchen ohne Eintrag (aus der Zeit vor den Konten) erscheinen mit dem, was der Stand über sie weiß.
 - Wer sich innerhalb von zwei Minuten selbst korrigiert, hinterlässt in der Liste keine Zeile. Mehrere Schritte in derselben Straße werden zu einer Zeile.
 - Höchstens 1500 Einträge hebt das Handy auf.
 - Stehen in Firebase noch Regeln ohne `verlauf`, läuft der Abgleich des Standes trotzdem. Die Einträge warten auf dem Handy und gehen hinaus, sobald die neuen Regeln gelten.
 
 ### Feedback
-Unter „Info“ → „Feedback geben“ (`docs/programm/feedback.js`). Mit Konto landet es in der Datenbank unter `feedback/<Kennung>`, ohne Netz wartet es auf dem Handy und geht später von selbst hinaus.
+Unter „Info“ → „Feedback geben“ (`docs/programm/feedback.js`). Es landet in der Datenbank unter `feedback/<Kennung>`, ohne Netz wartet es auf dem Handy und geht später von selbst hinaus.
 
 - Lesen, als erledigt markieren und löschen können es nur Verwalter. Bei ihnen zeigt „Team“ die Zahl der offenen Rückmeldungen, neue meldet die Karte beim Öffnen und solange sie offen ist jede Minute. Die Liste steht unter Team → Verwaltung → „Feedback“. Jeder Eintrag lässt sich aus jedem Bezirk heraus lesen und abhaken. Ist eine Kartenstelle dabei, rückt die Karte über oder neben dem offenen Eintrag dorthin; liegt sie in einem anderen Bezirk, öffnet „Auf der Karte zeigen“ ihn und dort wieder denselben Eintrag.
-- Eine Meldung auf das gesperrte Handy gibt es nicht, dafür bräuchte Firebase einen bezahlten Tarif. Wenn es eilt, bietet die Karte nach dem Abschicken zusätzlich eine fertige Mail an die Adresse `feedback` aus `dienst.js` an. Ohne Konto geht es nur so.
+- Eine Meldung auf das gesperrte Handy gibt es nicht, dafür bräuchte Firebase einen bezahlten Tarif. Wenn es eilt, bietet die Karte nach dem Abschicken zusätzlich eine fertige Mail an die Adresse `feedback` aus `dienst.js` an.
 - Mit dabei sind Kurzkennung, Uhrzeit, Bezirk, Gerätetyp und Fassung der Karte, auf Wunsch der Kartenausschnitt. Ist der eigene Standort eingeschaltet, steht dieser Wunsch von selbst auf „Nein“.
 - Stehen in Firebase noch Regeln ohne `feedback`, sagt die Karte das beim Abschicken und bietet die Mail an. Das Feedback wartet und kommt nach, sobald die neuen Regeln gelten.
-
-### Bisheriges Team mit Code
-Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen) steht nur in der Einladung, gespeichert wird nur Verschlüsseltes (AES-GCM). Mit Anmeldepflicht ist das abgeschaltet: Alte Links führen zu den Teams, und was auf dem Handy liegt, lässt sich nach der Freigabe mitnehmen. Ohne Anmeldepflicht arbeitet ein laufendes Team weiter. Sobald dessen Teamleiter ein Konto hat, wandert der Stand ins neue Team, und sein Handy gleicht beide ab, bis er unter Team → Bezirk „Bisheriges Team beenden“ wählt. Das löscht den alten Stand. Danach können dieser Teil von `team.js` und die Adresse des Strom-Beraters in `docs/index.html` weg.
 
 ## Regeln
 - Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Die dicke Linie liegt neben der Straße.
@@ -151,7 +148,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 - Ob der Marker (`docs/programm/marker.js`) die richtige Straße trifft, prüft `node test/marker.js`; mit `--tafel` zeigt er die Treffsicherheit je Zoomstufe.
 - Ausgaben von `grenze.py` und `abschnitte.py` nicht mit `head` abschneiden, sonst fehlen die Ergebnisdateien.
 - `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen sollen leer sein. Zwei Ausnahmen: die Salzstadelgasse in Bezirk 3 ist zu kurz für ihren Namen und steht bei den Problemstellen, die Ferdinand-Christian-Baur-Straße in 8 Mitte meldet er nur wegen der abgekürzten Schreibweise.
-- `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst passen verschickte Stände nicht mehr.
+- `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst wissen die Handys nicht mehr, welcher Abschnitt welcher war.
 
 ### Einen weiteren Bezirk anlegen
 1. Bezirksdatei `bezirke/<Kennung>.json` nach dem Muster der vorhandenen anlegen. `nachbarn` nennt die fertigen Nachbarbezirke: Deren Grenze wird übernommen, Lücken werden geschlossen, nichts überschneidet sich.
@@ -159,7 +156,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 3. Kontrollblatt bauen (`kontrolle.py`, `kontrollblatt.js`): neue Grenze auf der alten Karte. Erst nach der Durchsicht veröffentlichen. Offene Fragen in die Fragenliste für die Gebietskenner übernehmen, mit denselben Buchstaben.
 4. Kennung in `KARTEN` in `docs/programm/bezirke.js` eintragen, dann `node skripte/fassung.js`. Auswahl, Team-Reiter, Ablage ohne Netz und die Tests der Kartendaten richten sich danach.
 
-Die Adresse nennt den Bezirk (`?b=5_west`), ohne Angabe öffnet sich der zuletzt benutzte. Links von früher ohne Angabe öffnen weiter 6 West. Jedes Handy legt nur die Karten ab, die es geöffnet hat (je rund 2,5 MB).
+Die Adresse nennt den Bezirk (`?b=5_west`), ohne Angabe öffnet sich der zuletzt benutzte. Links aus der Zeit vor den Konten (`#s=…`, `#g=…`) öffnen einfach die Karte, der Anhang wird nicht mehr gelesen. Jedes Handy legt nur die Karten ab, die es geöffnet hat (je rund 2,5 MB).
 
 ### Problemstellen beschreiben
 Weitere Angaben in der Bezirksdatei (Beispiel `bezirke/1_sued.json`): `handlinie` zieht ein Stück der Grenze von Hand, `nummern_zusammen` druckt Reihenhäuser als Sammelnummer (250–260), `gemischt` verteilt Wohnungen in Innenstadtfeldern auch auf Büro- und Geschäftshäuser, `schlank` begrenzt die Handy-Daten langer Bezirke auf das Umfeld der Grenze, `balken` in `nebenkarten` verschiebt Maßstab und Nordpfeil, `balken_m` und `nord` setzen Länge und Platz. Mit `statt` (Liste von Straßen) stehen Nummern, Namen und Problemstellen dieser Straßen nur im Ausschnitt, die Hauptkarte verweist darauf (Beispiel `bezirke/3.json`). `karte.blatt: "einzeln"` druckt ein einzelnes A4-Blatt, der Bezirk kommt dann in `EIN_BLATT` in `docs/programm/bezirke.js`. `huetten` (Straße, Nummer, Zusatz) lässt einzelne Gartenhäuser weg, `ausschliessen` ganze Adressen.
@@ -167,11 +164,11 @@ Weitere Angaben in der Bezirksdatei (Beispiel `bezirke/1_sued.json`): `handlinie
 In `bezirke/6_west.json` unter `problemstellen`: `haeuser` (Straße, wahlweise `nummern` oder `ohne`), `strassen` (deren Verlauf mit umrandet wird), wahlweise `schluss` (Lücken bis zu dieser Breite schließen, m) und `rand` (Abstand der Linie, m), `bereich` (nur dieser Teil der Straße: x0, y0, x1, y1), `hinweis` (kurzer Zusatz, steht auch auf der Druckkarte). Ein von Hand gezeichneter `umriss` geht vor.
 
 ### Änderungen vom Handy übernehmen
-Die Nachricht aus „Teilen“ → „Stand als Nachricht schicken“ in eine Datei legen, dann:
+Den gemeinsamen Stand aus der Firebase-Konsole holen: Realtime Database → `stand` → `6_west` → drei Punkte → „JSON exportieren“. Dann:
 
-    python uebernehmen.py ../bezirke/6_west.json nachricht.txt
+    python uebernehmen.py ../bezirke/6_west.json export.json
 
-Das übernimmt Umrisse, Namen, neue und entfernte Problemstellen und Kommentare. Danach Problemstellen, Druckkarte und Handy-Karte neu bauen. Eigene Abschnitte bleiben in den Handys, sie werden noch nicht in die Grundkarte übernommen.
+Das übernimmt Umrisse, Namen, neue und entfernte Problemstellen und Kommentare. Den Export nicht ins Repository legen, er enthält Kurzkennungen. Danach Problemstellen, Druckkarte und Handy-Karte neu bauen. Eigene Abschnitte bleiben in den Handys, sie werden noch nicht in die Grundkarte übernommen.
 
 ## Veröffentlichen
 Vorher `node skripte/fassung.js` aufrufen, sonst bleiben die Handys bei der alten Fassung. Jeder Push auf `main` geht nach ein bis zwei Minuten von selbst online (GitHub Pages: Branch `main`, Ordner `/docs`).
@@ -188,8 +185,7 @@ Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy mer
 
 ## Testen
     node test/alle.js                 # alle Tests im nachgestellten Handy, etwa vier Minuten
-    KONTO=1 node test/alle.js         # mit Konten, aber ohne Anmeldung und Anmeldepflicht (pflicht: false)
-    node test/handy.js sperre         # ist die Anmeldepflicht eingeschaltet? Geht auch mit SEITE=…
+    node test/handy.js sperre         # ohne Anmeldung keine Karte? Geht auch mit SEITE=…
     node test/handy.js mitmachen      # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
     node test/regeln.js               # nur die Regeln der Datenbank; --luecken prüft, ob der Test Lücken bemerkt
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)

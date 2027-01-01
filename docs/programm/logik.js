@@ -1,4 +1,4 @@
-// Rechenteil der Handy-Karte, ohne Oberfläche: Stand zusammenführen, Abschnitte bilden, als Link verpacken.
+// Rechenteil der Handy-Karte, ohne Oberfläche: Stand zusammenführen, Abschnitte bilden, für die Datenbank verpacken.
 // Läuft im Browser (window.GS) und in Node (Tests).
 (function (g) {
   'use strict';
@@ -28,7 +28,7 @@
   // a = eigene Abschnitte {Schlüssel: [["Straße|Nr", …] | null, Zeit]}
   // p = Problemstellen {Schlüssel: {n: [Name | null, Zeit], u: [Umriss | null, Zeit], w: [1 entfernt | 0, Zeit], k: {id: [Zeit, Text, gelöscht, wer]}}}
   const leer = () => ({ h: {}, a: {}, p: {} });
-  // Bei gleicher Zeit entscheidet der Inhalt, danach gewinnt die Angabe mit Namen (aus dem bisherigen Team mit Code kommt dieselbe ohne)
+  // Bei gleicher Zeit entscheidet der Inhalt, danach gewinnt die Angabe mit Namen (aus der Zeit vor den Konten kommt dieselbe ohne)
   const mitWer = (a, b, n) => { const x = JSON.stringify(a.slice(0, n)), y = JSON.stringify(b.slice(0, n)); return x !== y ? x > y : (a[n] || '') >= (b[n] || ''); };
   const neuer = (a, b) => (!a ? b : !b ? a : a[1] !== b[1] ? (a[1] > b[1] ? a : b) : mitWer(a, b, 2) ? a : b);
   const kommentar = (a, b) => (!a ? b : !b ? a : a[2] || b[2] ? (a[2] ? a : b) : a[0] !== b[0] ? (a[0] > b[0] ? a : b) : mitWer(a, b, 3) ? a : b);
@@ -142,37 +142,28 @@
     return aus;
   }
 
-  // --- Verpacken: kurzer Text (JSON) für den Abgleich, für Links zusätzlich Base64 in URL-Schreibweise
-  const b64 = (t) => { const b = new TextEncoder().encode(t); let s = ''; for (const c of b) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-  const ub64 = (t) => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+  // --- Verpacken: kurzer Text (JSON) für den Abgleich
   const nachStrassen = (l) => { const m = new Map(); for (const k of l) { const i = k.lastIndexOf('|'), s = k.slice(0, i); if (!m.has(s)) m.set(s, []); m.get(s).push(+k.slice(i + 1)); } return [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)); };
-  // namen: mit den Kurzkennungen (Fassung 3, nur für die Datenbank des Vereins). Links und das bisherige Team bekommen Fassung 2, ohne.
-  function alsText(stand, D, namen) {
+  function alsText(stand, D) {
     einheiten(D); const alle = (s, n) => D.str.get(s) || n.slice().sort((a, b) => a - b), auf = (o) => Object.keys(o).sort();
-    const h = nachStrassen(Object.keys(stand.h)).map(([s, n]) => { const m = new Map(); for (const x of n) { const [v, t, wer] = stand.h[s + '|' + x], k = (v ? '' : '-') + t.toString(36) + (namen && wer ? '*' + wer : ''); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, l]) => k + ':' + nummernText(alle(s, l), l)).sort().join(' ')]; });
+    const h = nachStrassen(Object.keys(stand.h)).map(([s, n]) => { const m = new Map(); for (const x of n) { const [v, t, wer] = stand.h[s + '|' + x], k = (v ? '' : '-') + t.toString(36) + (wer ? '*' + wer : ''); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, l]) => k + ':' + nummernText(alle(s, l), l)).sort().join(' ')]; });
     const a = auf(stand.a).map((i) => [i, stand.a[i][1], stand.a[i][0] ? nachStrassen(stand.a[i][0]).map(([s, n]) => [s, nummernText(alle(s, n), n)]) : 0]);
     const p = auf(stand.p).map((s) => {
       const q = stand.p[s], o = { s }; if (q.n) o.n = [q.n[0] === null ? 0 : q.n[0], q.n[1]]; if (q.w) o.w = q.w; if (q.u) o.u = [q.u[0] ? q.u[0].map(linieText) : 0, q.u[1]];
-      const k = auf(q.k || {}).map((i) => [i, ...q.k[i].slice(0, namen ? 4 : 3)]); if (k.length) o.k = k; return o;
+      const k = auf(q.k || {}).map((i) => [i, ...q.k[i]]); if (k.length) o.k = k; return o;
     }).filter((o) => Object.keys(o).length > 1);
-    return JSON.stringify({ v: namen ? 3 : 2, b: D.kennung, h, a, p });
+    return JSON.stringify({ v: 3, b: D.kennung, h, a, p });
   }
-  const packen = (stand, D) => b64(alsText(stand, D));
-  // Alles, was von anderen kommt, streng prüfen und nur Bekanntes übernehmen. Fassung 1 (Häkchen je Abschnitt, Zeit in Minuten) wird umgerechnet.
+  // Alles, was von anderen kommt, streng prüfen und nur Bekanntes übernehmen. Fassung 2 ist dasselbe ohne Kurzkennungen.
   // milde (Team-Abgleich): eine unpassende Angabe überspringen statt alles zu verwerfen
   function lesen(text, D, milde) {
-    const j = JSON.parse(text), z = leer(), E = einheiten(D), grenze = jetzt() + 90000, je = j.v === 1 ? 60 : 1;
-    if (![1, 2, 3].includes(j.v)) throw new Error('version'); if (j.b !== D.kennung) throw new Error('bezirk');
-    const t = (v) => { if (!Number.isInteger(v) || v < 0 || v > 4e9) throw new Error('Zeit'); return Math.min(v * je, grenze); };
+    const j = JSON.parse(text), z = leer(), grenze = jetzt() + 90000;
+    einheiten(D); if (![2, 3].includes(j.v)) throw new Error('version'); if (j.b !== D.kennung) throw new Error('bezirk');
+    const t = (v) => { if (!Number.isInteger(v) || v < 0 || v > 4e9) throw new Error('Zeit'); return Math.min(v, grenze); };
     const satz = (v, n) => { if (typeof v !== 'string') throw new Error('Text'); return sauber(v, n); };
     const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []), jede = (l, f) => { for (const q of l) try { f(q); } catch (e) { if (!milde) throw e; } };
-    if (j.v === 1) {
-      const nachId = new Map(D.abschnitte.map((a, i) => [a.id, i]));
-      for (const s of String(j.e || '').split(',').filter(Boolean).slice(0, 5000)) { const m = /^(-?)([0-9a-z]{1,5})\.([0-9a-z]{1,6})$/.exec(s); if (!m) throw new Error('Abschnitt'); const i = nachId.get(parseInt(m[2], 36)); for (const e of E) if (e.z === i) z.h[e.k] = [m[1] ? 0 : 1, t(parseInt(m[3], 36))]; }
-    } else {
-      jede(liste(j.h, 500), ([s, l]) => { const alle = D.str.get(s); if (typeof l !== 'string') throw new Error('Hausnummern'); if (alle) for (const q of l.split(' ')) { const m = /^(-?)([0-9a-z]{1,7})(?:\*([0-9A-Za-z_-]{6}))?:([\d,=-]+)$/.exec(q); if (!m) throw new Error('Hausnummern'); for (const n of textNummern(alle, m[4])) z.h[s + '|' + n] = neuer(z.h[s + '|' + n], [m[1] ? 0 : 1, t(parseInt(m[2], 36)), ...(m[3] ? [m[3]] : [])]); } });
-      jede(liste(j.a, 1000), ([i, w, l]) => { if (!/^a[0-9a-z]{4,14}$/.test(i)) throw new Error('Abschnitt'); z.a[i] = [l ? liste(l, 100).flatMap(([s, n]) => (D.str.has(s) ? textNummern(D.str.get(s), String(n)).map((x) => s + '|' + x) : [])) : null, t(w)]; });
-    }
+    jede(liste(j.h, 500), ([s, l]) => { const alle = D.str.get(s); if (typeof l !== 'string') throw new Error('Hausnummern'); if (alle) for (const q of l.split(' ')) { const m = /^(-?)([0-9a-z]{1,7})(?:\*([0-9A-Za-z_-]{6}))?:([\d,=-]+)$/.exec(q); if (!m) throw new Error('Hausnummern'); for (const n of textNummern(alle, m[4])) z.h[s + '|' + n] = neuer(z.h[s + '|' + n], [m[1] ? 0 : 1, t(parseInt(m[2], 36)), ...(m[3] ? [m[3]] : [])]); } });
+    jede(liste(j.a, 1000), ([i, w, l]) => { if (!/^a[0-9a-z]{4,14}$/.test(i)) throw new Error('Abschnitt'); z.a[i] = [l ? liste(l, 100).flatMap(([s, n]) => (D.str.has(s) ? textNummern(D.str.get(s), String(n)).map((x) => s + '|' + x) : [])) : null, t(w)]; });
     const [w, s, o, n] = D.rahmen, drin = (r) => r.length >= 4 && r.length <= 400 && r.every(([x, y]) => x >= w && x <= o && y >= s && y <= n);
     jede(liste(j.p, 300), (q) => {
       if (typeof q.s !== 'string' || !/^(\d{1,3}|n[0-9a-z]{1,12})$/.test(q.s)) throw new Error('Problemstelle');
@@ -186,16 +177,8 @@
     });
     return z;
   }
-  const auspacken = (text, D) => lesen(ub64(text), D);
-  // Auf dem Handy gespeicherter Stand der Fassung 1
-  function ausFassung1(j, D) {
-    const e = Object.keys(j.e).map((i) => (j.e[i][0] ? '' : '-') + (+i).toString(36) + '.' + j.e[i][1].toString(36)).join(',');
-    return lesen(JSON.stringify({ v: 1, b: D.kennung, e, p: Object.keys(j.p).map((s) => { const q = j.p[s]; return { s, n: q.n, w: q.w, u: q.u && [q.u[0].map(linieText), q.u[1]], k: Object.keys(q.k || {}).map((i) => [i, ...q.k[i]]) }; }) }), D);
-  }
-  // Findet den Stand (s), die Einladung ins Team mit Code (g) oder in den Verein (v) in einem Link oder in einer ganzen Nachricht
-  const ausText = (t) => { const m = /[#&?]s=([A-Za-z0-9_-]{8,})/.exec(String(t).replace(/\s*\n\s*(?=[A-Za-z0-9_-]{20,}\s*$)/, '')); return m ? m[1] : null; };
-  const kennwortAusText = (t) => { const m = /[#&?]v=([^&\s]{6,120})/.exec(String(t)); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } };      // Einladung in den Verein
-  const teamAusText = (t) => { const m = /[#&?]g=([0-9A-Za-z-]{16,24})/.exec(String(t)); return m ? m[1] : null; };
+  // Vereinskennwort aus dem Link einer Einladung (#v=…)
+  const kennwortAusText = (t) => { const m = /[#&?]v=([^&\s]{6,120})/.exec(String(t)); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } };
 
   // --- Problemstellen: Grundbestand aus der Karte plus eigene Änderungen
   function probleme(D, stand) {
@@ -225,24 +208,6 @@
   const prozent = (a, b) => (a >= b ? 100 : Math.min(99, Math.round(100 * a / b)));
   const einheitenText = (w) => (!w ? 'keine Wohneinheiten bekannt' : w === 1 ? 'ca. 1 Wohneinheit' : `ca. ${zahl(w)} Wohneinheiten`);
 
-  // --- Nachricht zum Verschicken
-  function nachricht(D, stand, adresse) {
-    const f = fortschritt(D, stand), z = [`Gelbe Säcke, ${D.name}`, `Stand ${zeit(jetzt())}`, `Erledigt: ${zahl(f.wf)} von ca. ${zahl(f.w)} Wohneinheiten (${prozent(f.wf, f.w)} %)`];
-    const fertig = f.strassen.filter((s) => s.ganz).map((s) => s.name), ab = abschnitte(D, stand);
-    const halb = f.strassen.filter((s) => s.nf && !s.ganz).map((s) => { const k = ab.filter((a) => a.strassen.length === 1 && a.s === s.name).map((a) => kantenText(a, stand)).filter(Boolean); return `${s.name} (${s.wf} von ${s.w}${k.length ? ', ' + k.join(', ') : ''})`; });
-    if (fertig.length) z.push('Fertig: ' + fertig.join(', '));
-    if (halb.length) z.push('Teilweise: ' + halb.join(', '));
-    const pr = [];
-    for (const p of probleme(D, stand)) {
-      const t = []; if (p.neu && !p.weg) t.push('neu'); if (p.weg) { if (p.neu) continue; t.push('entfernt'); } if (p.versetzt) t.push('neu eingekreist'); if (p.umbenannt) t.push('umbenannt');
-      if (!p.weg) for (const k of p.kommentare) t.push(`„${k.text}“`);
-      if (t.length) pr.push(`${p.nr} ${p.name}: ${t.join(', ')}`);
-    }
-    if (pr.length) z.push('', 'Problemstellen:', ...pr);
-    z.push('', 'Zum Übernehmen antippen:', adresse + '#s=' + packen(stand, D));
-    return z.join('\n');
-  }
-
-  const GS = { START, jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, ohneNamen, namenDa, da, laeufe, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, packen, auspacken, ausFassung1, ausText, teamAusText, kennwortAusText, nummernText, textNummern, nachStrassen, probleme, neuerSchluessel, fortschritt, prozent, einheitenText, nachricht };
+  const GS = { START, jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, ohneNamen, namenDa, da, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, kennwortAusText, nummernText, textNummern, nachStrassen, probleme, neuerSchluessel, fortschritt, prozent, einheitenText };
   if (typeof module !== 'undefined' && module.exports) module.exports = GS; else g.GS = GS;
 })(typeof window !== 'undefined' ? window : globalThis);

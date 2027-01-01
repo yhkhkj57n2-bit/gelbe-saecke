@@ -1,6 +1,6 @@
 // Feedback zur App: Formular für alle, Liste für die Verwalter.
-// Mit Konto geht es in die Datenbank (feedback/<Kennung>, lesen können es nur Verwalter); ohne Netz wartet es auf dem Handy. Ohne Konto und wenn es eilt: als Mail an die Adresse aus dienst.js.
-// H: Bausteine und Anschlüsse aus app.js: GS, BEZIRK, FASSUNG, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, offen, frischen, zeichen, oeffne, verein() oder null,
+// Es geht in die Datenbank (feedback/<Kennung>, lesen können es nur Verwalter); ohne Netz wartet es auf dem Handy. Wenn es eilt: zusätzlich als Mail an die Adresse aus dienst.js.
+// H: Bausteine und Anschlüsse aus app.js: GS, BEZIRK, FASSUNG, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, offen, frischen, zeichen, oeffne, verein(),
 // ausschnitt() -> [Länge, Breite, Zoom], standortAn() = ist der eigene Standort eingeschaltet?, zeige([Länge, Breite, Zoom]) rückt die Stelle neben oder über das offene Blatt
 window.FEEDBACK = function (H) {
   'use strict';
@@ -27,11 +27,11 @@ window.FEEDBACK = function (H) {
   const schalter = (name, wahl, an, tun) => el('div', { className: 'wahl', role: 'radiogroup', 'aria-label': name }, wahl.map(([k, t]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(an === k), className: an === k ? 'an' : '', onclick: () => tun(k) }, t)));
   function formular(still) {
     waehle(null); if (!still) mitKarte = !H.standortAn(); const neu = (f) => { J.text = feld.value; f(); sichern(); formular(true); }, feld = el('textarea', { maxLength: LANG, value: J.text, placeholder: ARTEN[J.art][1], 'aria-label': 'Dein Feedback', style: 'min-height:132px', oninput: () => { J.text = feld.value; sichern(); } });
-    const eintrag = () => ({ id: Date.now().toString(36) + GS.zufall(), von: drin() ? verein().kurz() : '', art: J.art, text: GS.sauber(feld.value, LANG).trim(), bezirk: BEZIRK, karte: mitKarte ? H.ausschnitt().map((x, i) => x.toFixed(i < 2 ? 5 : 1)).join(',') : '', geraet: `${geraet()}, Fassung ${H.FASSUNG}` });
-    const los = () => { const q = eintrag(); if (q.text.length < 3) { melde('Bitte kurz beschreiben, worum es geht.'); feld.focus(); return; } if (!drin()) { blatt('Feedback geben', [satz('Ohne Konto geht es als Nachricht hinaus. Darin steht alles schon drin, Du musst sie nur noch abschicken.'), mailTaste(q, MAIL ? 'Mail öffnen' : 'Nachricht verschicken', 'blau'), taste('rand', 'Zurück', () => formular())], { art: 'feedback', hoch: true }); return; } J.aus.push(q); J.text = ''; sichern(); danke(q); };
+    const eintrag = () => ({ id: Date.now().toString(36) + GS.zufall(), von: verein().kurz(), art: J.art, text: GS.sauber(feld.value, LANG).trim(), bezirk: BEZIRK, karte: mitKarte ? H.ausschnitt().map((x, i) => x.toFixed(i < 2 ? 5 : 1)).join(',') : '', geraet: `${geraet()}, Fassung ${H.FASSUNG}` });
+    const los = () => { const q = eintrag(); if (q.text.length < 3) { melde('Bitte kurz beschreiben, worum es geht.'); feld.focus(); return; } J.aus.push(q); J.text = ''; sichern(); danke(q); };
     blatt('Feedback geben', [leise('Was hakt, was fehlt, was wäre praktisch? Alles hilft.'), el('div', { className: 'voll' }, schalter('Worum geht es?', Object.entries(ARTEN).map(([k, [t]]) => [k, t]), J.art, (k) => neu(() => { J.art = k; }))), feld,
       el('div', { className: 'mitschicken' }, el('span', {}, el('b', {}, 'Kartenausschnitt mitschicken'), el('small', {}, H.standortAn() ? 'Dein Standort ist an. Der Ausschnitt kann verraten, wo Du bist.' : 'Damit man die Stelle gleich findet.')), schalter('Kartenausschnitt mitschicken', [[true, 'Ja'], [false, 'Nein']], mitKarte, (k) => neu(() => { mitKarte = k; }))),
-      taste('blau', drin() ? 'Abschicken' : 'Weiter', los), leise(`Mit dabei: ${drin() ? 'Dein Vorname, ' : ''}${bezirk(BEZIRK)}, ${geraet()}. ${drin() ? 'Lesen kann es nur der Verwalter.' : ''}`)], { art: 'feedback', hoch: true, still });
+      taste('blau', 'Abschicken', los), leise(`Mit dabei: Dein Vorname, ${bezirk(BEZIRK)}, ${geraet()}. Lesen kann es nur der Verwalter.`)], { art: 'feedback', hoch: true, still });
   }
   async function danke(q) {
     const ende = (text, mail) => { if (H.offen() !== 'danke') return; blatt('Danke!', [satz(text), mailTaste(q, mail, 'rand'), taste('blau', 'Fertig', () => zu())], { art: 'danke' }); };
@@ -75,5 +75,5 @@ window.FEEDBACK = function (H) {
     let id = null; try { id = sessionStorage.getItem(WEITER); sessionStorage.removeItem(WEITER); } catch (e) { /* nichts vorgemerkt */ } if (!id || !chef()) return;
     blatt('Feedback', [satz('Wird geholt …')], { art: 'fach', hoch: neben() }); await hole(true); if (H.offen() === 'fach') { if (F.has(id)) eine(id); else fach(true); }
   }
-  return { da: () => !!(verein() || MAIL), formular, hole, fach, zahl, nachreichen, weiter };
+  return { formular, hole, fach, zahl, nachreichen, weiter };
 };

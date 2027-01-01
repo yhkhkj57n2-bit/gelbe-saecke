@@ -2,7 +2,7 @@
 // Der Stand (logik.js) kennt je Haus nur die letzte Angabe. Hier kommt jede Änderung als eigener Eintrag dazu, der sich nicht mehr ändert.
 // Oben der Rechenteil, auch für Node (Tests); unten die Oberfläche und der Abgleich mit der Datenbank, Anschlüsse H aus app.js.
 //
-// Eintrag {id, z, von, d}: z = Zeit wie im Stand, von = Kurzkennung (leer: ohne Konto, bleibt auf dem Handy), d = Text (JSON) mit
+// Eintrag {id, z, von, d}: z = Zeit wie im Stand, von = Kurzkennung (leer: aus der Zeit vor den Konten), d = Text (JSON) mit
 //   a   1 erledigt | 0 wieder offen | 'p' Problemstelle | 'e' Abschnitte
 //   h   Häuser je Straße [["Straße", "1-8,12"]]; bei 0 samt dem, was vorher galt: "Zeit*wer:1-8", damit sich alles wiederherstellen lässt
 //   g   1 = alle Häkchen auf einmal, 2 = ganzer Bezirk gemeldet (Papierkarte)          r   Einträge, die damit zurückgenommen werden
@@ -102,9 +102,9 @@
   if (NODE) { module.exports = { KURZ, PAUSE, WAS, buchen, lies, reihe, gruppen, zurueck, strassen, nummern, namen, ort, menge, titel, tag }; return; }
 
   // ================================================================ Oberfläche und Abgleich
-  // H: Bausteine und Anschlüsse aus app.js. art() 'eigen': Der Verlauf bleibt auf diesem Handy. Mit Konto liegt er in der Datenbank unter verlauf/<bezirk>.
+  // H: Bausteine und Anschlüsse aus app.js. art() 'eigen': Der Verlauf bleibt auf diesem Handy, sonst liegt er in der Datenbank unter verlauf/<bezirk>.
   g.VERLAUF = function (H) {
-    const K = g.KONTO, { D, BEZIRK, el, taste, satz, leise, blatt, melde, waehle, merke } = H, HOECHSTENS = 1500, PFAD = 'verlauf/' + BEZIRK, SPAETER = 600000;
+    const K = g.KONTO, { D, BEZIRK, el, taste, satz, leise, blatt, waehle, merke } = H, HOECHSTENS = 1500, PFAD = 'verlauf/' + BEZIRK, SPAETER = 600000;
     const ablage = () => `gelbe-saecke/${BEZIRK}/2${H.art() === 'eigen' ? '' : '/verein'}/verlauf`, hausliste = (x) => x.e.map((i) => D.e[i]);
 
     // ---------------------------------------------------------------- Ablage auf dem Handy: e = Einträge {id: {z, von, d, t}}, neu = noch nicht in der Datenbank, bis = Eingangszeit des neuesten von dort
@@ -178,7 +178,7 @@
         el('ul', { className: 'liste' }, l.map((x) => zeile(x, titel(D, x, stelle), [[nameVon(x.von), uhr(x.ab) === uhr(x.z) ? uhr(x.z) : `${uhr(x.ab)} bis ${uhr(x.z)}`].filter(Boolean).join(', '), haus(x) ? menge(D, x.e) : ''].filter(Boolean).join(' · '), () => eintrag(x.id))))); }
       if (!gr.length) i.push(satz(alle.length ? 'Dazu gibt es keinen Eintrag.' : 'Noch nichts erledigt oder geändert.')); if (gr.length > zeigen.length) i.push(taste('rand flach', 'Ältere anzeigen', () => { seiten++; reiter(true); })); if (gr.length) i.push(leise('Eintrag antippen zeigt ihn auf der Karte.'));
       if (regelnFehlen) i.push(leise('Der gemeinsame Verlauf ist noch nicht eingeschaltet. Bis dahin steht hier der letzte Stand je Haus und was Du selbst geändert hast.' + (H.verein().verwalter() ? ' In der Firebase-Konsole fehlen noch die neuen Regeln.' : '')));
-      if (eigen) i.push(leise(H.verein() ? 'Hier steht, was auf diesem Handy eingetragen wurde. Mit einem Konto siehst Du auch, was die anderen getan haben.' : 'Hier steht, was auf diesem Handy eingetragen wurde.')); else if (alle.some((x) => !x.von)) i.push(leise('Ohne Namen: von früher, ohne Konto eingetragen oder der Name ist gelöscht.'));
+      if (eigen) i.push(leise('Hier steht, was auf diesem Handy eingetragen wurde.')); else if (alle.some((x) => !x.von)) i.push(leise('Ohne Namen: von früher, ohne Konto eingetragen oder der Name ist gelöscht.'));
       blatt(H.hierIn('Verlauf'), i, { hoch: true, art: 'verlauf', still, neu: () => reiter(true) });
     }
 

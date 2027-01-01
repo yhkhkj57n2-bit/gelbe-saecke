@@ -56,7 +56,7 @@
   const lies = async (pfad) => (await db('GET', pfad)).wert, schreib = (pfad, wert) => db('PUT', pfad, wert), aendere = (teile) => db('PATCH', '', teile), loesche = (pfad) => db('DELETE', pfad);
   // Der gemeinsame Stand eines Bezirks, Anschluss für TEAM.laufend
   const lager = (bezirk) => ({
-    neu: true, zeit: () => lies(`stand/${bezirk}/t`),
+    zeit: () => lies(`stand/${bezirk}/t`),
     hole: async () => { const { wert: r, marke } = await db('GET', 'stand/' + bezirk, undefined, { 'X-Firebase-ETag': 'true' }); return r && typeof r.d === 'string' ? { t: r.t, text: r.d, marke } : null; },
     lege: async (text, marke) => { if (text.length > HOECHSTENS) throw new Error('voll'); return (await db('PUT', 'stand/' + bezirk, { t: JETZT, von: ich.uid, d: text }, { 'if-match': marke || 'null_etag' })).wert.t; },
   });

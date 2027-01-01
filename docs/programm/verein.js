@@ -30,10 +30,8 @@ window.VEREIN = function (H) {
     if (!erstes && r !== recht0 && r !== 'anfrage') melde(darf(BEZIRK) ? `Du darfst in ${bezirk(BEZIRK)} jetzt ${r === 'leitung' ? 'als Teamleiter ' : ''}bearbeiten.` : `Du kannst in ${bezirk(BEZIRK)} jetzt nur noch lesen.`, null, 10000);
     else if (neue.length) melde(`${nameVon(neue[0][1])} möchte in ${bezirk(neue[0][0])} mitmachen.`, ['Ansehen', () => teamBlatt(neue[0][0])], 12000);
   }
-  // Nicht mehr Mitglied: vom Verwalter entfernt oder auf einem anderen Handy gelöscht
-  // Mit Anmeldepflicht steht es gleich auf dem Anmeldebildschirm, sonst als Meldung über der Karte
-  const sag = (text, sonst, dauer = 9000) => (H.pflicht ? H.torwort(text) : melde(text + sonst, null, dauer));
-  async function ausgeschlossen() { const uid = ichId(); if (!drin() || await K.lies('mitglieder/' + uid)) return; const weg = await K.lies('gesperrt/' + uid).catch(() => null); K.abmelden(); if (H.offen() === 'team') zu(); sag(weg ? 'Der Verwalter hat Dein Konto entfernt.' : 'Dieses Konto gibt es nicht mehr.', ' Die Karte geht ohne Konto weiter.', 15000); }
+  // Nicht mehr Mitglied: vom Verwalter entfernt oder auf einem anderen Handy gelöscht. Der Grund steht dann auf dem Anmeldebildschirm (torwort)
+  async function ausgeschlossen() { const uid = ichId(); if (!drin() || await K.lies('mitglieder/' + uid)) return; const weg = await K.lies('gesperrt/' + uid).catch(() => null); K.abmelden(); if (H.offen() === 'team') zu(); H.torwort(weg ? 'Der Verwalter hat Dein Konto entfernt.' : 'Dieses Konto gibt es nicht mehr.'); }
   function hole(alles) {
     if (!drin()) return Promise.resolve(); if (holt) return holt; clearTimeout(wecker);
     holt = holeNeu(alles).catch((e) => (e.message === 'verboten' ? ausgeschlossen() : e.message === 'abgemeldet' ? H.wechsel() : null)).catch(() => {}).finally(() => { holt = null; plane(); }); return holt;
@@ -71,7 +69,7 @@ window.VEREIN = function (H) {
   // ---------------------------------------------------------------- Konto anlegen und anmelden
   let entwurf = {}, mailUhr = null;                                      // Eingaben, solange die Karte offen ist; das Passwort wird nie abgelegt
   const DATEN = (zurueck = () => anlegenBlatt()) => el('p', { className: 'unter mitte' }, 'Was mit Deinen Daten passiert: ', el('button', { type: 'button', className: 'imText', onclick: () => datenschutzBlatt(zurueck) }, 'Datenschutz'));
-  // Anmeldepflicht: der einzige Bildschirm ohne Anmeldung. erstes: beim Öffnen der Karte, da geht es gleich bei dem weiter, was noch fehlt
+  // Der einzige Bildschirm ohne Anmeldung. erstes: beim Öffnen der Karte, da geht es gleich bei dem weiter, was noch fehlt
   function tor(wort, erstes) {
     const i = ich(); if (i && erstes) { weiter(); pruefeMail(true); return; }
     blatt(i ? 'Fast geschafft' : 'Willkommen', [wort ? satz(wort, 'hinweis') : null, el('img', { src: 'bild/zeichen-192.png', alt: '', className: 'torbild' }),
@@ -85,7 +83,7 @@ window.VEREIN = function (H) {
     blatt('Konto anlegen', [satz('Einmal anlegen, dann bleibst Du auf diesem Handy angemeldet.'), formular([n, m, p, k], 'Konto anlegen', async () => {
       const name = liesName(n), mail = liesMail(m); if (p.e.value.length < 8) falsch('Bitte ein Passwort mit mindestens 8 Zeichen wählen.', p.e); const kennwort = liesKennwort(k); entwurf = { name, mail, passwort: p.e.value, kennwort };
       await K.anlegen(mail, p.e.value); entwurf.passwort = ''; await tritt(name, kennwort).catch((e) => eintrittBlatt(e));
-    }, [H.pflicht ? flach('Schon ein Konto?', () => { merken(); anmeldenBlatt(); }) : paar(flach('Schon ein Konto?', () => { merken(); anmeldenBlatt(); }), flach('Ohne Konto weiter', () => zu())), DATEN()])], { hoch: true, art: 'konto' });
+    }, [flach('Schon ein Konto?', () => { merken(); anmeldenBlatt(); }), DATEN()])], { hoch: true, art: 'konto' });
   }
   async function tritt(name, kennwort) { await K.eintreten(name, kennwort); if (await pruefeMail(true)) return; await K.schickeMail().catch((e) => { entwurf.mailfehler = grund(e); }); mailBlatt(); }
   // Das Konto gibt es schon, aber Vereinskennwort oder Vorname haben noch nicht gepasst
@@ -123,23 +121,17 @@ window.VEREIN = function (H) {
   }
   // Frisch angemeldet: Rechte holen, dann zum nächsten sinnvollen Schritt
   async function willkommen() {
-    await hole(true); if (!drin()) return; if (H.vorTor()) { H.einlass(); return; } await begruesse();      // mit Anmeldepflicht lädt erst jetzt die Karte; danach ruft sie begruesse() auf
+    await hole(true); if (!drin()) return; if (H.vorTor()) { H.einlass(); return; } await begruesse();      // vor dem Tor lädt erst jetzt die Karte; danach ruft sie begruesse() auf
   }
   async function begruesse() {
     if (H.imModus()) { melde(`Willkommen, ${ich().name}. Unter „Team“ geht es weiter.`, null, 9000); return; } if (verwalter() && !(await K.lies('intern/kennwort').catch(() => 'da'))) { kennwortBlatt(true); return; }
-    if (H.altesTeam() && !recht(BEZIRK)) { await gib(BEZIRK, ichId(), 'anfrage', true); teamsBlatt(); melde(`Willkommen, ${ich().name}. Deine Anfrage für ${bezirk(BEZIRK)} ist verschickt. Bis zur Freigabe arbeitest Du im bisherigen Team weiter.`, null, 15000); return; }
     teamsBlatt(); melde(TEAMS.some(([b]) => darf(b)) ? `Willkommen, ${ich().name}.` : `Willkommen, ${ich().name}. Jetzt unten Dein Team aussuchen.`, null, 9000);
   }
 
   // ---------------------------------------------------------------- Reiter „Team“
-  function reiter(still) {
-    if (drin() && ich().r) { teamsBlatt(still); if (!still) hole(true); return; } if (ich()) { weiter(); return; }
-    waehle(null); const alt = H.altesTeam(); blatt('Team', [satz('Mit einem Konto arbeitet Ihr zusammen an derselben Karte. Häkchen, Problemstellen und Kommentare sehen alle sofort.'), taste('blau', 'Konto anlegen', () => anlegenBlatt()), taste('rand', 'Anmelden', () => anmeldenBlatt()),
-      alt ? [el('h3', {}, 'Dein bisheriges Team'), el('p', { id: 'teamlage' }), leise('Das Team mit dem Code läuft erst einmal weiter. Mit einem Konto ziehst Du samt Stand um, sobald der Teamleiter Dich freigibt.'), flach('Bisheriges Team verlassen …', H.altesVerlassen)] : null,
-      el('h3', {}, 'Ohne Konto'), leise(alt ? 'Den Stand kannst Du auch als Nachricht verschicken.' : 'Die Karte geht auch ohne Konto. Dann bleibt alles nur auf diesem Handy, und Du kannst Deinen Stand als Nachricht verschicken.'), H.dinoTaste(BEZIRK), taste('rand', 'Stand als Nachricht schicken', H.nachrichtBlatt)], { art: 'team', hoch: true, still, neu: () => reiter(true) }); H.zeichen();
-  }
+  function reiter(still) { if (!drin() || !ich().r) { weiter(); return; } teamsBlatt(still); if (!still) hole(true); }
   // Fortschritt eines Bezirks {e, g} in Wohneinheiten; der offene Bezirk zählt selbst, die anderen melden ihn
-  function fort(b) { if (b === BEZIRK && H.gemeinsam()) { const f = H.fortschritt(); return { e: f.wf, g: f.w, ganz: f.ganz }; } const f = V.f[b]; return f && f.g ? { e: f.e, g: f.g, ganz: f.e >= f.g } : null; }
+  function fort(b) { if (b === BEZIRK && H.geladen()) { const f = H.fortschritt(); return { e: f.wf, g: f.w, ganz: f.ganz }; } const f = V.f[b]; return f && f.g ? { e: f.e, g: f.g, ganz: f.e >= f.g } : null; }
   const leitungText = (b) => { const l = mit(b, 'leitung').map(nameVon); return l.length ? 'Leitung: ' + und(l) : 'Noch keine Leitung'; }, balken = (f) => el('div', { className: 'lauf' }, el('i', { style: `width:${f ? GS.prozent(f.e, f.g) : 0}%` })), zahl = (n) => (n ? el('span', { className: 'zahl', 'aria-label': n === 1 ? '1 Anfrage' : n + ' Anfragen' }, String(n)) : null);
   function teamsBlatt(still) {
     waehle(null); const meine = TEAMS.filter(([b]) => darf(b)), wartet = TEAMS.filter(([b]) => recht(b) === 'anfrage').map(([, n]) => n), karte = ([b, n]) => { const f = fort(b); return el('button', { type: 'button', className: 'deins', onclick: () => teamBlatt(b) }, el('b', {}, n, zahl(leitet(b) ? mit(b, 'anfrage').length : 0)), el('small', {}, leitet(b) ? 'Du leitest dieses Team' : leitungText(b) + ' · Du darfst bearbeiten'), balken(f), el('small', {}, f ? `${GS.zahl(f.e)} von ${GS.zahl(f.g)} Wohneinheiten` : 'Noch nichts erledigt')); };
@@ -166,17 +158,17 @@ window.VEREIN = function (H) {
     return [leise(verwalter() ? 'Du liest in diesem Bezirk mit. Als Verwalter kannst Du jederzeit mitmachen.' : r === 'lesen' ? 'Du liest in diesem Bezirk mit. Der Teamleiter hat Dir „Nur lesen“ gegeben.' : 'Du liest in diesem Bezirk mit. Zum Abhaken braucht es die Freigabe des Teamleiters.'), taste('blau', r === 'lesen' && !verwalter() ? 'Noch einmal anfragen' : 'Mitmachen', () => mitmachen(b))];
   }
   function teamBlatt(b, still) {
-    if (!drin()) { reiter(); return; } waehle(null); const f = fort(b), n = bezirk(b), chef = gibtFrei(b), wer = [...mit(b, 'leitung'), ...[...mit(b, 'bearbeiten'), ...mit(b, 'lesen')].sort(nachName)], bitten = chef ? mit(b, 'anfrage') : [], hier = b === BEZIRK && H.gemeinsam(), alt = b === BEZIRK && leitet(b) && H.altesTeam(), i = [];
-    i.push(leise([leitet(b) ? 'Du leitest dieses Team.' : leitungText(b) + '.', f ? (f.ganz ? 'Alles erledigt.' : f.e ? `${GS.prozent(f.e, f.g)} % erledigt, noch ${GS.zahl(f.g - f.e)} Wohneinheiten offen.` : 'Noch nichts erledigt.') : KARTEN.includes(b) ? '' : 'Die Handy-Karte für diesen Bezirk folgt.'].join(' '))); if (hier) i.push(el('p', { id: 'teamlage' }));
-    if (b !== BEZIRK && KARTEN.includes(b)) i.push(taste('rand', 'Karte öffnen', () => H.oeffne(b))); if (KARTEN.includes(b)) i.push(H.dinoTaste(b));
-    if (KARTEN.includes(b) && (darf(b) || verwalter()) && (hier || b !== BEZIRK) && !(f && f.ganz)) i.push(taste('rand', ['✓ Ganzen Bezirk als erledigt melden …', el('small', {}, 'für Teams mit der Papierkarte')], () => H.ganzerBezirk(b)));
+    if (!drin()) { reiter(); return; } waehle(null); const f = fort(b), n = bezirk(b), chef = gibtFrei(b), wer = [...mit(b, 'leitung'), ...[...mit(b, 'bearbeiten'), ...mit(b, 'lesen')].sort(nachName)], bitten = chef ? mit(b, 'anfrage') : [], hier = b === BEZIRK, da = KARTEN.includes(b), i = [];
+    i.push(leise([leitet(b) ? 'Du leitest dieses Team.' : leitungText(b) + '.', f ? (f.ganz ? 'Alles erledigt.' : f.e ? `${GS.prozent(f.e, f.g)} % erledigt, noch ${GS.zahl(f.g - f.e)} Wohneinheiten offen.` : 'Noch nichts erledigt.') : da ? '' : 'Die Handy-Karte für diesen Bezirk folgt.'].join(' '))); if (hier) i.push(el('p', { id: 'teamlage' }));
+    if (da && !hier) i.push(taste('rand', 'Karte öffnen', () => H.oeffne(b))); if (da) i.push(H.dinoTaste(b));
+    if (da && (darf(b) || verwalter()) && !(f && f.ganz)) i.push(taste('rand', ['✓ Ganzen Bezirk als erledigt melden …', el('small', {}, 'für Teams mit der Papierkarte')], () => H.ganzerBezirk(b)));
+    if (da && leitet(b)) i.push(taste('rand', '✕ Alle Häkchen zurücksetzen …', () => H.alleHaken(b)));
     if (bitten.length) i.push(el('h3', {}, bitten.length > 1 ? 'Anfragen' : 'Anfrage', zahl(bitten.length)), bitten.map((u) => el('div', { className: 'bitte' }, el('p', {}, el('b', {}, nameVon(u)), ' möchte mitmachen.'), paar(taste('gruen', 'Darf bearbeiten', () => gib(b, u, 'bearbeiten')), taste('rand', 'Nur lesen', () => gib(b, u, 'lesen'))))));
     if (verwalter() && !mit(b, 'leitung').length) i.push(taste('blau', 'Ich leite dieses Team', () => gib(b, ichId(), 'leitung')));
     if (wer.length) i.push(el('h3', {}, 'Im Team'), el('ul', { className: 'liste' }, wer.map((u) => { const r = recht(b, u), fest = !(verwalter() || (leitet(b) && r !== 'leitung')); return el('li', { className: 'person' }, el('span', { className: 'mensch' }, el('b', {}, nameVon(u) + (u === ichId() ? ' (Du)' : ''))), fest ? el('span', { className: 'klein still' }, { leitung: 'Teamleiter', bearbeiten: 'Bearbeiten', lesen: 'Lesen' }[r]) : schalter(b, u)); })));
     if (chef) i.push(taste('rand', 'Jemanden dazunehmen …', () => dazuBlatt(b)), el('p', { className: 'leise absatz' }, 'Lesen dürfen alle im Verein. Abhaken, einkreisen und kommentieren nur, wer hier „Bearbeiten“ hat.'));
-    if (!darf(b) && KARTEN.includes(b) && !(verwalter() && !mit(b, 'leitung').length)) i.push(...mitlesen(b));
-    if (alt) i.push(el('h3', {}, 'Bisheriges Team mit Code'), leise('Es läuft noch mit: Was dort jemand abhakt, kommt auch hier an, solange Deine Karte offen ist. Wenn alle ein Konto haben und freigegeben sind, kannst Du es beenden.'), taste('rand', 'Bisheriges Team beenden …', H.altesBeenden));
-    if (hier) i.push(el('h3', {}, 'Mehr'), taste('rand', 'Stand als Nachricht schicken', H.nachrichtBlatt), leitet(b) ? [taste('rand', 'Alle Häkchen zurücksetzen …', H.zuruecksetzen), H.namenDa() ? taste('rand', 'Namen und Verlauf löschen …', H.namenLoeschen) : null] : null);
+    if (!darf(b) && da && !(verwalter() && !mit(b, 'leitung').length)) i.push(...mitlesen(b));
+    const mehr = hier && leitet(b) ? [H.eigeneAbschnitte().length ? taste('rand', 'Alle Abschnitte wie am Anfang', H.abschnitteZurueck) : null, H.namenDa() ? taste('rand', 'Namen und Verlauf löschen …', H.namenLoeschen) : null].filter(Boolean) : []; if (mehr.length) i.push(el('h3', {}, 'Mehr'), mehr);
     if (recht(b) && !leitet(b)) i.push(flach(recht(b) === 'anfrage' ? 'Anfrage zurückziehen' : 'Team verlassen', () => gib(b, ichId(), null))); i.push(flach('Alle Teams', () => teamsBlatt())); blatt(n, i, { art: 'team', hoch: true, still, neu: () => teamBlatt(b, true) }); H.zeichen();
   }
   function schalter(b, u) { const r = recht(b, u), l = [['lesen', 'Lesen'], ['bearbeiten', 'Bearbeiten']]; if (verwalter()) l.push(['leitung', 'Leitung']); return el('div', { className: 'wahl', role: 'radiogroup', 'aria-label': `Was darf ${nameVon(u)}?` }, l.map(([k, t]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(r === k), className: r === k ? 'an' : '', onclick: (e) => { if (r === k) return; e.target.closest('.wahl').classList.add('wartet'); gib(b, u, k).then((ok) => { if (!ok) H.frischen(); }); } }, t))); }
@@ -192,10 +184,10 @@ window.VEREIN = function (H) {
       taste('rand', 'Abmelden', abmeldenBlatt), taste('rand', 'Datenschutz', () => datenschutzBlatt(kontoBlatt)), flach('Konto löschen …', loeschBlatt), flach('Zurück', () => teamsBlatt())], { art: 'team', hoch: true });
   }
   function nameBlatt() { const n = NAME(ich().name); blatt('Vorname ändern', [formular([n], 'Speichern', async () => { const name = liesName(n); if (name !== ich().name) { await K.umbenennen(name); await hole(true); } teamsBlatt(); melde(`Du heißt hier jetzt ${name}.`); }, [flach('Abbrechen', kontoBlatt)])], { art: 'konto', hoch: true }); }
-  function abmeldenBlatt() { const los = () => { K.abmelden(); zu(); sag('Du bist abgemeldet.', ' Die Karte zeigt jetzt wieder nur, was auf diesem Handy eingetragen ist.'); }; if (!H.ungesichert()) { los(); return; } blatt('Noch nicht alles übertragen', [satz('Deine letzten Änderungen sind noch nicht im Team angekommen. Wenn Du Dich jetzt abmeldest, gehen sie verloren.'), taste('blau', 'Angemeldet bleiben', () => zu()), taste('rand', 'Trotzdem abmelden', los)], { art: 'team' }); }
+  function abmeldenBlatt() { const los = () => { K.abmelden(); zu(); H.torwort('Du bist abgemeldet.'); }; if (!H.ungesichert()) { los(); return; } blatt('Noch nicht alles übertragen', [satz('Deine letzten Änderungen sind noch nicht im Team angekommen. Wenn Du Dich jetzt abmeldest, gehen sie verloren.'), taste('blau', 'Angemeldet bleiben', () => zu()), taste('rand', 'Trotzdem abmelden', los)], { art: 'team' }); }
   function loeschBlatt() {
     if (verwalter()) { blatt('Konto löschen', [satz('Du bist Verwalter. Bitte zuerst jemand anderen zum Verwalter machen (Mitglieder antippen). Er kann Dich dann ablösen, danach lässt sich Dein Konto löschen.'), flach('Zurück', kontoBlatt)], { art: 'team', hoch: true }); return; }
-    const p = PASSWORT('', 'Zur Sicherheit noch einmal eingeben.', 'current-password'); blatt('Konto löschen?', [satz('Damit verschwinden Dein Vorname, Deine Mailadresse und Deine Freigaben. Deine Häkchen, Kommentare und Einträge im Verlauf bleiben, aber ohne Deinen Namen.'), formular([p], 'Konto endgültig löschen', async () => { if (!p.e.value) falsch('Bitte das Passwort eintragen.', p.e); await K.loeschen(p.e.value, TEAMS.map(([b]) => b).filter((b) => recht(b))).catch((e) => { if (/^INVALID/.test(e.message)) falsch('Das Passwort stimmt nicht.', p.e); throw e; }); zu(); sag('Dein Konto ist gelöscht.', ''); }, [flach('Abbrechen', kontoBlatt)], 'rot')], { art: 'konto', hoch: true });
+    const p = PASSWORT('', 'Zur Sicherheit noch einmal eingeben.', 'current-password'); blatt('Konto löschen?', [satz('Damit verschwinden Dein Vorname, Deine Mailadresse und Deine Freigaben. Deine Häkchen, Kommentare und Einträge im Verlauf bleiben, aber ohne Deinen Namen.'), formular([p], 'Konto endgültig löschen', async () => { if (!p.e.value) falsch('Bitte das Passwort eintragen.', p.e); await K.loeschen(p.e.value, TEAMS.map(([b]) => b).filter((b) => recht(b))).catch((e) => { if (/^INVALID/.test(e.message)) falsch('Das Passwort stimmt nicht.', p.e); throw e; }); zu(); H.torwort('Dein Konto ist gelöscht.'); }, [flach('Abbrechen', kontoBlatt)], 'rot')], { art: 'konto', hoch: true });
   }
 
   // ---------------------------------------------------------------- Verwaltung
@@ -234,8 +226,8 @@ window.VEREIN = function (H) {
 
   return {
     drin, darf, leitet, verwalter, recht, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, tor, begruesse, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
-    // Beim Öffnen der Karte: Rechte auffrischen oder an das erinnern, was noch fehlt
-    start: async () => { if (!ich()) return; if (!ich().r) melde('Bitte noch einmal anmelden, dann geht es im Team weiter.', ['Anmelden', weiter], 20000); else if (drin()) hole(true); else if (ich().stufe !== 'mail') melde('Dein Konto ist noch nicht fertig.', ['Weiter', weiter], 20000); else if (!(await pruefeMail(true)) && ich() && !drin()) melde('Deine Mailadresse ist noch nicht bestätigt.', ['Ansehen', mailBlatt], 20000); },
+    // Beim Öffnen der Karte: Rechte auffrischen
+    start: () => hole(true),
     // Einladung mit dem Vereinskennwort (#v=…)
     einladung: (k) => { if (drin()) { reiter(); melde('Du bist schon angemeldet.'); } else anlegenBlatt({ kennwort: k }); },
     meldeFortschritt: (t, e, g) => { if (typeof t === 'number' && t > gemeldet) { gemeldet = t; K.schreib('fortschritt/' + BEZIRK, { t, e, g }).catch((x) => { if (x.message !== 'verboten' && gemeldet === t) gemeldet = 0; }); } },
