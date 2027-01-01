@@ -2,7 +2,7 @@
 
 Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und fürs Handy. Beide entstehen aus denselben Daten.
 
-**Stand 01.01.2027:** Bezirk 6 West ist fertig, 5 West und 6 Ost sind gebaut und werden noch durchgesehen. Offen: 14 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
+**Stand 01.01.2027:** Die Bezirke 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern freigegeben. Offen: 14 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
 
 | Bezirk | Wohneinheiten (geschätzt) | Hausnummern | Druckkarte |
 | --- | --- | --- | --- |
