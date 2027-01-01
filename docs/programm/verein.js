@@ -225,7 +225,7 @@ window.VEREIN = function (H) {
   function datenschutzBlatt(zurueck) { blatt('Datenschutz', [datenschutz(), taste('rand', 'Zurück', zurueck)], { art: 'konto', hoch: true }); }
 
   return {
-    drin, darf, leitet, verwalter, recht, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, tor, begruesse, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
+    drin, darf, leitet, verwalter, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutzBlatt, hole, tor, begruesse, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
     // Beim Öffnen der Karte: Rechte auffrischen
     start: () => hole(true),
     // Einladung mit dem Vereinskennwort (#v=…)

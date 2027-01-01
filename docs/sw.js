@@ -2,8 +2,8 @@
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Kartendaten sind groß: Jedes Handy legt nur die Bezirke ab, die es geöffnet hat (KARTEN), und hält sie bei jeder neuen Fassung mit aktuell.
 // Listen und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '45ff212ddc', DATEIEN = {
-  './': 'RnJs0mT+PmF44VdSfj2kPH6ypWXa59UFhPv6ohv1v54=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '726ea164ee', DATEIEN = {
+  './': '0WvJRWgD4HsDIVE/8jNyp4J6YhX4bHj57ZYvnMXiH/Y=',
   'programm/app.js': '7w9VdqAh9n4dQE4iPrOld7whJ43xXI/wuIshIix8w5I=',
   'programm/bezirke.js': 'EiVlOavC+Tw/siNgRAq3/Qo9zS2SBsddK+qK2IpCRxY=',
   'programm/logik.js': 'D1h6/s3q/DnDZL9INL4bBP+ORv+W/i4hJOCeHHOg4Og=',
@@ -14,7 +14,7 @@ const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '45ff212ddc', DATEIEN = {
   'programm/uebersicht.js': 'SHeVQzNg5iHB3fEdLuKGP/VcFbgfD0zzec5b1h5veTs=',
   'programm/dienst.js': 'gpzMvGjyfZn/0W+MkZfDoc/5OOCF4r5mEnmwzHOKbrc=',
   'programm/konto.js': 'CfMJMnMCz3vkguRahlLVZtYnUylmgVJfFuW5g4mCat0=',
-  'programm/verein.js': 'bsivc0P/p7TXjd+CDD080KKVIEP4pfqW+l5F+ZwF0sI=',
+  'programm/verein.js': 'EULdiyU1U5qoTKwgdcW3euxjxZcjYrs0v6QPzg8vdA8=',
   'programm/feedback.js': 'Y2Nw2DPRP2oAbFYyhL4sK/kLpTf6EqzH080v0hVxJC0=',
   'programm/verlauf.js': 'aK20eK5VN6I4A+ecNE3H2Y9mKRnAIuv7RSoTjsYs/eI=',
   'programm/stil.css': 'mWV+N6+3ZVvTg0ZA0Bof54oK1hXB2EkD6BCtK1FivXo=',
