@@ -1,0 +1,194 @@
+{
+ "name": "Bezirk 7 West",
+ "alte_linie": [
+  [
+   505511,
+   5374914
+  ],
+  [
+   505162,
+   5375201
+  ],
+  [
+   505018,
+   5375227
+  ],
+  [
+   504971,
+   5375242
+  ],
+  [
+   505006,
+   5375409
+  ],
+  [
+   504905,
+   5375735
+  ],
+  [
+   505113,
+   5376245
+  ],
+  [
+   505134,
+   5376273
+  ],
+  [
+   505159,
+   5376270
+  ],
+  [
+   505172,
+   5376253
+  ],
+  [
+   505201,
+   5376241
+  ],
+  [
+   505726,
+   5375920
+  ],
+  [
+   505786,
+   5375228
+  ],
+  [
+   505707,
+   5374926
+  ],
+  [
+   505760,
+   5374830
+  ],
+  [
+   505640,
+   5374800
+  ]
+ ],
+ "nachbarn": [
+  "9",
+  "2_ost",
+  "1_nord",
+  "8_ost"
+ ],
+ "einschliessen": [],
+ "ausschliessen": [
+  [
+   "Am Gänsacker",
+   "2",
+   null
+  ],
+  [
+   "Am Gänsacker",
+   "6",
+   null
+  ],
+  [
+   "Am Gänsacker",
+   "8",
+   null
+  ],
+  [
+   "Am Gänsacker",
+   "10",
+   null
+  ],
+  [
+   "Am Gänsacker",
+   "10",
+   "1"
+  ],
+  [
+   "Am Gänsacker",
+   "10",
+   "2"
+  ],
+  [
+   "Am Gänsacker",
+   "12",
+   null
+  ],
+  [
+   "Am Gänsacker",
+   "12",
+   "1"
+  ],
+  [
+   "Frischlinstraße",
+   "35",
+   "1"
+  ],
+  [
+   "Gänsackergäßle",
+   "1",
+   null
+  ],
+  [
+   "Gänsackergäßle",
+   "3",
+   null
+  ],
+  [
+   "Gänsackergäßle",
+   "5",
+   null
+  ],
+  [
+   "Kreuzstraße",
+   "31",
+   "3"
+  ],
+  [
+   "Milanweg",
+   "1",
+   null
+  ],
+  [
+   "Milanweg",
+   "2",
+   null
+  ],
+  [
+   "Milanweg",
+   "4",
+   null
+  ],
+  [
+   "Milanweg",
+   "6",
+   null
+  ],
+  [
+   "Wilhelmstraße",
+   "87",
+   null
+  ],
+  [
+   "Wilhelmstraße",
+   "87",
+   "2"
+  ],
+  [
+   "Wilhelmstraße",
+   "88",
+   null
+  ],
+  [
+   "Wilhelmstraße",
+   "90",
+   null
+  ],
+  [
+   "Wilhelmstraße",
+   "110",
+   null
+  ]
+ ],
+ "ort": "Tübingen",
+ "stand": "Stand 01.01.2027",
+ "druck": "Bezirk_7_West_2xA4.pdf",
+ "notizen": [
+  "Blatt 13. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
+ ]
+}

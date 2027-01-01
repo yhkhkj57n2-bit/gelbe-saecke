@@ -1,0 +1,112 @@
+{
+ "name": "Bezirk 8 West",
+ "alte_linie": [
+  [
+   502506,
+   5375876
+  ],
+  [
+   502626,
+   5375690
+  ],
+  [
+   502638,
+   5375660
+  ],
+  [
+   502676,
+   5375618
+  ],
+  [
+   503487,
+   5375723
+  ],
+  [
+   503448,
+   5376204
+  ],
+  [
+   503494,
+   5376396
+  ],
+  [
+   503416,
+   5376599
+  ],
+  [
+   503306,
+   5376735
+  ],
+  [
+   503284,
+   5376734
+  ],
+  [
+   502384,
+   5376516
+  ],
+  [
+   501770,
+   5376440
+  ],
+  [
+   501770,
+   5376230
+  ]
+ ],
+ "nachbarn": [
+  "8_mitte",
+  "2_west",
+  "1_nord"
+ ],
+ "einschliessen": [
+  [
+   "Ursrain",
+   "20",
+   null
+  ]
+ ],
+ "ausschliessen": [
+  [
+   "Engelfriedshalde",
+   "120",
+   null
+  ],
+  [
+   "Engelfriedshalde",
+   "122",
+   null
+  ],
+  [
+   "Engelfriedshalde",
+   "122",
+   "1"
+  ],
+  [
+   "Engelfriedshalde",
+   "124",
+   null
+  ],
+  [
+   "Neuhalde",
+   "1",
+   null
+  ],
+  [
+   "Neuhalde",
+   "1",
+   "1"
+  ],
+  [
+   "Neuhalde",
+   "1",
+   "2"
+  ]
+ ],
+ "ort": "Tübingen",
+ "stand": "Stand 01.01.2027",
+ "druck": "Bezirk_8_West_2xA4.pdf",
+ "notizen": [
+  "Blatt 17. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
+ ]
+}

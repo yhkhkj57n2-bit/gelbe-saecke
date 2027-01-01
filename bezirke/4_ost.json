@@ -1,0 +1,246 @@
+{
+ "name": "Bezirk 4 Ost",
+ "alte_linie": [
+  [
+   503863,
+   5374435
+  ],
+  [
+   503867,
+   5374458
+  ],
+  [
+   504128,
+   5374462
+  ],
+  [
+   504300,
+   5374347
+  ],
+  [
+   504299,
+   5374321
+  ],
+  [
+   504248,
+   5374217
+  ],
+  [
+   504244,
+   5374199
+  ],
+  [
+   504279,
+   5374014
+  ],
+  [
+   504271,
+   5374010
+  ],
+  [
+   504031,
+   5373989
+  ],
+  [
+   503656,
+   5373863
+  ],
+  [
+   503546,
+   5373832
+  ],
+  [
+   503535,
+   5373854
+  ],
+  [
+   503534,
+   5373871
+  ],
+  [
+   503799,
+   5374006
+  ],
+  [
+   503802,
+   5374026
+  ],
+  [
+   503836,
+   5374120
+  ],
+  [
+   503852,
+   5374123
+  ],
+  [
+   503914,
+   5374108
+  ],
+  [
+   503927,
+   5374111
+  ],
+  [
+   503925,
+   5374132
+  ],
+  [
+   503852,
+   5374160
+  ],
+  [
+   503861,
+   5374400
+  ]
+ ],
+ "nachbarn": [
+  "1_sued"
+ ],
+ "einschliessen": [
+  [
+   "Burgsteige",
+   "11",
+   null
+  ],
+  [
+   "Burgsteige",
+   "11",
+   "2"
+  ],
+  [
+   "Burgsteige",
+   "11",
+   "3"
+  ],
+  [
+   "Burgsteige",
+   "20",
+   "1"
+  ],
+  [
+   "Neckargasse",
+   "22",
+   null
+  ],
+  [
+   "Wilhelmstraße",
+   "3",
+   "1"
+  ],
+  [
+   "Wilhelmstraße",
+   "3",
+   "2"
+  ]
+ ],
+ "ausschliessen": [
+  [
+   "Am Lustnauer Tor",
+   "1",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "1",
+   "1"
+  ],
+  [
+   "Am Lustnauer Tor",
+   "2",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "3",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "4",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "5",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "6",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "7",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "8",
+   null
+  ],
+  [
+   "Am Lustnauer Tor",
+   "9",
+   null
+  ],
+  [
+   "Bachgasse",
+   "3",
+   null
+  ],
+  [
+   "Haaggasse",
+   "1",
+   null
+  ],
+  [
+   "Hintere Grabenstraße",
+   "47",
+   null
+  ],
+  [
+   "Judengasse",
+   "6",
+   null
+  ],
+  [
+   "Kornhausstraße",
+   "19",
+   null
+  ],
+  [
+   "Lazarettgasse",
+   "2",
+   null
+  ],
+  [
+   "Mühlstraße",
+   "20",
+   null
+  ],
+  [
+   "Neckarhalde",
+   "42",
+   "1"
+  ],
+  [
+   "Wilhelmstraße",
+   "8",
+   null
+  ],
+  [
+   "Wilhelmstraße",
+   "8",
+   "1"
+  ]
+ ],
+ "ort": "Tübingen",
+ "stand": "Stand 01.01.2027",
+ "druck": "Bezirk_4_Ost_2xA4.pdf",
+ "notizen": [
+  "Blatt 7. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
+ ],
+ "maxabstand": 130
+}

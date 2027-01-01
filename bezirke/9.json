@@ -1,0 +1,161 @@
+{
+ "name": "Bezirk 9",
+ "alte_linie": [
+  [
+   504621,
+   5376256
+  ],
+  [
+   504646,
+   5376266
+  ],
+  [
+   504797,
+   5376236
+  ],
+  [
+   505037,
+   5376146
+  ],
+  [
+   505153,
+   5376168
+  ],
+  [
+   505157,
+   5376334
+  ],
+  [
+   505143,
+   5376429
+  ],
+  [
+   504982,
+   5377054
+  ],
+  [
+   504805,
+   5377327
+  ],
+  [
+   504788,
+   5377343
+  ],
+  [
+   504161,
+   5377408
+  ],
+  [
+   504152,
+   5377140
+  ],
+  [
+   504126,
+   5377089
+  ],
+  [
+   504061,
+   5376520
+  ],
+  [
+   504293,
+   5376189
+  ],
+  [
+   504597,
+   5376173
+  ],
+  [
+   504615,
+   5376215
+  ],
+  [
+   504628,
+   5376221
+  ]
+ ],
+ "nachbarn": [
+  "8_mitte",
+  "8_ost"
+ ],
+ "einschliessen": [
+  [
+   "Milanweg",
+   "1",
+   null
+  ]
+ ],
+ "ausschliessen": [
+  [
+   "Amselweg",
+   "78",
+   null
+  ],
+  [
+   "Amselweg",
+   "80",
+   null
+  ],
+  [
+   "Amselweg",
+   "80",
+   "1"
+  ],
+  [
+   "Amselweg",
+   "82",
+   null
+  ],
+  [
+   "Amselweg",
+   "82",
+   "1"
+  ],
+  [
+   "Amselweg",
+   "84",
+   null
+  ],
+  [
+   "Amselweg",
+   "84",
+   "1"
+  ],
+  [
+   "Amselweg",
+   "84",
+   "2"
+  ],
+  [
+   "Amselweg",
+   "84",
+   "3"
+  ],
+  [
+   "Friedrich-Miescher-Straße",
+   "9",
+   null
+  ],
+  [
+   "Im Schönblick",
+   "89",
+   null
+  ],
+  [
+   "Im Schönblick",
+   "89",
+   "1"
+  ],
+  [
+   "Waldhäuser Straße",
+   "98",
+   null
+  ]
+ ],
+ "ort": "Tübingen",
+ "stand": "Stand 01.01.2027",
+ "druck": "Bezirk_9_2xA4.pdf",
+ "notizen": [
+  "Blatt 18. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt."
+ ]
+}
