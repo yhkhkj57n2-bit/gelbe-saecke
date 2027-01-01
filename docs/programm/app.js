@@ -606,7 +606,7 @@
   }
   // Feedback zur App (feedback.js); gibt es auch ohne Konto, dann als Mail
   const feedback = window.FEEDBACK && FEEDBACK({ GS, BEZIRK, FASSUNG: KENNUNG, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen: () => frischen(), zeichen: () => teamZeichen(), offen: () => offen, oeffne: (b) => oeffne(b), verein: () => verein,
-    ausschnitt: () => { const c = map.getCenter(); return [c.lng, c.lat, map.getZoom()]; }, standortAn: () => ort.id !== null, zeige: ([x, y, z]) => map.easeTo({ center: [x, y], zoom: z, duration: 600 }) });
+    ausschnitt: () => { const c = map.getCenter(); return [c.lng, c.lat, map.getZoom()]; }, standortAn: () => ort.id !== null, zeige: ([x, y, z]) => { const m = M.hin([x, y]), p = polster([m[0], m[1], m[0] + 1, m[1] + 1], 0); map.easeTo({ center: [x, y], zoom: z, duration: 600, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] }); } });
   // Der Anmeldebildschirm. Geht weiter, sobald jemand angemeldet ist, hier oder in einem anderen Fenster
   async function tor() {
     vorTor = true; document.body.classList.add('tor'); document.body.dataset.tor = '1'; $('laden').hidden = true; $('bezirk').textContent = 'Gelbe Säcke Tübingen'; $('stand').textContent = 'Verteilkarte'; $('k-bezirk').disabled = true;
@@ -764,7 +764,7 @@
     await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
     map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
     verlauf.schweben(map); luftbildAn(); gesamtkarte(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = !PFLICHT && TEAM.liesCode(merke(CODE)); if (c) teamStart(c); vereinStart(); teamZeichen();
-    if (ausAdresse()) { /* der Link geht vor */ } else if (frisch) verein.begruesse(); else if (!merke(ERSTER)) { if (neuHier) bezirkBlatt(true); else infoBlatt(true); } if (verein) verein.start(); gleichMelden();
+    if (ausAdresse()) { /* der Link geht vor */ } else if (frisch) verein.begruesse(); else if (!merke(ERSTER)) { if (neuHier) bezirkBlatt(true); else infoBlatt(true); } if (verein) verein.start(); gleichMelden(); if (feedback) feedback.weiter();
   }
   $('k-zu').onclick = () => zu(); $('k-bezirk').onclick = () => (offen === 'bezirk' ? zu() : bezirkBlatt()); $('k-info').onclick = $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-verlauf').onclick = () => verlauf.reiter(); $('k-teilen').onclick = () => teilenBlatt(); $('k-marker').onclick = markerModus;
   // Tastatur offen: So viel Platz unter dem Blatt lassen, dass sich jedes Feld und jede Taste darüberschieben lässt

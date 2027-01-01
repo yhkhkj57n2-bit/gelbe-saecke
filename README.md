@@ -99,7 +99,7 @@ Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verla
 ### Feedback
 Unter „Info“ → „Feedback geben“ (`docs/programm/feedback.js`). Mit Konto landet es in der Datenbank unter `feedback/<Kennung>`, ohne Netz wartet es auf dem Handy und geht später von selbst hinaus.
 
-- Lesen, als erledigt markieren und löschen können es nur Verwalter. Bei ihnen zeigt „Team“ die Zahl der offenen Rückmeldungen, neue meldet die Karte beim Öffnen und solange sie offen ist jede Minute. Die Liste steht unter Team → Verwaltung → „Feedback“.
+- Lesen, als erledigt markieren und löschen können es nur Verwalter. Bei ihnen zeigt „Team“ die Zahl der offenen Rückmeldungen, neue meldet die Karte beim Öffnen und solange sie offen ist jede Minute. Die Liste steht unter Team → Verwaltung → „Feedback“. Jeder Eintrag lässt sich aus jedem Bezirk heraus lesen und abhaken. Ist eine Kartenstelle dabei, rückt die Karte über oder neben dem offenen Eintrag dorthin; liegt sie in einem anderen Bezirk, öffnet „Auf der Karte zeigen“ ihn und dort wieder denselben Eintrag.
 - Eine Meldung auf das gesperrte Handy gibt es nicht, dafür bräuchte Firebase einen bezahlten Tarif. Wenn es eilt, bietet die Karte nach dem Abschicken zusätzlich eine fertige Mail an die Adresse `feedback` aus `dienst.js` an. Ohne Konto geht es nur so.
 - Mit dabei sind Kurzkennung, Uhrzeit, Bezirk, Gerätetyp und Fassung der Karte, auf Wunsch der Kartenausschnitt. Ist der eigene Standort eingeschaltet, steht dieser Wunsch von selbst auf „Nein“.
 - Stehen in Firebase noch Regeln ohne `feedback`, sagt die Karte das beim Abschicken und bietet die Mail an. Das Feedback wartet und kommt nach, sobald die neuen Regeln gelten.
