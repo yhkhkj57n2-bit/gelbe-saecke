@@ -2,10 +2,11 @@
 
 Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und fürs Handy. Beide entstehen aus denselben Daten.
 
-**Stand 01.01.2027:** Die Bezirke 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern freigegeben. Offen: 14 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
+**Stand 01.01.2027:** Die Bezirke 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern freigegeben. 5 Ost ist gebaut, die Grenze wartet noch auf die Freigabe. Offen: 13 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
 
 | Bezirk | Wohneinheiten (geschätzt) | Hausnummern | Druckkarte |
 | --- | --- | --- | --- |
+| 5 Ost (noch nicht freigegeben) | 2.510 | 574 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_5_Ost_2xA4.pdf), 1:4.700, Au-Ost 1:7.100 |
 | 5 West | 2.140 | 582 | [zwei A4-Blätter](docs/druck/Bezirk_5_West_2xA4.pdf), 1:4.200 |
 | 6 Ost | 3.100 | 719 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_6_Ost_2xA4.pdf), 1:4.850 |
 | 6 West | 2.370 | 829 | [zwei A4-Blätter](docs/druck/Bezirk_6_West_2xA4.pdf), zusammengeklebt 297 × 401 mm |
@@ -59,7 +60,7 @@ Nach Änderungen an `firebase/regeln.js` die Regeln in der Konsole neu einfügen
 - `konto.js` spricht Anmeldedienst und Datenbank über einfache Netzaufrufe an, ohne Google-Skripte. `verein.js` ist die Oberfläche dazu, `team.js` der laufende Abgleich.
 - Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab, jede Minute die Freigaben. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
 - Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, die Karte bittet nur um eine neue.
-- Neue Bezirke: Karte bauen, in `verein.js` bei `KARTEN` eintragen und in `skripte/fassung.js` in die Liste aufnehmen.
+- Neue Bezirke: siehe „KARTEN“ weiter unten, die Datenbankregeln gelten schon für alle Bezirke.
 
 ### Verlauf
 Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verlauf.js`, oben Rechenteil, unten Oberfläche und Abgleich) hebt jede Änderung als eigenen Eintrag auf: wer, wann, welche Häuser erledigt, wieder geöffnet oder wiederhergestellt, was an Problemstellen und Abschnitten geändert. Einstieg ist der Reiter „Verlauf“, dazu steht er beim Antippen einer Straße und am PC unter dem Mauszeiger.

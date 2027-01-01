@@ -1,0 +1,486 @@
+{
+ "name": "Bezirk 5 Ost",
+ "alte_linie": [
+  [
+   504507,
+   5373712
+  ],
+  [
+   504590,
+   5373713
+  ],
+  [
+   504714,
+   5373725
+  ],
+  [
+   504971,
+   5373713
+  ],
+  [
+   505300,
+   5373693
+  ],
+  [
+   505530,
+   5373684
+  ],
+  [
+   505627,
+   5373667
+  ],
+  [
+   505673,
+   5373657
+  ],
+  [
+   505940,
+   5373723
+  ],
+  [
+   505957,
+   5373775
+  ],
+  [
+   506260,
+   5373947
+  ],
+  [
+   506300,
+   5373975
+  ],
+  [
+   506345,
+   5373985
+  ],
+  [
+   506393,
+   5373943
+  ],
+  [
+   506557,
+   5373837
+  ],
+  [
+   506547,
+   5373313
+  ],
+  [
+   506536,
+   5373233
+  ],
+  [
+   506388,
+   5373164
+  ],
+  [
+   506183,
+   5373062
+  ],
+  [
+   506007,
+   5373121
+  ],
+  [
+   505945,
+   5373152
+  ],
+  [
+   505475,
+   5373311
+  ],
+  [
+   505280,
+   5373238
+  ],
+  [
+   504951,
+   5373119
+  ],
+  [
+   504799,
+   5373062
+  ],
+  [
+   504580,
+   5372976
+  ],
+  [
+   504420,
+   5372900
+  ],
+  [
+   504430,
+   5373000
+  ],
+  [
+   504450,
+   5373180
+  ],
+  [
+   504478,
+   5373400
+  ],
+  [
+   504490,
+   5373600
+  ]
+ ],
+ "nachbarn": [
+  "5_west",
+  "6_ost"
+ ],
+ "einschliessen": [
+  [
+   "Stuttgarter Straße",
+   "95",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "97",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "99",
+   null
+  ]
+ ],
+ "ausschliessen": [
+  [
+   "Hechinger Straße",
+   "*",
+   null
+  ],
+  [
+   "Gölzstraße",
+   "1",
+   null
+  ],
+  [
+   "Gölzstraße",
+   "2",
+   null
+  ],
+  [
+   "Stuttgarter Straße",
+   "1",
+   null
+  ],
+  [
+   "Reutlinger Straße",
+   "8",
+   null
+  ],
+  [
+   "Au",
+   "*",
+   null
+  ]
+ ],
+ "notizen": [
+  "Blatt 9. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt.",
+  "Westgrenze und Südgrenze wie bei 5 West und 6 Ost freigegeben: Hechinger Straße beide Seiten nicht hier, auch nicht Gölzstraße 1 und 2 und Stuttgarter Straße 1.",
+  "Stuttgarter Straße 95 bis 99 stehen auf der Nordseite: 5 Ost, mit 6 Ost so freigegeben.",
+  "Reutlinger Straße 8 steht an der Hechinger Straße und gehört zu 5 West.",
+  "Nordgrenze ist die Bahn. Die Linie liegt auf den Gleisen, rund 10 m nördlich der alten, damit die neue Hanna-Bernheim-Straße klar im Bezirk liegt.",
+  "Au 2 (Pumpwerk) und Au 3 (Fläche ohne Gebäude) liegen an keiner Straße, deshalb weggelassen."
+ ],
+ "problemstellen": [
+  {
+   "nr": 1,
+   "name": "Industriegebiet Au-Ost",
+   "haeuser": [
+    {
+     "strasse": "Au-Ost"
+    },
+    {
+     "strasse": "Eisenbahnstraße",
+     "nummern": [
+      118,
+      120,
+      122,
+      124,
+      126,
+      128,
+      132,
+      136,
+      138,
+      140
+     ]
+    }
+   ],
+   "strassen": [
+    "Au-Ost",
+    "Eisenbahnstraße"
+   ],
+   "bereich": [
+    505985,
+    5373400,
+    506450,
+    5373930
+   ],
+   "schluss": 60,
+   "rand": 7
+  },
+  {
+   "nr": 2,
+   "name": "Tierheim",
+   "haeuser": [
+    {
+     "strasse": "Äschach"
+    }
+   ],
+   "strassen": [],
+   "schluss": 40
+  },
+  {
+   "nr": 3,
+   "name": "Schützenhaus",
+   "haeuser": [
+    {
+     "strasse": "Beim Schützenhaus",
+     "nummern": [
+      1
+     ]
+    }
+   ],
+   "strassen": []
+  },
+  {
+   "nr": 4,
+   "name": "Walter-Simon-Straße",
+   "haeuser": [
+    {
+     "strasse": "Walter-Simon-Straße"
+    }
+   ],
+   "strassen": [
+    "Walter-Simon-Straße"
+   ],
+   "umriss": [
+    [
+     [
+      504543,
+      5373606
+     ],
+     [
+      504543,
+      5373640
+     ],
+     [
+      504547,
+      5373655
+     ],
+     [
+      504560,
+      5373662
+     ],
+     [
+      504582,
+      5373665
+     ],
+     [
+      504610,
+      5373662
+     ],
+     [
+      504632,
+      5373653
+     ],
+     [
+      504655,
+      5373638
+     ],
+     [
+      504672,
+      5373620
+     ],
+     [
+      504676,
+      5373606
+     ],
+     [
+      504664,
+      5373604
+     ],
+     [
+      504661,
+      5373615
+     ],
+     [
+      504648,
+      5373624
+     ],
+     [
+      504627,
+      5373624
+     ],
+     [
+      504622,
+      5373614
+     ],
+     [
+      504599,
+      5373614
+     ],
+     [
+      504595,
+      5373625
+     ],
+     [
+      504593,
+      5373650
+     ],
+     [
+      504570,
+      5373650
+     ],
+     [
+      504557,
+      5373645
+     ],
+     [
+      504556,
+      5373606
+     ]
+    ]
+   ]
+  },
+  {
+   "nr": 5,
+   "name": "Reutlinger Straße",
+   "haeuser": [
+    {
+     "strasse": "Reutlinger Straße",
+     "ohne": [
+      11,
+      87,
+      89,
+      91,
+      93,
+      95,
+      97
+     ]
+    }
+   ],
+   "strassen": [
+    "Reutlinger Straße"
+   ],
+   "bereich": [
+    504500,
+    5373280,
+    505560,
+    5373625
+   ],
+   "schluss": 34
+  },
+  {
+   "nr": 6,
+   "name": "Lorettoareal",
+   "haeuser": [
+    {
+     "strasse": "Lorettoplatz"
+    },
+    {
+     "strasse": "Lilli-Zapf-Straße"
+    },
+    {
+     "strasse": "Ruth-Marx-Straße"
+    },
+    {
+     "strasse": "Gölzstraße",
+     "ohne": [
+      1,
+      2
+     ]
+    },
+    {
+     "strasse": "Stuttgarter Straße",
+     "nummern": [
+      3,
+      5,
+      7,
+      9,
+      13,
+      15,
+      17,
+      19,
+      23
+     ]
+    }
+   ],
+   "strassen": [
+    "Lorettoplatz",
+    "Lilli-Zapf-Straße",
+    "Ruth-Marx-Straße",
+    "Gölzstraße"
+   ],
+   "schluss": 45,
+   "rand": 6,
+   "bereich": [
+    504463,
+    5372880,
+    504900,
+    5373200
+   ]
+  }
+ ],
+ "ort": "Tübingen-Südstadt",
+ "stand": "Stand 01.01.2027",
+ "orte_ersetzen": {},
+ "druck": "Bezirk_5_Ost_2xA4.pdf",
+ "karte": {
+  "mitte": [
+   505321,
+   5373330
+  ],
+  "drehung": 0,
+  "massstab": 4700,
+  "blatt": "nebeneinander"
+ },
+ "nebenkarten": [
+  {
+   "mitte": [
+    506200,
+    5373530
+   ],
+   "drehung": 0,
+   "massstab": 7100,
+   "rahmen": [
+    280,
+    71.4,
+    107,
+    182.5
+   ],
+   "titel": "Au-Ost, Schützenhaus und Tierheim, Maßstab 1:7.100"
+  }
+ ],
+ "kaesten": {
+  "titel": [
+   280,
+   0,
+   107,
+   25.4
+  ],
+  "probleme": [
+   280,
+   25.4,
+   107,
+   46
+  ],
+  "legende": [
+   280,
+   253.9,
+   107,
+   25.5
+  ]
+ },
+ "luftbild": {
+  "aufnahme": [
+   "2025-08-08"
+  ],
+  "abgefragt": "2027-01-01"
+ }
+}

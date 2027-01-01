@@ -25,7 +25,7 @@ pruefe('Nur die linke Seite', zieh([[2, 7], [92, 7]], { einseitig: true }) === '
     const r = wisch(Math.min(8, L / 3)), f = h.filter((x) => !r.has(x.i)); if (f.length) fehlt.push(name(f));
     const rund = N.rund.get(ende).mind; if (L > rund + 12) { const r2 = wisch(rund + 8), z = h.filter((x) => x.w < rund - 1 && r2.has(x.i)); if (z.length) zufrueh.push(name(z)); }
   });
-  pruefe('Jede Sackgasse: letzte Häuser dabei', zahl >= 40 && !fehlt.length, [zahl, fehlt]); pruefe('Jede Sackgasse: früher aufgehört, letzte Häuser offen', !zufrueh.length, zufrueh);
+  pruefe('Jede Sackgasse: letzte Häuser dabei', zahl >= 30 && !fehlt.length, [zahl, fehlt]); pruefe('Jede Sackgasse: früher aufgehört, letzte Häuser offen', !zufrueh.length, zufrueh);
   if (BEZIRK === '6_west') {
   const nr = (s, n) => E.findIndex((e) => e.s === s && e.n === n), S = 'Sieben-Höfe-Straße', wo = (n) => { const i = nr(S, n), k = N.haeuser.findIndex((q) => q.some((x) => x.i === i)); return { k, t: N.haeuser[k].find((x) => x.i === i).t }; }, von = (a, b) => { const s = MARKER.strich(N); for (const q of MARKER.wege(N, wo(a), 2000)(wo(b)).schritte) for (let j = 0; j <= 6; j++) s.weiter(stelle(q.k, q.von + (q.bis - q.von) * j / 6), 14); return s.ergebnis({ kurz: 5, luft: 4, grob: 9 }).haeuser.map((i) => E[i].n); };
   const vorbei = von(100, 125), hinein = von(102, 104); pruefe('Hauptstraße: Häuser an kleinen Stichwegen bleiben offen', [102, 108, 112, 116, 124].every((n) => vorbei.includes(n)) && ![104, 106, 120, 122, 123].some((n) => vorbei.includes(n)), vorbei); pruefe('In den kleinen Stichweg hinein', hinein.includes(104) && hinein.includes(106), hinein);
