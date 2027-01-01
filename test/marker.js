@@ -1,0 +1,33 @@
+// Erkennt der Marker aus einer zittrigen Fingerspur die richtige Straße und das richtige Haus?  node test/marker.js [--tafel]
+const fs = require('fs'), path = require('path'), GS = require('../docs/programm/logik.js'), FORM = require('../docs/programm/formen.js'), MARKER = require('../docs/programm/marker.js');
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/daten/bezirk-6_west.json'))), E = GS.einheiten(D), M = FORM.meter(D.rahmen), ort = []; let gut = 0, schlecht = 0;
+const pruefe = (name, ok, mehr) => { if (ok) gut++; else { schlecht++; console.log('FEHLER  ' + name + '  -> ' + JSON.stringify(mehr)); } };
+for (const f of D.nummern.features) { const q = f.properties; if (q.r < 3 && (!ort[q.e] || (!q.r && ort[q.e].r))) ort[q.e] = { r: q.r, p: M.hin(f.geometry.coordinates) }; }
+const stuecke = D.strecken.flatMap((q) => q.t.map((t, i) => ({ li: t[1], re: t[2], l: q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1).map(M.hin) }))), wege = D.wege.features.filter((f) => ['strasse', 'haupt', 'zufahrt'].includes(f.properties.art)).map((f) => { const l = f.geometry.coordinates.map(M.hin); return { l, k: FORM.kasten(l) }; });
+const netz = (st, o, s, w) => MARKER.netz(st, o, s, w), N = netz(stuecke, ort.map((o) => o.p), E.map((e) => e.s), wege);
+pruefe('Jedes Haus liegt genau einmal an der Straße', N.haeuser.flat().length === E.length && new Set(N.haeuser.flat().map((h) => h.i)).size === E.length, N.haeuser.flat().length);
+
+// --- Kleines Dorf: Hauptstraße von links nach rechts, in der Mitte ein Stichweg nach oben, an seinem Ende geht es nicht weiter
+const haeuser = [[10, 9], [10, -9], [30, 9], [30, -9], [50, 9], [50, -9], [70, 9], [70, -9], [90, 9], [90, -9], [51, 30], [69, 30], [51, 50], [69, 50]], teile = []; for (let i = 0; i < 5; i++) { const a = [i * 20, 0], b = [i * 20 + 20, 0]; if (i === 2) teile.push({ li: 4, re: 5, l: [a, [60, 0]] }); else teile.push({ li: 2 * i, re: 2 * i + 1, l: [a, b] }); } teile.push({ li: 10, re: 11, l: [[60, 0], [60, 40]] }, { li: 12, re: 13, l: [[60, 40], [60, 60]] });
+const dorf = netz(teile, haeuser, haeuser.map((_, i) => (i < 10 ? 'Haupt' : 'Stich')), []), zieh = (punkte, opt, n = dorf) => { const s = MARKER.strich(n); for (let i = 1; i < punkte.length; i++) for (let k = i > 1 ? 1 : 0; k <= 10; k++) s.weiter([0, 1].map((j) => punkte[i - 1][j] + (punkte[i][j] - punkte[i - 1][j]) * k / 10), 12); const r = s.ergebnis({ kurz: 4, luft: 4, ...opt }); return [...r.haeuser].sort((a, b) => a - b).join(); };
+pruefe('Nur so weit wie gewischt', zieh([[2, 2], [52, 1]]) === '0,1,2,3,4,5', zieh([[2, 2], [52, 1]])); pruefe('Zurückwischen kürzt', zieh([[2, 0], [92, 2], [32, -2]]) === '0,1,2,3', zieh([[2, 0], [92, 2], [32, -2]])); pruefe('Am Stichweg vorbei bleibt er offen', zieh([[2, 0], [92, 0]]) === '0,1,2,3,4,5,6,7,8,9', zieh([[2, 0], [92, 0]]));
+pruefe('In den Stichweg hinein und wieder heraus: er bleibt markiert', zieh([[2, 0], [60, 0], [60, 57], [60, 0], [92, 0]]) === '0,1,2,3,4,5,6,7,8,9,10,11,12,13', zieh([[2, 0], [60, 0], [60, 57], [60, 0], [92, 0]])); pruefe('Nur versehentlich angetippter Stichweg zählt nicht', zieh([[2, 0], [60, 0], [60, 9], [60, 0], [92, 0]]) === '0,1,2,3,4,5,6,7,8,9', zieh([[2, 0], [60, 0], [60, 9], [60, 0], [92, 0]]));
+pruefe('Nur die linke Seite', zieh([[2, 7], [92, 7]], { einseitig: true }) === '0,2,4,6,8', zieh([[2, 7], [92, 7]], { einseitig: true })); pruefe('Gegenrichtung, andere Seite', zieh([[92, -7], [2, -7]], { einseitig: true }) === '1,3,5,7,9', zieh([[92, -7], [2, -7]], { einseitig: true })); pruefe('Weit neben der Straße passiert nichts', zieh([[2, -40], [92, -40]]) === '');
+
+// --- Echte Karte, zufällige Wege mit zitterndem Finger (Bildpunkte) in verschiedenen Zoomstufen
+let s = 7; const z = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }, gz = () => Math.sqrt(-2 * Math.log(z() + 1e-9)) * Math.cos(2 * Math.PI * z()), proPx = (zoom) => 40075016.7 * Math.cos(48.5 * Math.PI / 180) / (512 * 2 ** zoom);
+function zufallsweg(L) { let k; do k = Math.floor(z() * N.K.length); while (N.K[k].ohne); let hoch = z() < .5, l = 0, t = z() * N.K[k].l; const w = []; for (;;) { const K = N.K[k], d = Math.min(hoch ? K.l - t : t, L - l); w.push({ k, von: t, bis: hoch ? t + d : t - d }); l += d; if (l >= L - .01) return w; const e = hoch ? K.b : K.a, n = N.an[e].filter((x) => x !== k && !w.some((q) => q.k === x)); if (!n.length) return w; k = n[Math.floor(z() * n.length)]; hoch = N.K[k].a === e; t = hoch ? 0 : N.K[k].l; } }
+const auf = (k, t) => { const K = N.K[k], A = N.ecken[K.a], B = N.ecken[K.b]; return [A[0] + (B[0] - A[0]) * t / K.l, A[1] + (B[1] - A[1]) * t / K.l]; }, punkte = (w, schritt) => w.flatMap((q, j) => { const n = Math.max(1, Math.ceil(Math.abs(q.bis - q.von) / schritt)), aus = []; for (let i = j ? 1 : 0; i <= n; i++) aus.push(auf(q.k, q.von + (q.bis - q.von) * i / n)); return aus; }), lage = new Map(N.haeuser.flatMap((l, k) => l.map((h) => [h.i, auf(k, h.t)])));
+function miss(zittern, zoom, n = 300) {
+  const px = proPx(zoom); let sauber = 0, soll = 0, falsch = 0;
+  for (let i = 0; i < n; i++) {
+    const w = zufallsweg(60 + z() * 260), e = new Set(w.flatMap((q) => N.haeuser[q.k].filter((h) => h.t >= Math.min(q.von, q.bis) - .01 && h.t <= Math.max(q.von, q.bis) + .01).map((h) => h.i))), S = MARKER.strich(N), l = punkte(w, 12 * px); let dx = gz() * zittern * .6, dy = gz() * zittern * .6;
+    for (const [x, y] of l) { dx = dx * .9 + gz() * zittern * .42; dy = dy * .9 + gz() * zittern * .42; S.weiter([x + dx * px, y + dy * px], Math.max(12, 38 * px)); }
+    const h = new Set(S.ergebnis({ kurz: Math.min(12, 12 * px), luft: Math.min(9, Math.max(4, 10 * px)) }).haeuser), mitten = (j) => [l[0], l[l.length - 1]].every((q) => Math.hypot(q[0] - lage.get(j)[0], q[1] - lage.get(j)[1]) > 18), f = [...[...e].filter((j) => !h.has(j)), ...[...h].filter((j) => !e.has(j))].filter(mitten).length;      // an den beiden Enden entscheidet ohnehin das Auge
+    soll += e.size; falsch += f; if (!f) sauber++;
+  }
+  return { zittern, zoom, sauber: Math.round(1000 * sauber / n) / 10, haeuser: Math.round(1000 * falsch / soll) / 10 };
+}
+if (process.argv.includes('--tafel')) for (const zittern of [5, 10, 15]) for (const zoom of [15, 15.8, 16.4, 17, 18]) { const r = miss(zittern, zoom, 600); console.log(`Zittern ${zittern} px, Zoom ${zoom}: ${r.sauber} % der Striche ohne Fehler unterwegs, ${r.haeuser} % der Häuser falsch`); }
+for (const [zittern, zoom, min] of [[8, 16.4, 94], [8, 17, 95], [14, 17, 93], [14, 18, 95]]) { const r = miss(zittern, zoom); pruefe(`Zittern ${zittern}, Zoom ${zoom}`, r.sauber >= min, r); }
+console.log(`${gut} Markertests gut${schlecht ? `, ${schlecht} schlecht` : ''}`); process.exit(schlecht ? 1 : 0);

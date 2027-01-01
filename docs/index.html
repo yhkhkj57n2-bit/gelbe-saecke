@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-fassung="5850aaba66">
+<html lang="de" data-fassung="5cbb1cafed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,11 +18,12 @@
 <link rel="icon" href="bild/zeichen-192.png">
 <link rel="apple-touch-icon" href="bild/zeichen-180.png">
 <link rel="stylesheet" href="lib/maplibre-gl-5.24.2/maplibre-gl.css">
-<link rel="stylesheet" href="programm/stil.css?f=5850aaba66">
+<link rel="stylesheet" href="programm/stil.css?f=5cbb1cafed">
 </head>
 <body>
 <div id="karte"></div>
 <svg id="strich" aria-hidden="true"><path></path><path></path></svg>
+<div id="blase" aria-hidden="true" hidden></div>
 
 <header id="kopf">
   <div id="kopftext"><strong id="bezirk">Gelbe Säcke</strong><span id="stand"></span></div>
@@ -47,6 +48,7 @@
     <button id="k-nah" type="button" aria-label="Näher heran">+</button>
     <button id="k-weit" type="button" aria-label="Weiter weg">−</button>
   </div>
+  <button id="k-marker" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tinte" d="M3 20.5h11"/><path d="M8.5 16.5 6 14l9.5-10.5 5 5L10 18H6.5z M12.5 7l5 5"/></svg><span>Marker</span></button>
 </div>
 <div id="malkopf" hidden><strong id="maltitel"></strong><span id="maltext" aria-live="polite"></span></div>
 <div id="malfuss" hidden></div>
@@ -55,13 +57,14 @@
 <div id="laden"><p>Karte wird geladen …</p></div>
 
 <script src="lib/maplibre-gl-5.24.2/maplibre-gl.js"></script>
-<script src="programm/logik.js?f=5850aaba66"></script>
-<script src="programm/formen.js?f=5850aaba66"></script>
-<script src="programm/team.js?f=5850aaba66"></script>
-<script src="programm/luftbild.js?f=5850aaba66"></script>
-<script src="programm/dienst.js?f=5850aaba66"></script>
-<script src="programm/konto.js?f=5850aaba66"></script>
-<script src="programm/verein.js?f=5850aaba66"></script>
-<script src="programm/app.js?f=5850aaba66"></script>
+<script src="programm/logik.js?f=5cbb1cafed"></script>
+<script src="programm/formen.js?f=5cbb1cafed"></script>
+<script src="programm/marker.js?f=5cbb1cafed"></script>
+<script src="programm/team.js?f=5cbb1cafed"></script>
+<script src="programm/luftbild.js?f=5cbb1cafed"></script>
+<script src="programm/dienst.js?f=5cbb1cafed"></script>
+<script src="programm/konto.js?f=5cbb1cafed"></script>
+<script src="programm/verein.js?f=5cbb1cafed"></script>
+<script src="programm/app.js?f=5cbb1cafed"></script>
 </body>
 </html>

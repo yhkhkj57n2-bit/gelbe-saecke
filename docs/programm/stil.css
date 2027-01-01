@@ -43,8 +43,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 
 #tasten{position:absolute;right:calc(10px + var(--rechts));bottom:calc(78px + var(--unten));display:flex;flex-direction:column;gap:9px;z-index:2}
 #zoom{display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #0006}
-#k-luft{width:52px;height:54px;border-radius:10px;background:var(--papier);box-shadow:0 1px 5px #0006;font-size:13px;font-weight:700;line-height:1}
-#k-luft svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+#k-luft,#k-marker{width:52px;height:54px;border-radius:10px;background:var(--papier);box-shadow:0 1px 5px #0006;font-size:13px;font-weight:700;line-height:1}
+#k-luft svg,#k-marker svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+#k-marker{display:none;background:#ffd400}
+#k-marker .tinte{stroke-width:3}
+.probe:not(.malt) #k-marker{display:block}
 .laedt #k-luft svg{animation:puls .7s ease-in-out infinite alternate}
 @keyframes puls{to{opacity:.25}}
 #zoom button{width:52px;height:52px;background:var(--papier);font-size:32px;font-weight:500;line-height:1}
@@ -164,6 +167,9 @@ ul.punkte li{margin:0 0 7px}
 #malfuss .paar:empty{display:none}
 #malfuss button{margin:0;flex:1;min-height:50px;font-size:18px;padding:6px}
 #malfuss button:disabled{opacity:.35}
+#malfuss [aria-pressed=true]{background:var(--tinte);color:#fff}
+#malkopf.k-marker{background:#ffd400;color:var(--tinte);min-height:58px}
+#blase{position:absolute;transform:translate(-50%,-100%);padding:5px 12px 6px;border-radius:9px;background:var(--tinte);color:#fff;font-size:21px;font-weight:700;line-height:1.1;white-space:nowrap;pointer-events:none;z-index:3;box-shadow:0 0 0 2px #fff}
 body:not(.malt) #blatt:not([hidden])~#tasten{visibility:hidden}
 .malt #tasten{bottom:calc(152px + var(--unten))}
 
@@ -185,6 +191,7 @@ body:not(.malt) #blatt:not([hidden])~#tasten{visibility:hidden}
   #malfuss button{min-height:46px;font-size:17px}
   #malkopf{padding-top:calc(6px + var(--oben));padding-bottom:7px}
   #malkopf strong{display:inline;margin-right:8px;font-size:18px}
+  #malkopf.k-marker{min-height:0}
   #tasten{flex-direction:row;align-items:flex-end}
   .malt #tasten{bottom:calc(80px + var(--unten))}
 }
