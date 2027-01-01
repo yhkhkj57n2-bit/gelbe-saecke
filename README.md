@@ -41,11 +41,11 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
 - Gesamtkarte: weit herauszoomen oder „Alle“ antippen zeigt alle Bezirke mit Bearbeitungsstand, im eigenen Bezirk sind die Nachbarn samt Stand blass zu sehen
 - Papierkarte zum Ausdrucken (die Taste mit dem Dino): Team → Bezirk. Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Team → Bezirk → „Ganzen Bezirk als erledigt melden …“, von jedem offenen Bezirk aus). Sichtbar für alle, die dort bearbeiten dürfen, und für Verwalter
-- Teams: Mit einem Konto haben alle denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
+- Die Karte gibt es nur mit Konto. Ohne Anmeldung erscheint der Anmeldebildschirm; einmal angemeldet, läuft sie auf diesem Handy weiter, auch ohne Netz
+- Teams: Alle haben denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
 - Feedback geben (unter „Info“): Fehler, Karte oder Idee, auf Wunsch mit Kartenausschnitt
-- ohne Konto geht die Karte auch, dann nur für einen selbst; der Stand lässt sich als Nachricht mit Link verschicken
 
-Ohne Konto bleibt alles auf dem Handy, bis es jemand verschickt. Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
+Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
 
 ### iPhone: Standort vom Home-Bildschirm
 Als eigene App gestartet, sperrt das iPhone den Standort oft auch dann, wenn er erlaubt ist. Deshalb soll das Symbol die Karte in Safari öffnen: in Safari Teilen → „Zum Home-Bildschirm“, dort den Schalter „Als Web-App öffnen“ ausschalten. Die Karte erklärt das selbst, sobald der Standort gesperrt ist, und nimmt den Stand mit nach Safari.
@@ -55,13 +55,15 @@ Solange in `docs/programm/dienst.js` keine Zugangsdaten stehen, ist das alles ab
 
 | Wer | darf |
 | --- | --- |
-| ohne Konto | die Karte für sich allein benutzen |
+| ohne Konto | nur den Anmeldebildschirm sehen, samt Datenschutzhinweis |
 | Mitglied | alle Bezirke samt Verlauf mitlesen und beim Teamleiter anfragen |
 | freigegeben | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern, Einträge im Verlauf zurücknehmen |
 | Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen und das wieder zurückholen, die Meldung „ganzer Bezirk erledigt“ anderer zurücknehmen, Namen und Verlauf löschen; auch zwei je Bezirk |
 | Verwalter | Teamleiter ernennen, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
 
 - **Mitglied werden:** Vorname, Mailadresse, Passwort und Vereinskennwort eingeben, dann den Link in der Bestätigungsmail antippen. Jeden Vornamen gibt es nur einmal („Jonas K“).
+- **Anmeldepflicht:** `pflicht: true` in `dienst.js`. Dann lädt die Karte ihre Daten erst nach dem Anmelden. Wer sich abmeldet, entfernt wird oder dessen Anmeldung abläuft, landet wieder auf dem Anmeldebildschirm; was noch nicht übertragen war, wartet bei einer abgelaufenen Anmeldung auf dem Handy. Häkchen aus der Zeit ohne Konto bleiben liegen, nach der Freigabe fragt die Karte einmal, ob sie mit ins Team sollen. Mit `pflicht: false` geht die Karte auch ohne Konto.
+- **Was das nicht leistet:** Straßen, Hausnummern, Problemstellen und die Druckkarten liegen als Dateien in diesem öffentlichen Repository und auf der Webseite. Wer die Adressen der Dateien kennt, kann sie auch ohne Konto abrufen. Persönliches steht dort nicht. Abhilfe wäre, die Dateien zu verschlüsseln oder auf die eigene Homepage umzuziehen.
 - **Die Datenbank prüft selbst**, wer was lesen und ändern darf (`firebase/regeln.js`). Die Karte blendet nur aus, was ohnehin abgelehnt würde.
 - **Mailadressen** kennt nur der Anmeldedienst (Firebase Authentication, von Google auf dem Transport und in der Ablage verschlüsselt, Passwörter nur als Prüfwert). In der Datenbank der Karte stehen sie nicht, deren Regeln weisen jedes zusätzliche Feld ab. Kein Mitglied und kein Fremder kann sie abfragen. Einsehen kann sie nur, wer das Firebase-Projekt besitzt: Dieses Google-Konto deshalb mit der Bestätigung in zwei Schritten sichern.
 - Auf dem Handy liegen Vorname, Kennung und ein Schlüssel zum Angemeldetbleiben, weder Mailadresse noch Passwort.
@@ -80,7 +82,7 @@ Nach Änderungen an `firebase/regeln.js` die Regeln in der Konsole neu einfügen
 - `konto.js` spricht Anmeldedienst und Datenbank über einfache Netzaufrufe an, ohne Google-Skripte. `verein.js` ist die Oberfläche dazu, `team.js` der laufende Abgleich.
 - Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab, jede Minute die Freigaben. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
 - Gesamtkarte: Sie liest zuerst die kleine Liste `fortschritt` (wann hat sich in welchem Bezirk etwas geändert?) und holt dann nur die Stände, die neu sind: beim Öffnen von allen Bezirken, sonst alle drei Minuten von den Nachbarn. Das Geholte liegt auf dem Handy und verschwindet beim Abmelden.
-- Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, die Karte bittet nur um eine neue.
+- Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, nach dem neuen Anmelden wird es übertragen.
 - Neue Bezirke: siehe „KARTEN“ weiter unten, die Datenbankregeln gelten schon für alle Bezirke.
 
 ### Verlauf
@@ -91,7 +93,7 @@ Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verla
 - „Ganzen Bezirk als erledigt melden“ ist ein einziger Eintrag (`g: 2`). Zurücknehmen kann ihn, wer ihn gemeldet hat, oder der Teamleiter; was vorher schon abgehakt war, bleibt.
 - Häkchen ohne Eintrag (von früher, aus einem Link, aus dem Team mit Code) erscheinen mit dem, was der Stand über sie weiß.
 - Wer sich innerhalb von zwei Minuten selbst korrigiert, hinterlässt in der Liste keine Zeile. Mehrere Schritte in derselben Straße werden zu einer Zeile.
-- Ohne Konto bleibt der Verlauf auf dem Handy. Höchstens 1500 Einträge hebt es auf.
+- Höchstens 1500 Einträge hebt das Handy auf.
 - Stehen in Firebase noch Regeln ohne `verlauf`, läuft der Abgleich des Standes trotzdem. Die Einträge warten auf dem Handy und gehen hinaus, sobald die neuen Regeln gelten.
 
 ### Feedback
@@ -103,7 +105,7 @@ Unter „Info“ → „Feedback geben“ (`docs/programm/feedback.js`). Mit Kon
 - Stehen in Firebase noch Regeln ohne `feedback`, sagt die Karte das beim Abschicken und bietet die Mail an. Das Feedback wartet und kommt nach, sobald die neuen Regeln gelten.
 
 ### Bisheriges Team mit Code
-Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen) steht nur in der Einladung, gespeichert wird nur Verschlüsseltes (AES-GCM). Ein laufendes Team arbeitet weiter. Sobald dessen Teamleiter ein Konto hat, wandert der Stand ins neue Team, und sein Handy gleicht beide ab, bis er unter Team → Bezirk „Bisheriges Team beenden“ wählt. Das löscht den alten Stand. Danach können dieser Teil von `team.js` und die Adresse des Strom-Beraters in `docs/index.html` weg.
+Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen) steht nur in der Einladung, gespeichert wird nur Verschlüsseltes (AES-GCM). Mit Anmeldepflicht ist das abgeschaltet: Alte Links führen zu den Teams, und was auf dem Handy liegt, lässt sich nach der Freigabe mitnehmen. Ohne Anmeldepflicht arbeitet ein laufendes Team weiter. Sobald dessen Teamleiter ein Konto hat, wandert der Stand ins neue Team, und sein Handy gleicht beide ab, bis er unter Team → Bezirk „Bisheriges Team beenden“ wählt. Das löscht den alten Stand. Danach können dieser Teil von `team.js` und die Adresse des Strom-Beraters in `docs/index.html` weg.
 
 ## Regeln
 - Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt. Die dicke Linie liegt neben der Straße.
@@ -186,7 +188,8 @@ Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy mer
 
 ## Testen
     node test/alle.js                 # alle Tests im nachgestellten Handy, etwa vier Minuten
-    KONTO=1 node test/alle.js         # die Karte, wie sie jemand sieht, der kein Konto hat
+    KONTO=1 node test/alle.js         # mit Konten, aber ohne Anmeldung und Anmeldepflicht (pflicht: false)
+    node test/handy.js sperre         # ist die Anmeldepflicht eingeschaltet? Geht auch mit SEITE=…
     node test/handy.js mitmachen      # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
     node test/regeln.js               # nur die Regeln der Datenbank; --luecken prüft, ob der Test Lücken bemerkt
     node test/alle.js "iPhone 13"      # dasselbe mit anderer Bildschirmgröße (Chromium, kein echtes Safari)

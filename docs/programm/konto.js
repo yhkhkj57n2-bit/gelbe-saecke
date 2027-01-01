@@ -108,6 +108,6 @@
   // Vor der Bestätigung noch einmal von vorn (vertippte Mailadresse). Klappt das Löschen nicht, bleibt nur ein unbestätigtes Konto ohne Rechte zurück.
   async function verwerfen() { try { await raeume([]); await dienst('delete', { idToken: await zeige() }); } catch (e) { if (e.message === 'netz') throw e; } abmelden(); }
 
-  const KONTO = { an: !!(DIENST.schluessel && DIENST.ablage), JETZT, ich: () => ich, beiWechsel: (f) => { melder = f; }, kennwortKern, probe, neuesKennwort, nameAus, kurz, lies, schreib, aendere, loesche, lager, anlegen, eintreten, schickeMail, meineMail, bestaetigt, gruenden, anmelden, vergessen, abmelden, umbenennen, nenne, loeschen, verwerfen };
+  const KONTO = { an: !!(DIENST.schluessel && DIENST.ablage), JETZT, ORT, ich: () => ich, beiWechsel: (f) => { melder = f; }, kennwortKern, probe, neuesKennwort, nameAus, kurz, lies, schreib, aendere, loesche, lager, anlegen, eintreten, schickeMail, meineMail, bestaetigt, gruenden, anmelden, vergessen, abmelden, umbenennen, nenne, loeschen, verwerfen };
   if (typeof module !== 'undefined' && module.exports) module.exports = KONTO; else g.KONTO = KONTO;
 })(typeof window !== 'undefined' ? window : globalThis);
