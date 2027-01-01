@@ -40,7 +40,7 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
 - Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
 - Gesamtkarte: weit herauszoomen oder „Alle“ antippen zeigt alle Bezirke mit Bearbeitungsstand, im eigenen Bezirk sind die Nachbarn samt Stand blass zu sehen
-- Papierkarte: Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Info oder Team → Bezirk → „Ganzen Bezirk als erledigt melden …“)
+- Papierkarte: Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Team → Bezirk → „Ganzen Bezirk als erledigt melden …“, von jedem offenen Bezirk aus). Sichtbar für alle, die dort bearbeiten dürfen, und für Verwalter
 - Teams: Mit einem Konto haben alle denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
 - Feedback geben (unter „Info“): Fehler, Karte oder Idee, auf Wunsch mit Kartenausschnitt
 - ohne Konto geht die Karte auch, dann nur für einen selbst; der Stand lässt sich als Nachricht mit Link verschicken
