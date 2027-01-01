@@ -2,11 +2,11 @@
 
 Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und fürs Handy. Beide entstehen aus denselben Daten.
 
-**Stand 01.01.2027:** Die Bezirke 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern freigegeben. 5 Ost ist gebaut, die Grenze wartet noch auf die Freigabe. Offen: 13 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
+**Stand 01.01.2027:** Die Bezirke 5 Ost, 5 West, 6 Ost und 6 West sind fertig, Grenzen wie auf den Kontrollblättern freigegeben. Offen: 13 weitere Bezirke, Hirschau, Hagelloch, Sulzau.
 
 | Bezirk | Wohneinheiten (geschätzt) | Hausnummern | Druckkarte |
 | --- | --- | --- | --- |
-| 5 Ost (noch nicht freigegeben) | 2.510 | 574 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_5_Ost_2xA4.pdf), 1:4.700, Au-Ost 1:7.100 |
+| 5 Ost | 2.510 | 574 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_5_Ost_2xA4.pdf), 1:4.700, Au-Ost 1:7.100 |
 | 5 West | 2.140 | 582 | [zwei A4-Blätter](docs/druck/Bezirk_5_West_2xA4.pdf), 1:4.200 |
 | 6 Ost | 3.100 | 719 | [zwei A4-Blätter nebeneinander](docs/druck/Bezirk_6_Ost_2xA4.pdf), 1:4.850 |
 | 6 West | 2.370 | 829 | [zwei A4-Blätter](docs/druck/Bezirk_6_West_2xA4.pdf), zusammengeklebt 297 × 401 mm |
