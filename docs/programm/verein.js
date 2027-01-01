@@ -31,7 +31,9 @@ window.VEREIN = function (H) {
     else if (neue.length) melde(`${nameVon(neue[0][1])} möchte in ${bezirk(neue[0][0])} mitmachen.`, ['Ansehen', () => teamBlatt(neue[0][0])], 12000);
   }
   // Nicht mehr Mitglied: vom Verwalter entfernt oder auf einem anderen Handy gelöscht
-  async function ausgeschlossen() { const uid = ichId(); if (!drin() || await K.lies('mitglieder/' + uid)) return; const weg = await K.lies('gesperrt/' + uid).catch(() => null); K.abmelden(); if (H.offen() === 'team') zu(); melde(weg ? 'Der Verwalter hat Dein Konto entfernt. Die Karte geht ohne Konto weiter.' : 'Dieses Konto gibt es nicht mehr. Die Karte geht ohne Konto weiter.', null, 15000); }
+  // Mit Anmeldepflicht steht es gleich auf dem Anmeldebildschirm, sonst als Meldung über der Karte
+  const sag = (text, sonst, dauer = 9000) => (H.pflicht ? H.torwort(text) : melde(text + sonst, null, dauer));
+  async function ausgeschlossen() { const uid = ichId(); if (!drin() || await K.lies('mitglieder/' + uid)) return; const weg = await K.lies('gesperrt/' + uid).catch(() => null); K.abmelden(); if (H.offen() === 'team') zu(); sag(weg ? 'Der Verwalter hat Dein Konto entfernt.' : 'Dieses Konto gibt es nicht mehr.', ' Die Karte geht ohne Konto weiter.', 15000); }
   function hole(alles) {
     if (!drin()) return Promise.resolve(); if (holt) return holt; clearTimeout(wecker);
     holt = holeNeu(alles).catch((e) => (e.message === 'verboten' ? ausgeschlossen() : e.message === 'abgemeldet' ? H.wechsel() : null)).catch(() => {}).finally(() => { holt = null; plane(); }); return holt;
@@ -68,14 +70,22 @@ window.VEREIN = function (H) {
 
   // ---------------------------------------------------------------- Konto anlegen und anmelden
   let entwurf = {}, mailUhr = null;                                      // Eingaben, solange die Karte offen ist; das Passwort wird nie abgelegt
-  const DATEN = () => el('p', { className: 'unter mitte' }, 'Was mit Deinen Daten passiert: ', el('button', { type: 'button', className: 'imText', onclick: () => datenschutzBlatt(() => anlegenBlatt()) }, 'Datenschutz'));
+  const DATEN = (zurueck = () => anlegenBlatt()) => el('p', { className: 'unter mitte' }, 'Was mit Deinen Daten passiert: ', el('button', { type: 'button', className: 'imText', onclick: () => datenschutzBlatt(zurueck) }, 'Datenschutz'));
+  // Anmeldepflicht: der einzige Bildschirm ohne Anmeldung. erstes: beim Öffnen der Karte, da geht es gleich bei dem weiter, was noch fehlt
+  function tor(wort, erstes) {
+    const i = ich(); if (i && erstes) { weiter(); pruefeMail(true); return; }
+    blatt(i ? 'Fast geschafft' : 'Willkommen', [wort ? satz(wort, 'hinweis') : null, el('img', { src: 'bild/zeichen-192.png', alt: '', className: 'torbild' }),
+      satz(i ? (i.r ? 'Dein Konto ist noch nicht ganz fertig.' : 'Bitte noch einmal anmelden. Dein Stand ist im Team sicher.') : 'Die Karte ist für alle da, die im Verein mit verteilen. Zum Ansehen und Abhaken brauchst Du ein Konto.'),
+      i ? [taste('blau', i.r ? 'Weiter' : 'Anmelden', weiter), flach('Mit einem anderen Konto', () => { K.abmelden(); tor(); })] : [taste('blau', 'Konto anlegen', () => anlegenBlatt()), taste('rand', 'Anmelden', () => anmeldenBlatt()), satz('Beim ersten Mal ein Konto anlegen. Das Vereinskennwort dafür steht in der Vereinsgruppe. Danach bleibst Du auf diesem Handy angemeldet, auch ohne Netz.', 'leise absatz'), H.eigenes() ? leise('Was Du auf diesem Handy schon abgehakt hast, geht nicht verloren. Sobald Du in Deinem Team freigegeben bist, kannst Du es dorthin mitnehmen.') : null],
+      DATEN(() => tor())], { hoch: true, art: 'konto', boden: true, still: true });
+  }
   function anlegenBlatt(neu) {
     if (ich() && !drin()) { weiter(); return; } Object.assign(entwurf, neu); waehle(null); const n = NAME(entwurf.name), m = MAIL(entwurf.mail, 'Zum Bestätigen und falls Du das Passwort vergisst. Die anderen sehen sie nicht.', 'email'), p = PASSWORT(entwurf.passwort, 'Mindestens 8 Zeichen. Das Handy merkt es sich für Dich.', 'new-password'), k = KENNWORT(entwurf.kennwort);
     const merken = () => { entwurf = { name: n.e.value, mail: m.e.value, passwort: p.e.value, kennwort: k.e.value }; }; for (const f of [n, m, p, k]) f.alles[1].addEventListener('input', merken);
     blatt('Konto anlegen', [satz('Einmal anlegen, dann bleibst Du auf diesem Handy angemeldet.'), formular([n, m, p, k], 'Konto anlegen', async () => {
       const name = liesName(n), mail = liesMail(m); if (p.e.value.length < 8) falsch('Bitte ein Passwort mit mindestens 8 Zeichen wählen.', p.e); const kennwort = liesKennwort(k); entwurf = { name, mail, passwort: p.e.value, kennwort };
       await K.anlegen(mail, p.e.value); entwurf.passwort = ''; await tritt(name, kennwort).catch((e) => eintrittBlatt(e));
-    }, [paar(flach('Schon ein Konto?', () => { merken(); anmeldenBlatt(); }), flach('Ohne Konto weiter', () => zu())), DATEN()])], { hoch: true, art: 'konto' });
+    }, [H.pflicht ? flach('Schon ein Konto?', () => { merken(); anmeldenBlatt(); }) : paar(flach('Schon ein Konto?', () => { merken(); anmeldenBlatt(); }), flach('Ohne Konto weiter', () => zu())), DATEN()])], { hoch: true, art: 'konto' });
   }
   async function tritt(name, kennwort) { await K.eintreten(name, kennwort); if (await pruefeMail(true)) return; await K.schickeMail().catch((e) => { entwurf.mailfehler = grund(e); }); mailBlatt(); }
   // Das Konto gibt es schon, aber Vereinskennwort oder Vorname haben noch nicht gepasst
@@ -113,7 +123,10 @@ window.VEREIN = function (H) {
   }
   // Frisch angemeldet: Rechte holen, dann zum nächsten sinnvollen Schritt
   async function willkommen() {
-    await hole(true); if (!drin()) return; if (H.imModus()) { melde(`Willkommen, ${ich().name}. Unter „Team“ geht es weiter.`, null, 9000); return; } if (verwalter() && !(await K.lies('intern/kennwort').catch(() => 'da'))) { kennwortBlatt(true); return; }
+    await hole(true); if (!drin()) return; if (H.vorTor()) { H.einlass(); return; } await begruesse();      // mit Anmeldepflicht lädt erst jetzt die Karte; danach ruft sie begruesse() auf
+  }
+  async function begruesse() {
+    if (H.imModus()) { melde(`Willkommen, ${ich().name}. Unter „Team“ geht es weiter.`, null, 9000); return; } if (verwalter() && !(await K.lies('intern/kennwort').catch(() => 'da'))) { kennwortBlatt(true); return; }
     if (H.altesTeam() && !recht(BEZIRK)) { await gib(BEZIRK, ichId(), 'anfrage', true); teamsBlatt(); melde(`Willkommen, ${ich().name}. Deine Anfrage für ${bezirk(BEZIRK)} ist verschickt. Bis zur Freigabe arbeitest Du im bisherigen Team weiter.`, null, 15000); return; }
     teamsBlatt(); melde(TEAMS.some(([b]) => darf(b)) ? `Willkommen, ${ich().name}.` : `Willkommen, ${ich().name}. Jetzt unten Dein Team aussuchen.`, null, 9000);
   }
@@ -179,10 +192,10 @@ window.VEREIN = function (H) {
       taste('rand', 'Abmelden', abmeldenBlatt), taste('rand', 'Datenschutz', () => datenschutzBlatt(kontoBlatt)), flach('Konto löschen …', loeschBlatt), flach('Zurück', () => teamsBlatt())], { art: 'team', hoch: true });
   }
   function nameBlatt() { const n = NAME(ich().name); blatt('Vorname ändern', [formular([n], 'Speichern', async () => { const name = liesName(n); if (name !== ich().name) { await K.umbenennen(name); await hole(true); } teamsBlatt(); melde(`Du heißt hier jetzt ${name}.`); }, [flach('Abbrechen', kontoBlatt)])], { art: 'konto', hoch: true }); }
-  function abmeldenBlatt() { const los = () => { K.abmelden(); zu(); melde('Abgemeldet. Die Karte zeigt jetzt wieder nur, was auf diesem Handy eingetragen ist.', null, 9000); }; if (!H.ungesichert()) { los(); return; } blatt('Noch nicht alles übertragen', [satz('Deine letzten Änderungen sind noch nicht im Team angekommen. Wenn Du Dich jetzt abmeldest, gehen sie verloren.'), taste('blau', 'Angemeldet bleiben', () => zu()), taste('rand', 'Trotzdem abmelden', los)], { art: 'team' }); }
+  function abmeldenBlatt() { const los = () => { K.abmelden(); zu(); sag('Du bist abgemeldet.', ' Die Karte zeigt jetzt wieder nur, was auf diesem Handy eingetragen ist.'); }; if (!H.ungesichert()) { los(); return; } blatt('Noch nicht alles übertragen', [satz('Deine letzten Änderungen sind noch nicht im Team angekommen. Wenn Du Dich jetzt abmeldest, gehen sie verloren.'), taste('blau', 'Angemeldet bleiben', () => zu()), taste('rand', 'Trotzdem abmelden', los)], { art: 'team' }); }
   function loeschBlatt() {
     if (verwalter()) { blatt('Konto löschen', [satz('Du bist Verwalter. Bitte zuerst jemand anderen zum Verwalter machen (Mitglieder antippen). Er kann Dich dann ablösen, danach lässt sich Dein Konto löschen.'), flach('Zurück', kontoBlatt)], { art: 'team', hoch: true }); return; }
-    const p = PASSWORT('', 'Zur Sicherheit noch einmal eingeben.', 'current-password'); blatt('Konto löschen?', [satz('Damit verschwinden Dein Vorname, Deine Mailadresse und Deine Freigaben. Deine Häkchen, Kommentare und Einträge im Verlauf bleiben, aber ohne Deinen Namen.'), formular([p], 'Konto endgültig löschen', async () => { if (!p.e.value) falsch('Bitte das Passwort eintragen.', p.e); await K.loeschen(p.e.value, TEAMS.map(([b]) => b).filter((b) => recht(b))).catch((e) => { if (/^INVALID/.test(e.message)) falsch('Das Passwort stimmt nicht.', p.e); throw e; }); zu(); melde('Dein Konto ist gelöscht.', null, 9000); }, [flach('Abbrechen', kontoBlatt)], 'rot')], { art: 'konto', hoch: true });
+    const p = PASSWORT('', 'Zur Sicherheit noch einmal eingeben.', 'current-password'); blatt('Konto löschen?', [satz('Damit verschwinden Dein Vorname, Deine Mailadresse und Deine Freigaben. Deine Häkchen, Kommentare und Einträge im Verlauf bleiben, aber ohne Deinen Namen.'), formular([p], 'Konto endgültig löschen', async () => { if (!p.e.value) falsch('Bitte das Passwort eintragen.', p.e); await K.loeschen(p.e.value, TEAMS.map(([b]) => b).filter((b) => recht(b))).catch((e) => { if (/^INVALID/.test(e.message)) falsch('Das Passwort stimmt nicht.', p.e); throw e; }); zu(); sag('Dein Konto ist gelöscht.', ''); }, [flach('Abbrechen', kontoBlatt)], 'rot')], { art: 'konto', hoch: true });
   }
 
   // ---------------------------------------------------------------- Verwaltung
@@ -220,7 +233,7 @@ window.VEREIN = function (H) {
   function datenschutzBlatt(zurueck) { blatt('Datenschutz', [datenschutz(), taste('rand', 'Zurück', zurueck)], { art: 'konto', hoch: true }); }
 
   return {
-    drin, darf, leitet, verwalter, recht, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
+    drin, darf, leitet, verwalter, recht, dazu: (b) => gib(b, ichId(), 'bearbeiten', true), kurzstand: (b) => { const f = fort(b); return [leitet(b) ? 'Du leitest' : darf(b) ? 'Dabei' : '', f ? (f.ganz ? 'alles erledigt' : `${GS.prozent(f.e, f.g)} % erledigt`) : ''].filter(Boolean).join(' · '); }, werIst, werSind, anfragen, reiter, teamBlatt, mitlesen, datenschutz, datenschutzBlatt, hole, bezirk, anmeldenBlatt, tor, begruesse, kurz: () => (drin() ? K.kurz(ichId()) : ''), abgelaufen: () => !!ich() && !ich().r,
     // Beim Öffnen der Karte: Rechte auffrischen oder an das erinnern, was noch fehlt
     start: async () => { if (!ich()) return; if (!ich().r) melde('Bitte noch einmal anmelden, dann geht es im Team weiter.', ['Anmelden', weiter], 20000); else if (drin()) hole(true); else if (ich().stufe !== 'mail') melde('Dein Konto ist noch nicht fertig.', ['Weiter', weiter], 20000); else if (!(await pruefeMail(true)) && ich() && !drin()) melde('Deine Mailadresse ist noch nicht bestätigt.', ['Ansehen', mailBlatt], 20000); },
     // Einladung mit dem Vereinskennwort (#v=…)
