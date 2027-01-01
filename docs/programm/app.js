@@ -21,7 +21,7 @@
   // Welcher Stand gilt?  'eigen': der dieses Handys (ohne Konto oder noch im bisherigen Team mit Code)
   // 'lesen', 'bearbeiten': mit Konto der gemeinsame Stand des Bezirks, je nach Freigabe des Teamleiters
   // lauf, team: Abgleich im Team mit Code; laufV, lageV: Abgleich mit Konto; verein: Konto, Teams und Rechte (verein.js) oder null, solange dienst.js leer ist
-  let art = 'eigen', laufV = null, lageV = { art: 'offen', zeit: 0 }, verein = null, verlauf = null; const darf = () => art !== 'lesen', gemeinsam = () => !!team || art === 'bearbeiten';
+  let art = 'eigen', laufV = null, lageV = { art: 'offen', zeit: 0 }, verein = null, verlauf = null, ueb = null; const darf = () => art !== 'lesen', gemeinsam = () => !!team || art === 'bearbeiten';
 
   // ---------------------------------------------------------------- Speichern
   const ablage = () => (art === 'eigen' ? ABLAGE : ABLAGE + '/verein');
@@ -138,18 +138,19 @@
   // ---------------------------------------------------------------- Luftbild
   // Dieselbe Karte auf dem Foto: nur Farben und sichtbare Ebenen wechseln. Straßen bleiben als feine Linien, unter Bäumen sieht man sie auf dem Foto nicht.
   // Der dunkle Grund hält alles lesbar, solange Bilder laden oder ohne Netz fehlen. Geholt und aufgehoben werden sie in luftbild.js.
-  const NUR_KARTE = ['flaechen', 'baeche', 'rand-zufahrt', 'rand-strasse', 'bahn', 'bahn-weiss'], NUR_LUFT = ['luft', 'grenze-hof'], HELL = '#35e04f';
+  const NUR_KARTE = ['flaechen', 'baeche', 'rand-zufahrt', 'rand-strasse', 'bahn', 'bahn-weiss', 'u-flaechen', 'u-fluss', 'u-maske', 'u-schleier', ...['innen', 'aussen'].flatMap((q) => ['strasse', 'haupt', 'bahn'].map((a) => `u-${q}-${a}`))], NUR_LUFT = ['luft', 'grenze-hof'], HELL = '#35e04f';
   const LUFTFARBEN = {
     grund: { 'background-color': '#3c463d' }, blass: { 'fill-opacity': .5 }, zufahrt: { 'line-width': meterbreit(1.1, .8), 'line-opacity': .5 }, strasse: { 'line-width': meterbreit(2, 1.1), 'line-opacity': .55 }, haupt: { 'line-width': meterbreit(3, 1.8), 'line-opacity': .6 },
     wege: { 'line-color': '#fff', 'line-opacity': .75 }, treppen: { 'line-color': '#fff', 'line-opacity': .75 }, 'wahl-strasse': { 'line-color': '#5aa2ff', 'line-opacity': .72 }, fertig: { 'line-color': HELL, 'line-opacity': .72 },
     haeuser: { 'fill-color': HELL, 'fill-opacity': ['match', ['coalesce', ['feature-state', 'f'], 0], 2, .5, 1, .28, 0] }, 'haeuser-rand': { 'line-color': ['case', ['has', 'k'], '#ffffff66', '#fffffff0'], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, .5, 17, 1.3, 20, 2.4] },
     'wahl-haeuser': { 'line-color': '#2f86ff' }, 'problem-hof': { 'line-opacity': .95 }, genau: { 'fill-opacity': .25 }, 't-namen': { 'text-halo-width': 2.4 }, 't-nummern': { 'text-halo-width': 2.2 }, 't-zusatz': { 'text-halo-width': 1.9 }, 't-nachbar-nr': { 'text-color': '#555' }, 't-nachbar': { 'text-color': '#555' },
+    'u-gebiet': { 'fill-opacity': .55 }, 'u-gebiet-naht': { 'line-opacity': 0 }, 'u-ohne': { 'fill-opacity': .5 }, 'u-nachbargebiet': { 'fill-opacity': .45 }, 'u-grenzen': { 'line-color': '#fff' },
   };
   let luft = false, bildUhr = null, bildGemeldet = false; const kartenfarben = {};
   function ansicht(an) {
     luft = an; bildGemeldet = false; merke(ANSICHT, an ? 'luft' : null);
-    for (const id of NUR_KARTE) map.setLayoutProperty(id, 'visibility', an ? 'none' : 'visible'); for (const id of NUR_LUFT) map.setLayoutProperty(id, 'visibility', an ? 'visible' : 'none');
-    for (const id in LUFTFARBEN) for (const f in LUFTFARBEN[id]) { const k = id + ' ' + f; if (!(k in kartenfarben)) kartenfarben[k] = map.getPaintProperty(id, f); map.setPaintProperty(id, f, an ? LUFTFARBEN[id][f] : kartenfarben[k]); }
+    for (const id of NUR_KARTE) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', an ? 'none' : 'visible'); for (const id of NUR_LUFT) map.setLayoutProperty(id, 'visibility', an ? 'visible' : 'none');
+    for (const id in LUFTFARBEN) if (map.getLayer(id)) for (const f in LUFTFARBEN[id]) { const k = id + ' ' + f; if (!(k in kartenfarben)) kartenfarben[k] = map.getPaintProperty(id, f); map.setPaintProperty(id, f, an ? LUFTFARBEN[id][f] : kartenfarben[k]); }
     document.body.classList.toggle('luft', an); $('k-luft').lastElementChild.textContent = an ? 'Karte' : 'Luftbild'; quelle();
   }
   const monat = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { month: 'short', year: 'numeric' }), quelle = () => { $('quelle').textContent = luft ? `© OpenStreetMap · Luftbild LGL${D.luftbild ? ', ' + monat(D.luftbild[0]) : ''} · mehr` : '© OpenStreetMap · LGL · mehr'; };
@@ -230,10 +231,14 @@
     if (best) { p = aufLinie(best.l, .5); if (best.o) { const u = aufLinie(best.l, .47), v = aufLinie(best.l, .53), d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; p = [p[0] + (v[1] - u[1]) / d * 7 * best.o, p[1] - (v[0] - u[0]) / d * 7 * best.o]; } } else p = a.e.reduce((q, e) => [q[0] + M.ort[e.i].p[0] / a.e.length, q[1] + M.ort[e.i].p[1] / a.e.length], [0, 0]);
     hakenOrte.set(s, M.her(p)); return hakenOrte.get(s);
   }
+  // Kopfzeile: der offene Bezirk oder, weit genug herausgezoomt, alle zusammen (uebersicht.js)
+  function kopf(f = GS.fortschritt(D, stand)) {
+    const u = ueb && ueb.an() && ueb.kopf(); $('bezirk').textContent = u ? u.titel : D.name + (darf() ? '' : ' · nur lesen'); $('k-marker').hidden = !!u || !darf();
+    $('stand').textContent = u ? u.text : f.nf ? `✓ ${GS.zahl(f.wf)} von ca. ${GS.zahl(f.w)} Wohneinheiten` : GS.einheitenText(f.w); $('balken').firstElementChild.style.width = (u ? u.prozent : f.ganz ? 100 : GS.prozent(f.wf, f.w)) + '%';
+  }
   function malen() {
     const f = GS.fortschritt(D, stand); AB = GS.abschnitte(D, stand); for (const a of AB) for (const e of a.e) zuAb[e.i] = a; if (verlauf) verlauf.veraltet();
-    $('stand').textContent = f.nf ? `✓ ${GS.zahl(f.wf)} von ca. ${GS.zahl(f.w)} Wohneinheiten` : GS.einheitenText(f.w); $('balken').firstElementChild.style.width = (f.ganz ? 100 : GS.prozent(f.wf, f.w)) + '%';
-    $('bezirk').textContent = D.name + (darf() ? '' : ' · nur lesen'); $('k-marker').hidden = !darf(); P = GS.probleme(D, stand); if (!map || !map.getSource('haken')) return;
+    kopf(f); if (ueb && ueb.an()) ueb.male(); P = GS.probleme(D, stand); if (!map || !map.getSource('haken')) return;
     const z = (modus && modus.probe) || stand, ab = z === stand ? AB : GS.abschnitte(D, z), da = D.e.map((e) => GS.da(z, e));      // probe: Vorschau, noch nicht gespeichert
     D.haeuser.features.forEach((h, i) => { const e = h.properties.e; if (!e) return; const n = e.filter((q) => da[q]).length, neu = n === e.length ? 2 : n ? 1 : 0; if ((hausStand[i] || 0) !== neu) { hausStand[i] = neu; map.setFeatureState({ source: 'haeuser', id: i }, { f: neu }); } });
     map.getSource('gruen').setData(sammlung(streifen((i) => da[i]))); map.getSource('haken').setData(sammlung(ab.filter((a) => a.ganz).map((a) => punkt(hakenort(a)))));
@@ -662,7 +667,7 @@
   }
 
   // ---------------------------------------------------------------- Bezirk wechseln
-  const oeffne = (b) => { location.href = location.pathname + '?b=' + b; }, datenVon = (b) => new URL(`daten/bezirk-${b}.json`, location.href).href, liegtHier = async (b) => { try { return !!(await caches.match(datenVon(b))); } catch (e) { return false; } };
+  const oeffne = (b) => { if (window.PROBE) { PROBE.oeffne(b); return; } location.href = location.pathname + '?b=' + b; }, datenVon = (b) => new URL(`daten/bezirk-${b}.json`, location.href).href, liegtHier = async (b) => { try { return !!(await caches.match(datenVon(b))); } catch (e) { return false; } };
   // erstes: wer die Karte ohne Bezirk in der Adresse zum ersten Mal öffnet, sucht ihn zuerst aus
   function bezirkBlatt(erstes) {
     waehle(null); const mitTeam = verein && verein.drin(), ohneNetz = navigator.onLine === false, reihe = (b) => {
@@ -696,15 +701,23 @@
 
   // ---------------------------------------------------------------- Los
   function tippen(e) {
+    if (!modus && ueb && ueb.an()) { if (!ueb.tippe(e.lngLat)) zu(); return; }
     if (modus) { if (!modus.finger && modus.tippt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere'] }); nadelWeg();
     if (m.length) { problemBlatt(m[0].properties.s); return; }
     const t = treffer(e.lngLat); if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
-    const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) problemBlatt(p.s); else zu();
+    const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) problemBlatt(p.s); else if (!ueb || !ueb.tippe(e.lngLat)) zu();
+  }
+  // Gesamtkarte und Nachbarn kommen nach, wenn die Karte schon bedienbar ist; fehlen ihre Daten (kein Netz), bleibt alles wie ohne sie
+  function gesamtkarte() {
+    if (!window.UEBERSICHT) return;
+    const anderer = (b) => { try { const j = JSON.parse(localStorage.getItem(`gelbe-saecke/${b}/2`)); return j && j.v === 2 ? { h: j.h || {}, t: 0 } : null; } catch (e) { return null; } };
+    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, stand: anderer, el, taste, satz, leise, blatt, zu, oeffne, kopf: () => kopf(), polster: ([w, s, o, n]) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14) })
+      .then((u) => { ueb = u; if (luft) ansicht(true); document.body.dataset.uebersicht = '1'; }).catch((e) => console.warn('Gesamtkarte', e));
   }
   async function los() {
     const warte = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
     const r = await fetch(`daten/bezirk-${BEZIRK}.json?f=${KENNUNG}`); if (!r.ok) throw new Error('Daten'); D = await r.json(); if (D.fassung !== FASSUNG) throw new Error('Fassung');
-    if (!/[?&]b=/.test(location.search)) history.replaceState(history.state, '', location.pathname + '?b=' + BEZIRK + location.hash); const neuHier = !gemerkt && !WUNSCH && !merke(ERSTER); if (!neuHier) merke(ZULETZT, BEZIRK);      // Lesezeichen und Symbol auf dem Home-Bildschirm öffnen so immer diesen Bezirk
+    if (!/[?&]b=/.test(location.search) && !window.PROBE) history.replaceState(history.state, '', location.pathname + '?b=' + BEZIRK + location.hash); const neuHier = !gemerkt && !WUNSCH && !merke(ERSTER); if (!neuHier) merke(ZULETZT, BEZIRK);      // Lesezeichen und Symbol auf dem Home-Bildschirm öffnen so immer diesen Bezirk
     M = vermessen(); if (window.KONTO && KONTO.an) vereinAn(); const alt = !merke(ABLAGE) && merke(ALT); if (alt) { stand = laden(); speichern(); } art = artJetzt(); stand = laden(); verlaufAn(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
     if (document.fonts) await warte(Promise.all(['500 20px "Karte Medium"', '600 20px "Karte Semibold"', '700 20px "Karte Bold"', '500 20px "Karte Medium Italic"'].map((f) => document.fonts.load(f, 'Aß1'))), 4000);
     const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s);
@@ -712,7 +725,7 @@
     window.karte = map; map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.setMinZoom(11.5);
     await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
     map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
-    verlauf.schweben(map); luftbildAn(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c); vereinStart(); teamZeichen();
+    verlauf.schweben(map); luftbildAn(); gesamtkarte(); $('laden').remove(); document.body.dataset.fertig = '1'; const c = TEAM.liesCode(merke(CODE)); if (c) teamStart(c); vereinStart(); teamZeichen();
     if (!ausAdresse() && !merke(ERSTER)) { if (neuHier) bezirkBlatt(true); else infoBlatt(true); } if (verein) verein.start();
   }
   $('k-zu').onclick = () => zu(); $('k-bezirk').onclick = () => (offen === 'bezirk' ? zu() : bezirkBlatt()); $('k-info').onclick = $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-verlauf').onclick = () => verlauf.reiter(); $('k-teilen').onclick = () => teilenBlatt(); $('k-marker').onclick = markerModus;
@@ -731,7 +744,7 @@
     let schon; try { schon = sessionStorage.getItem('gelbe-saecke/fassung') === f; sessionStorage.setItem('gelbe-saecke/fassung', f); } catch (e) { schon = true; }      // nie zweimal hintereinander von selbst
     if (!schon && !beruehrt && !modus && $('blatt').hidden && performance.now() < 20000) wechsle(); else melde('Eine neue Fassung der Karte ist da.', ['Laden', wechsle], 30000);
   }
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', async () => {
+  if ('serviceWorker' in navigator && !window.PROBE && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', async () => {
     const sw = navigator.serviceWorker; sw.addEventListener('controllerchange', () => { if (neuLaden) location.reload(); });
     try {
       const a = await sw.register('sw.js'); if (!a) return; sw.ready.then((r) => r.active.postMessage({ karte: BEZIRK })).catch(() => {});      // die Karte dieses Bezirks fürs nächste Mal ablegen
