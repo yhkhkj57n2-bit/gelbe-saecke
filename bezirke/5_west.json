@@ -30,12 +30,20 @@
    5372480.4
   ],
   [
-   503294.0,
+   503316.0,
    5373032.0
   ],
   [
-   503421.0,
-   5373420.0
+   503361.0,
+   5373150.0
+  ],
+  [
+   503456.0,
+   5373272.0
+  ],
+  [
+   503528.0,
+   5373394.0
   ],
   [
    503639.0,
@@ -112,7 +120,8 @@
   "Blatt 10. Regel: Ein Haus gehört zu dem Bezirk, in dem seine Straße liegt.",
   "Hechinger Straße: Die alte Linie liegt auf den Häusern der Ostseite, also gehören bis zur Ebertstraße beide Seiten zu 5 West (1 bis 35 und 8 bis 40).",
   "Ebertstraße: Linie liegt auf den Häusern der Südseite (2 bis 20), also westlich der Hechinger Straße ganz zu 5 West, östlich davon 5 Ost.",
-  "Nordgrenze ist die Bahn. Europastraße 30 und 61 (Lagerhallen, westlich der Bahn) gehören nicht dazu."
+  "Nordgrenze ist die Bahn. Europastraße 30 und 61 (Lagerhallen, westlich der Bahn) gehören nicht dazu.",
+  "Zwischen Hegelstraßenbrücke und Abstellbahnhof liegt die Linie auf den Gleisen, wie auf Blatt 1 Süd (Blatt 5 West zieht sie grob über die Europastraße; kein Haus betroffen)."
  ],
  "problemstellen": [
   {

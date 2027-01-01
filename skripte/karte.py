@@ -162,12 +162,43 @@ def zeichne(K,rect,nr_=0,schon_da=frozenset()):
             if not best: print("KEIN PLATZ für Nummer",pr["nr"]); continue
             c_=best[1]; drauf("marke",c_.buffer(4),f'<circle cx="{c_.x:.2f}" cy="{c_.y:.2f}" r="{rr}" fill="#c1121f" stroke="#fff" stroke-width=".5"/><text x="{c_.x:.2f}" y="{c_.y+rr*.5:.2f}" font-size="{rr*1.42:.2f}" font-weight="700" fill="#fff" text-anchor="middle">{pr["nr"]}</text>'); belege(c_.buffer(rr+.3))
     for pr,g,ls_ in sicht_: [cv2.polylines(hart,[ipx(l.coords)],False,1,int(round((UB+.24)*PXM))) for l in ls_]
+    frame=fr.buffer(-1.2)
+    # Hausnummern: Rechenteil und Sammelnummern; die Sammelnummern kommen vor den Straßennamen, damit sie auf ihren Häusern stehen
+    def nummer(txt,p,fs,col,wt,own,zwang,rmax):
+        w,h=tw(txt,fs,wt)+.15,fs*.74; best=None; hw,hh=w/2*PXM,h/2*PXM
+        st=[(0,0)]+[(r*math.cos(a),r*math.sin(a)) for r in np.arange(.4,rmax+.01,.4) for a in np.arange(0,2*math.pi,math.pi/8)]
+        for dx,dy in st:
+            x,y=(p.x+dx)*PXM,(p.y+dy)*PXM; a0,a1,b0,b1=int(y-hh),int(y+hh)+1,int(x-hw),int(x+hw)+1
+            if a0<0 or b0<0 or a1>RH or b1>RW or hart[a0:a1,b0:b1].any(): continue
+            z=bid[a0:a1,b0:b1]; fremd=((z>0)&(z!=own)).mean(); eigen=(z==own).mean() if own else 0
+            ko=math.hypot(dx,dy)*.33+2.2*fremd-.5*eigen+.9*(str_r[a0:a1,b0:b1]>0).mean()
+            if best is None or ko<best[0]: best=(ko,x/PXM,y/PXM)
+        if best is None:
+            if not zwang: return False
+            best=(9,p.x,p.y); zwang_n.append(txt)
+        _,x,y=best; z=box(x-w/2,y-h/2,x+w/2,y+h/2); belege(z)
+        drauf("nummer",z,f'<text x="{x:.2f}" y="{y+fs*.355:.2f}" font-size="{fs}" font-weight="{wt}" text-anchor="middle" fill="{col}">{txt}</text>'); return True
+    zwang_n=[]; nm=ns=hid=weg=0; F1,F2=(2.15,1.65) if haupt else (1.95,1.55)
+    hier=[(a,T(Point(a["x"],a["y"]))) for a in ADR if not a["garten"]]; hier=[(a,p) for a,p in hier if frame.contains(p) and (haupt or True)]
+    haupts={(a["s"],a["n"]):a for a,p in hier if not a["u"]}
+    keep={(b["g"].centroid.x,b["g"].centroid.y):i for i,b in enumerate(B_)}
+    bt=shapely.STRtree(G)
+    def eigen(p):
+        j=[i for i in bt.query(p.buffer(1.4)) if G[i].distance(p)<=1.4]; return (min(j,key=lambda i:G[i].distance(p))+1) if j else 0
+    sicht=set(); offen=[]
+    # Reihenhäuser, deren Nummern in diesem Maßstab aufeinander lägen: eine Sammelnummer ("250–260")
+    for z_ in C.get("nummern_zusammen",[]):
+        v=[(a,p) for a,p in hier if a["drin"] and not a["u"] and a["s"]==z_["strasse"] and a["n"] in z_["nummern"] and (a["s"],a["n"],a["u"]) not in schon_da and hart[int(p.y*PXM),int(p.x*PXM)]<9]
+        if len(v)<3: continue
+        mx_,my_=sum(p.x for _,p in v)/len(v),sum(p.y for _,p in v)/len(v); p=min((p for _,p in v),key=lambda p:math.hypot(p.x-mx_,p.y-my_)); ns_=sorted(a["n"] for a,_ in v)
+        if nummer(f"{ns_[0]}–{ns_[-1]}",p,F1,"#111",600,eigen(p),False,5): nm+=len(v); sicht|={(a["s"],a["n"],a["u"]) for a,_ in v}
+    hier=[(a,p) for a,p in hier if (a["s"],a["n"],a["u"]) not in sicht]
     # Straßennamen
     ausser={norm(a["s"]) for a in ADR if not a["drin"]}-{norm(a["s"]) for a in mein}
     names=collections.defaultdict(list); have={norm(a["s"]) for a in mein}
     for q,g in vis:
         if q["sub"]=="road" and q["name"] and (q["cls"] not in DUENN|{"track"} or norm(q["name"]) in have): names[q["name"]].append(g)
-    fehl=[]; frame=fr.buffer(-1.2)
+    fehl=[]
     def setze(n,q,fs,innen):
         cc=list(q.coords); 
         if cc[0][0]>cc[-1][0]+.01 or (abs(cc[0][0]-cc[-1][0])<=.01 and cc[0][1]<cc[-1][1]): cc=cc[::-1]
@@ -244,28 +275,6 @@ def zeichne(K,rect,nr_=0,schon_da=frozenset()):
                     drauf("name",q.buffer(2),f'<path id="s{nid[0]}" d="M{pts(cc).replace(" ","L")}" fill="none"/><text dy="{fs*.34:.2f}" font-size="{fs}" font-weight="500" fill="#1f6a94" stroke="#fff" stroke-width=".6" paint-order="stroke" text-anchor="middle"><textPath href="#s{nid[0]}" startOffset="50%">{esc(n)}</textPath></text>'); belege(q.buffer(fs*.5,cap_style="flat")); done=True; break
             if done: break
     # Hausnummern
-    def nummer(txt,p,fs,col,wt,own,zwang,rmax):
-        w,h=tw(txt,fs,wt)+.15,fs*.74; best=None; hw,hh=w/2*PXM,h/2*PXM
-        st=[(0,0)]+[(r*math.cos(a),r*math.sin(a)) for r in np.arange(.4,rmax+.01,.4) for a in np.arange(0,2*math.pi,math.pi/8)]
-        for dx,dy in st:
-            x,y=(p.x+dx)*PXM,(p.y+dy)*PXM; a0,a1,b0,b1=int(y-hh),int(y+hh)+1,int(x-hw),int(x+hw)+1
-            if a0<0 or b0<0 or a1>RH or b1>RW or hart[a0:a1,b0:b1].any(): continue
-            z=bid[a0:a1,b0:b1]; fremd=((z>0)&(z!=own)).mean(); eigen=(z==own).mean() if own else 0
-            ko=math.hypot(dx,dy)*.33+2.2*fremd-.5*eigen+.9*(str_r[a0:a1,b0:b1]>0).mean()
-            if best is None or ko<best[0]: best=(ko,x/PXM,y/PXM)
-        if best is None:
-            if not zwang: return False
-            best=(9,p.x,p.y); zwang_n.append(txt)
-        _,x,y=best; z=box(x-w/2,y-h/2,x+w/2,y+h/2); belege(z)
-        drauf("nummer",z,f'<text x="{x:.2f}" y="{y+fs*.355:.2f}" font-size="{fs}" font-weight="{wt}" text-anchor="middle" fill="{col}">{txt}</text>'); return True
-    zwang_n=[]; nm=ns=hid=weg=0; F1,F2=(2.15,1.65) if haupt else (1.95,1.55)
-    hier=[(a,T(Point(a["x"],a["y"]))) for a in ADR if not a["garten"]]; hier=[(a,p) for a,p in hier if frame.contains(p) and (haupt or True)]
-    haupts={(a["s"],a["n"]):a for a,p in hier if not a["u"]}
-    keep={(b["g"].centroid.x,b["g"].centroid.y):i for i,b in enumerate(B_)}
-    bt=shapely.STRtree(G)
-    def eigen(p):
-        j=[i for i in bt.query(p.buffer(1.4)) if G[i].distance(p)<=1.4]; return (min(j,key=lambda i:G[i].distance(p))+1) if j else 0
-    sicht=set(); offen=[]
     for a,p in sorted(hier,key=lambda z:(not z[0]["drin"],z[0]["u"] is not None,z[0]["neben"])):
         if hart[int(p.y*PXM),int(p.x*PXM)]>=9 or (a["s"],a["n"],a["u"]) in schon_da: continue
         own=eigen(p); t_=str(a["n"])+("/"+a["u"] if a["u"] else "")
@@ -318,7 +327,7 @@ for a in ADR:
 s1,T1,k1,n1=zeichne(K,(0,0,BW,BH)); s2=set(); n2=set()
 for i_,NK in enumerate(NKS,1):
     r=NK["rahmen"]; belege(box(r[0],r[1],r[0]+r[2],r[1]+r[3]),v=0); naht(); belege(box(r[0],r[1],r[0]+r[2],r[1]+5.2))
-    if r[2]>70: mb=200*1000/NK["massstab"]; belege(box(r[0]+r[2]-mb-6,r[1]+r[3]-7,r[0]+r[2],r[1]+r[3])); belege(box(r[0]+r[2]-12,r[1]+r[3]-20,r[0]+r[2]-1.5,r[1]+r[3]-7))
+    if r[2]>70: mb=200*1000/NK["massstab"]; br=r[0]+NK.get("balken",r[2]); belege(box(br-mb-6,r[1]+r[3]-7,br,r[1]+r[3])); belege(box(br-12,r[1]+r[3]-20,br-1.5,r[1]+r[3]-7))      # balken: rechtes Ende von Maßstab und Nordpfeil, in mm ab dem linken Rand
     a_,_,_,b_=zeichne(NK,tuple(r),i_,frozenset(s1|s2)); s2|=a_; n2|=b_
 mein=[a for a in ADR if a["drin"] and not a["garten"]]
 alle={(a["s"],a["n"]) for a in mein if not a["u"]}; da={(s,n) for s,n,u in s1|s2}; fehlt=sorted(alle-da-{(a["s"],a["n"]) for v in WEIT.values() for a in v})
@@ -344,11 +353,11 @@ s+=f'<g transform="translate({x+w-8.5},{y+9.6}) rotate({t})"><path d="M0,-6 L2.3
 s+=f'<g transform="translate({x+3},{y+h-3.4})"><rect width="{bar:.2f}" height="1.1" fill="#111"/><rect x="{bar/2:.2f}" y=".18" width="{bar/2-.18:.2f}" height=".74" fill="#fff"/></g>'+tx(x+3,y+h-4.6,"0",2.5)+tx(x+3+bar/2,y+h-4.6,"100",2.5,anker="middle")+tx(x+3+bar,y+h-4.6,"200 m",2.5,anker="middle")
 kasten(q,s)
 for i_,NK in enumerate(NKS,1):
-    r=NK["rahmen"]; e_=f"nkasten{i_}"; gr_=r[2]>70; mt=200; b2=mt*1000/NK["massstab"]
+    r=NK["rahmen"]; e_=f"nkasten{i_}"; gr_=r[2]>70; br=r[0]+NK.get("balken",r[2]); mt=200; b2=mt*1000/NK["massstab"]
     add(e_,r[1]-1,r[1]+r[3]+1,f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="5.2" fill="#111"/>'+tx(r[0]+2,r[1]+3.75,NK["titel"],3.1 if gr_ else 2.8,600,"#fff")+f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="{r[3]}" fill="none" stroke="#111" stroke-width=".6"/>')
     if not gr_: continue
-    add(e_,r[1]+r[3]-6,r[1]+r[3],f'<g transform="translate({r[0]+r[2]-b2-4},{r[1]+r[3]-2.6})"><rect x="-1.5" y="-3.4" width="{b2+5}" height="5.6" fill="#fff" fill-opacity=".85"/><rect width="{b2:.2f}" height=".9" fill="#111"/><text x="{b2/2:.2f}" y="-.9" font-size="2.3" text-anchor="middle">{mt} m</text></g>')
-    nx_,ny_=r[0]+r[2]-7,r[1]+r[3]-12
+    add(e_,r[1]+r[3]-6,r[1]+r[3],f'<g transform="translate({br-b2-4},{r[1]+r[3]-2.6})"><rect x="-1.5" y="-3.4" width="{b2+5}" height="5.6" fill="#fff" fill-opacity=".85"/><rect width="{b2:.2f}" height=".9" fill="#111"/><text x="{b2/2:.2f}" y="-.9" font-size="2.3" text-anchor="middle">{mt} m</text></g>')
+    nx_,ny_=br-7,r[1]+r[3]-12
     add(e_,r[1],r[1]+r[3],f'<g transform="translate({nx_},{ny_}) rotate({NK["drehung"]})"><circle r="4.6" cy="-1.4" fill="#fff" fill-opacity=".8"/><path d="M0,-4 L1.6,2 L0,.9 L-1.6,2Z" fill="#111"/><text x="0" y="-4.5" font-size="2.6" font-weight="700" text-anchor="middle">N</text></g>')
 q="Karte 1:"+f"{K['massstab']:,}".replace(",",".")+" · Straßen, Gebäude: © OpenStreetMap-Mitwirkende, Overture Maps Foundation · Adressen: Datenquelle LGL, www.lgl-bw.de, dl-de/by-2-0 · *Schätzung aus Zensus 2022: © Statistisches Bundesamt, BKG, dl-de/by-2-0 · "+C.get("stand","")
 EB=["flaeche","haus","strasse","blass","grenze","umriss","name","nummer","marke"]

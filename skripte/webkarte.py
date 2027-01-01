@@ -8,6 +8,8 @@ RAND,WEIT=420,1300                         # so weit reichen Häuser bzw. Straß
 f=sys.argv[1]; base=f[:-5]; kurz=os.path.basename(base); C=json.load(open(f)); lade=lambda t: json.load(open(f"{base}_{t}.json"))
 grenze=Polygon(lade("grenze")); ADR=[a for a in lade("adressen") if not a["garten"]]; AB=lade("abschnitte")["abschnitte"]; PST=lade("problemstellen"); WE=lade("wohneinheiten")
 e0,n0,e1,n1=grenze.bounds; nah=box(e0-RAND,n0-RAND,e1+RAND,n1+RAND); fr=box(e0-WEIT,n0-WEIT,e1+WEIT,n1+WEIT); ll=grad(*fr.bounds)
+sicht=fr                                    # langer, schräg liegender Bezirk ("schlank"): nur das Umfeld der Grenze statt des ganzen Rechtecks, sonst lädt das Handy die halbe Stadt
+if C.get("schlank"): nah,sicht=nah.intersection(grenze.buffer(280)),fr.intersection(grenze.buffer(800))
 def koord(c): return [[round(float(x),6),round(float(y),6)] for x,y in c]
 def geo(g):
     """UTM-Geometrie -> GeoJSON-Geometrie in Grad"""
@@ -33,7 +35,7 @@ for name,flt,art in (("land",lambda r:r["subtype"]=="forest","wald"),("land_use"
 # Straßen und Bahn; Namen je Straße zusammengefasst, damit lange Beschriftungen Platz finden
 seg=umbenennen(segments(ll),C); meine={norm(a["s"]) for a in ADR if a["drin"]}; wege=[]; namen=collections.defaultdict(list)
 for q in seg:
-    g=q["g"].intersection(fr)
+    g=q["g"].intersection(fr if q["sub"]=="rail" or q["cls"] in HAUPT else sicht)
     if not lines(g): continue
     if q["sub"]=="rail": wege.append(merkmal(g.simplify(.3),art="bahn")); continue
     if q["sub"]!="road" or q["subclass"] in("parking_aisle","sidewalk","crosswalk"): continue

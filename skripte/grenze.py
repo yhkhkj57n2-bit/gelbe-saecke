@@ -81,6 +81,11 @@ while True:
     if best is None or n<8: break
     r.pop(best[1])
 neu=Polygon(r); assert neu.is_valid
+# Von Hand gezogene Stücke: [[von, bis, [Punkte dazwischen]], …] ersetzt die berechnete Linie zwischen den Eckpunkten, die "von" und "bis" am nächsten liegen
+for von,bis,da in C.get("handlinie",[]):
+    r=list(neu.exterior.coords)[:-1]; nah=lambda q:min(range(len(r)),key=lambda i:math.dist(r[i],q)); i,j=nah(von),nah(bis); r=r[i:]+r[:i]; j=(j-i)%len(r)
+    hin_,rest=(r[:j+1],r[j:]+r[:1]); kurz=LineString(hin_).length<LineString(rest).length   # ersetzt wird der kürzere Weg
+    neu=Polygon([r[0],*da,*r[j:]] if kurz else [r[0],*da,*r[j:0:-1]]); assert neu.is_valid,("handlinie",von)
 # Fertige Nachbarbezirke gelten: Ihre Linie wird übernommen, schmale Lücken dazwischen kommen zu diesem Bezirk
 if C.get("nachbarn"):
     N=uu([Polygon(json.load(open(os.path.join(os.path.dirname(cfgf),b+"_grenze.json")))) for b in C["nachbarn"]]); gem=uu([neu,N]); L=gem.buffer(20,join_style=2).buffer(-20,join_style=2).difference(gem).buffer(0)
