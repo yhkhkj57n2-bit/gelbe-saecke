@@ -53,11 +53,18 @@ window.VEREIN = function (H) {
   // Echtes Formular: Eingabetaste und Passwortspeicher des Handys funktionieren. tun() läuft beim Absenden; Fehler stehen über der Taste
   function formular(felder, knopf, tun, danach, klasse = 'blau', fehler = '') {
     const f = el('p', { className: 'fehler', role: 'alert', hidden: !fehler }, fehler), b = el('button', { type: 'submit', className: klasse }, knopf);
-    return el('form', { noValidate: true, onsubmit: async (ev) => { ev.preventDefault(); if (b.disabled) return; f.hidden = true; b.disabled = true; b.textContent = 'Einen Moment …'; try { await tun(); } catch (e) { f.textContent = grund(e); f.hidden = false; f.scrollIntoView({ block: 'nearest' }); if (e.feld) e.feld.focus(); } finally { b.disabled = false; b.textContent = knopf; } } }, felder.map((x) => x.alles || x), f, b, danach || []);
+    return el('form', { noValidate: true, onsubmit: async (ev) => { ev.preventDefault(); if (b.disabled) return; for (const x of felder) if (x.verdecke) x.verdecke(); f.hidden = true; b.disabled = true; b.textContent = 'Einen Moment …'; try { await tun(); } catch (e) { f.textContent = grund(e); f.hidden = false; f.scrollIntoView({ block: 'nearest' }); if (e.feld) e.feld.focus(); } finally { b.disabled = false; b.textContent = knopf; } } }, felder.map((x) => x.alles || x), f, b, danach || []);
   }
   const NAME = (wert) => feld('Vorname', 'vorname', 'So sehen Dich die anderen.', { autocomplete: 'given-name', maxLength: 24, value: wert || '', enterKeyHint: 'next' }, 'words'), KENNWORT = (wert) => feld('Vereinskennwort', 'vereinskennwort', 'Steht in der Vereinsgruppe. Nur beim ersten Mal nötig.', { maxLength: 40, value: wert || '', enterKeyHint: 'go' });
   const MAIL = (wert, hinweis, art) => feld('Mailadresse', 'mail', hinweis, { type: 'email', inputMode: 'email', autocomplete: art, maxLength: 100, value: wert || '', enterKeyHint: 'next' });
-  function PASSWORT(wert, hinweis, art) { const f = feld('Passwort', 'passwort', hinweis, { type: 'password', autocomplete: art, maxLength: 100, value: wert || '', enterKeyHint: art === 'new-password' ? 'next' : 'go' }), z = el('button', { type: 'button', className: 'zeigen', 'aria-pressed': 'false', onclick: () => { const an = f.e.type === 'password'; f.e.type = an ? 'text' : 'password'; z.textContent = an ? 'Verbergen' : 'Anzeigen'; z.setAttribute('aria-pressed', String(an)); } }, 'Anzeigen'); f.alles[1] = el('div', { className: 'mitTaste' }, f.e, z); return f; }
+  // Zum Anzeigen kommt ein zweites, offenes Feld an dieselbe Stelle: Ein Feld, in das das iPhone ein gespeichertes Passwort eingesetzt hat, hält Safari
+  // verdeckt, auch wenn man nur seine Art umstellt. Beim Absenden steht wieder das ursprüngliche da, damit das Handy das Passwort speichern kann.
+  function PASSWORT(wert, hinweis, art) {
+    const eig = { autocomplete: art, maxLength: 100, enterKeyHint: art === 'new-password' ? 'next' : 'go' }, f = feld('Passwort', 'passwort', hinweis, { type: 'password', value: wert || '', ...eig }), zu = f.e, auf = feld('Passwort', 'passwort', '', { ...eig, autocomplete: 'off' }).e;
+    const z = el('button', { type: 'button', className: 'zeigen', 'aria-pressed': 'false', onclick: () => stelle(f.e === zu) }, 'Anzeigen');
+    function stelle(an) { const alt = f.e, neu = an ? auf : zu, dran = document.activeElement === alt; if (alt === neu) return; neu.value = alt.value; f.e = neu; alt.replaceWith(neu); if (dran) { neu.focus(); neu.setSelectionRange(neu.value.length, neu.value.length); } z.textContent = an ? 'Verbergen' : 'Anzeigen'; z.setAttribute('aria-pressed', String(an)); }
+    f.verdecke = () => stelle(false); f.alles[1] = el('div', { className: 'mitTaste' }, zu, z); return f;
+  }
   const liesName = (f) => K.nameAus(f.e.value) || falsch('Bitte einen Vornamen eintragen, nur Buchstaben und höchstens 20 Zeichen.', f.e), liesMail = (f) => { const m = f.e.value.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? m : falsch('Die Mailadresse stimmt so nicht.', f.e); }, liesKennwort = (f) => (K.kennwortKern(f.e.value).length >= 6 ? f.e.value : falsch('Bitte das Vereinskennwort eintragen. Es steht in der Vereinsgruppe.', f.e));
 
   // ---------------------------------------------------------------- Konto anlegen und anmelden
@@ -65,7 +72,7 @@ window.VEREIN = function (H) {
   const DATEN = () => el('p', { className: 'unter mitte' }, 'Was mit Deinen Daten passiert: ', el('button', { type: 'button', className: 'imText', onclick: () => datenschutzBlatt(() => anlegenBlatt()) }, 'Datenschutz'));
   function anlegenBlatt(neu) {
     if (ich() && !drin()) { weiter(); return; } Object.assign(entwurf, neu); waehle(null); const n = NAME(entwurf.name), m = MAIL(entwurf.mail, 'Zum Bestätigen und falls Du das Passwort vergisst. Die anderen sehen sie nicht.', 'email'), p = PASSWORT(entwurf.passwort, 'Mindestens 8 Zeichen. Das Handy merkt es sich für Dich.', 'new-password'), k = KENNWORT(entwurf.kennwort);
-    const merken = () => { entwurf = { name: n.e.value, mail: m.e.value, passwort: p.e.value, kennwort: k.e.value }; }; for (const f of [n, m, p, k]) f.e.addEventListener('input', merken);
+    const merken = () => { entwurf = { name: n.e.value, mail: m.e.value, passwort: p.e.value, kennwort: k.e.value }; }; for (const f of [n, m, p, k]) f.alles[1].addEventListener('input', merken);
     blatt('Konto anlegen', [satz('Einmal anlegen, dann bleibst Du auf diesem Handy angemeldet.'), formular([n, m, p, k], 'Konto anlegen', async () => {
       const name = liesName(n), mail = liesMail(m); if (p.e.value.length < 8) falsch('Bitte ein Passwort mit mindestens 8 Zeichen wählen.', p.e); const kennwort = liesKennwort(k); entwurf = { name, mail, passwort: p.e.value, kennwort };
       await K.anlegen(mail, p.e.value); entwurf.passwort = ''; await tritt(name, kennwort).catch((e) => eintrittBlatt(e));
