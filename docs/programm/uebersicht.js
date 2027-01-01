@@ -31,7 +31,7 @@
     return { stand, hole, raeume, zeit: () => +H.merke(ZEIT) || 0, netz: () => netz };
   }
 
-  // H: was die Karte beisteuert (app.js): map, D, kennung, eigen() = Stand des offenen Bezirks, el, taste, satz, leise, blatt, zu, oeffne, polster, kopf, ganzTaste() = Taste „ganzen Bezirk melden“ oder null,
+  // H: was die Karte beisteuert (app.js): map, D, kennung, eigen() = Stand des offenen Bezirks, el, taste, satz, leise, blatt, zu, oeffne, polster, kopf, meldet(b) = darf diesen Bezirk auf einmal als erledigt melden,
   // darf(b) = darf dort abhaken, konto() = Blatt „Team“ oder null ohne Konten, probe = erfundene Stände; dazu, was staende() braucht
   async function anlegen(H) {
     const { map, D, kennung, el } = H, hol = async (d) => { const r = await fetch(`daten/${d}.json?f=${H.fassung}`); if (!r.ok) throw new Error(d); return r.json(); };
@@ -100,8 +100,8 @@
       const b = U.bezirke[i], l = lage[i], n = [0, 1, 2].map((f) => l.f.filter((x) => x === f).length), proz = GS.prozent(l.e, l.g); let strasse = null;
       if (p && !l.ohne) { const z = b.ab.findIndex((a) => a.f && (a.f.type === 'Polygon' ? [a.f.coordinates] : a.f.coordinates).some((r) => innen(p, r[0]))); if (z >= 0) strasse = el('p', { className: l.f[z] === 2 ? 'gut' : '' }, `${b.ab[z].s} ${spanne(b.ab[z].n)}: ${['noch offen', 'angefangen', 'erledigt'][l.f[z]]}`); }
       H.blatt(b.name, [strasse, l.ohne ? [H.satz(`ca. ${GS.zahl(l.g)} Wohneinheiten`), H.satz(allein() && i !== ich ? 'Ohne Konto siehst Du nur, was auf diesem Handy abgehakt ist.' : 'Hier ist noch nichts abgehakt. Entweder geht es erst los, oder das Team arbeitet mit der Papierkarte.')] : [el('div', { className: 'lauf', role: 'img', ariaLabel: proz + ' % erledigt' }, el('i', { style: `width:${proz}%` })), H.satz(`✓ ${GS.zahl(l.e)} von ca. ${GS.zahl(l.g)} Wohneinheiten (${proz} %)`), H.leise(`Straßenabschnitte: ${n[2]} erledigt, ${n[1]} angefangen, ${n[0]} offen. Letzter Eintrag: ${GS.wann(l.t)}.`)],
-        i !== ich && H.angemeldet() && H.darf(b.b) && !l.f.every((x) => x === 2) ? H.leise('Mit der Papierkarte fertig? Bezirk öffnen, dann unter „Info“ alles auf einmal melden.') : null,
-        i === ich ? [H.taste('blau', 'Zu meinem Bezirk', hinein), H.ganzTaste()] : H.taste('blau', b.name + ' öffnen', () => H.oeffne(b.b))], { art: 'uebersicht' });
+        H.angemeldet() && H.meldet(b.b) && !l.f.every((x) => x === 2) ? H.leise('Mit der Papierkarte fertig? Unter „Team“ beim Bezirk lässt sich alles auf einmal melden.') : null,
+        i === ich ? H.taste('blau', 'Zu meinem Bezirk', hinein) : H.taste('blau', b.name + ' öffnen', () => H.oeffne(b.b))], { art: 'uebersicht' });
     }
     function tippe(ll) { const p = [ll.lng, ll.lat], i = bezirkBei(p); if (i < 0 || (i === ich && !an)) return false; rechne(i); zeige(i, an ? null : p); return true; }
     male(); schwelle(); hole();
