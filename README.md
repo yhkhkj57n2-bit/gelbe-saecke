@@ -10,6 +10,7 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 ## Was die Handy-Karte kann
 - eigener Standort, Suche nach Straße und Hausnummer, läuft nach dem ersten Öffnen auch ohne Netz
 - Haus oder Straße antippen und auf „erledigt“ setzen, Fortschritt in Wohneinheiten
+- Marker: erledigte Straßen mit dem Finger nachfahren wie mit dem Stift auf Papier; der Strich rastet auf der Straße ein und endet am letzten erledigten Haus. Zurückwischen kürzt, dazu Radierer, „Nur eine Seite“ und Rückgängig
 - Säcke ausgegangen: „Nur bis Nr. … erledigt“, wahlweise vom anderen Ende her oder nur eine Straßenseite
 - Straßenabschnitte anpassen: an einem Haus teilen, Straßenseiten trennen, Häuser dazunehmen oder wegnehmen
 - Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
@@ -71,7 +72,7 @@ Lief vor den Konten über die Datenbank des Strom-Beraters: Der Code (16 Zeichen
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `luftbild.js` (Fotos holen und aufheben), `app.js` (Bedienung) |
 | `firebase/regeln.js` | Regeln der Datenbank: wer darf was |
 | `test/` | Tests der Handy-Karte und der Regeln |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
@@ -93,7 +94,7 @@ Python-Pakete: pyarrow shapely pyproj numpy scipy opencv-python-headless scikit-
 - `webkarte.py` benutzt `reihenfolge.py`: Reihenfolge der Häuser entlang der Straße und Straßenseite, nötig für „bis Nr. …“ und zum Teilen.
 - `webkarte.py` benutzt außerdem `stichwege.py`: kleine Stichwege ohne eigenen Namen und die Häuser, die nur über sie zu erreichen sind. Gebäude ohne Hausnummer gehören zum nächsten Haus mit Nummer.
 - Liegt ein Haus an einem ganz anderen Abschnitt als seine Nachbarn (wie Sieben-Höfe-Straße 147), hilft `abschnitte_umziehen` in der Bezirksdatei.
-- Marker zum Wischen (`docs/programm/marker.js`) ist noch eine Probe und nur mit `?probe=marker` zu sehen. Geprüft mit `node test/marker.js`, mit `--tafel` auch die Treffsicherheit.
+- Ob der Marker (`docs/programm/marker.js`) die richtige Straße trifft, prüft `node test/marker.js`; mit `--tafel` zeigt er die Treffsicherheit je Zoomstufe.
 - Ausgaben von `grenze.py` und `abschnitte.py` nicht mit `head` abschneiden, sonst fehlen die Ergebnisdateien.
 - `karte.py` meldet am Ende fehlende Hausnummern und Straßennamen; beide Listen müssen leer sein.
 - `abschnitte.py` behält die Kennungen der Abschnitte bei. `6_west_abschnitte.json` deshalb nie löschen, sonst passen verschickte Stände nicht mehr.

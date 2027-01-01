@@ -45,9 +45,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #zoom{display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #0006}
 #k-luft,#k-marker{width:52px;height:54px;border-radius:10px;background:var(--papier);box-shadow:0 1px 5px #0006;font-size:13px;font-weight:700;line-height:1}
 #k-luft svg,#k-marker svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
-#k-marker{display:none;background:#ffd400}
+#k-marker{background:#ffd400}
 #k-marker .tinte{stroke-width:3}
-.probe:not(.malt) #k-marker{display:block}
+.malt #k-marker{display:none}
 .laedt #k-luft svg{animation:puls .7s ease-in-out infinite alternate}
 @keyframes puls{to{opacity:.25}}
 #zoom button{width:52px;height:52px;background:var(--papier);font-size:32px;font-weight:500;line-height:1}
