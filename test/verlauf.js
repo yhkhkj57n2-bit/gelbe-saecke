@@ -1,7 +1,7 @@
 // Tests des Verlaufs ohne Browser.  node test/verlauf.js
 const GS = require('../docs/programm/logik.js'), V = require('../docs/programm/verlauf.js'), fs = require('fs'), a = require('assert');
 const D = JSON.parse(fs.readFileSync(__dirname + '/../docs/daten/bezirk-6_west.json')), E = GS.einheiten(D), str = (s, ...n) => E.filter((e) => e.s === s && (!n.length || n.includes(e.n))), kopie = (o) => JSON.parse(JSON.stringify(o)); let n = 0;
-const t = (name, f) => { f(); n++; console.log('ok      ' + name); }, LENA = 'Lena01', JONAS = 'Jonas1', MARKUS = 'Markus', T0 = GS.jetzt() - 40000;
+const t = (name, f) => { f(); n++; console.log('ok      ' + name); }, LENA = 'Lena01', JONAS = 'Jonas1', MARKUS = 'Markus', T0 = Math.round((new Date().setHours(12, 0, 0, 0) - GS.START) / 1000) - 86400;      // gestern Mittag: So liegt alles am selben Tag, egal wann der Test läuft
 // Kleine Aktion mit mehreren Leuten: tu(wer, Sekunden nach Beginn, Änderung am Stand) bucht wie app.js und gibt zurück, wie es rückgängig geht
 function aktion() {
   const A = { stand: GS.leer(), l: [], nr: 0 }; A.buche = (wer, vor, opt) => V.buchen(vor, A.stand, D, opt).map((q) => { const id = 'id' + String(++A.nr).padStart(6, '0'); A.l.push({ id, von: wer, ...q }); return id; });
