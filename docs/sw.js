@@ -2,20 +2,20 @@
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Kartendaten sind groß: Jedes Handy legt nur die Bezirke ab, die es geöffnet oder aus der Nähe angesehen hat (KARTEN), und hält sie bei jeder neuen Fassung mit aktuell.
 // Listen und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = 'd37c343ab9', DATEIEN = {
-  './': '1OwW4W6PdkqJ3YJPMXySFiFJqhg4tFsWnXrlaCIc3E8=',
-  'programm/app.js': 'koRZkr39OzKaLkaR94lzcBixn0EAgz4vO99eGm4mHNM=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '976f18788b', DATEIEN = {
+  './': '/cKqVtknWyvGTgjPGwfxNAtzyxFWSXCHUE8dLtQt52c=',
+  'programm/app.js': '74t/sOcuZU6dWLoMtLDG+quFKlosHQirA1YNYivgtag=',
   'programm/bezirke.js': 'EiVlOavC+Tw/siNgRAq3/Qo9zS2SBsddK+qK2IpCRxY=',
   'programm/logik.js': 'D1h6/s3q/DnDZL9INL4bBP+ORv+W/i4hJOCeHHOg4Og=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
   'programm/marker.js': 'EvlbfL6G/LayqwK5QWJeLjWqk4ejOzOwEfIPCBWZs5U=',
   'programm/team.js': 'wteVR/0q1tKVIYl/YxtwlD4u2WNwXp+sChmx7IxxtsY=',
   'programm/luftbild.js': 'JzpQGRc4qVSBcN5SQAJ5IbdMtQvtPjCZYJyyRdlNUHE=',
-  'programm/stadt.js': '6miauf3l6+9z4DVlKGyYggd9FOFFQJMQFFnk1B+hOLM=',
-  'programm/uebersicht.js': 'KJ9mWFAHuy3PjXTdDF2sD8hXFEEAplujkcfRbIuFKdg=',
+  'programm/stadt.js': 'FsBKsDQL3UfcpN/WcHPBKauBMgevbUV+S0i3o+zfJE8=',
+  'programm/uebersicht.js': '993UI6/1zEDLTx/RQS7cXSKbY7Dh9JhXIyt0m+ATMJk=',
   'programm/dienst.js': 'gpzMvGjyfZn/0W+MkZfDoc/5OOCF4r5mEnmwzHOKbrc=',
   'programm/konto.js': 'CfMJMnMCz3vkguRahlLVZtYnUylmgVJfFuW5g4mCat0=',
-  'programm/verein.js': 'DZpTnSk1RV8XR6y3jidChVyHFcjGKDAMREqux8wnazQ=',
+  'programm/verein.js': 'EBRitMJbUOBdf6LaSnNvYMIW6MmXh5p+creFHuXa6nY=',
   'programm/feedback.js': 'Y2Nw2DPRP2oAbFYyhL4sK/kLpTf6EqzH080v0hVxJC0=',
   'programm/verlauf.js': 'j3yrnbVN4s6toxQSUNJlFXcV39WC1BbGKaZHJhwHCQw=',
   'programm/stil.css': 'vKKSU5zpaDnn3qQQrOb64XQrMh040ESAmllgmea8O1U=',

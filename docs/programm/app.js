@@ -72,11 +72,11 @@
     const f = document.activeElement; if (f && /INPUT|TEXTAREA|SELECT/.test(f.tagName) && $('blatt').contains(f)) return; const i = $('blattinhalt'), y = i.scrollTop; neuZeichnen(); i.scrollTop = y;
   }
   const blattHoehe = () => { const b = $('blatt'); if (b.hidden || b.classList.contains('hoch')) return 0; const r = b.getBoundingClientRect(); return r.width > innerWidth * 0.8 ? r.height : 0; };
-  // Freier Platz für den Ausschnitt k (in Metern): zwischen Kopf und Fuß, neben oder über dem Blatt und links neben oder über den Tasten, je nachdem, was größer wird
-  function polster(k, rand = 24) {
+  // Freier Platz für den Ausschnitt k (in Metern): zwischen Kopf und Fuß, neben oder über dem Blatt und links neben oder über den Tasten, je nachdem, was größer wird (mittig: immer neben, dann sitzt er in der Mitte)
+  function polster(k, rand = 24, mittig = false) {
     const da = (id) => { const r = $(id).getBoundingClientRect(); return r.height ? r : null; }, kopf = da('malkopf') || da('kopf'), fuss = da('malfuss') || da('leiste'), b = da('blatt'), t = da('tasten'), h = blattHoehe(), W = innerWidth, H = innerHeight;
     const p = { top: (kopf ? kopf.bottom : 0) + rand / 2, bottom: h ? h + 20 : (fuss ? H - fuss.top : 0) + rand / 2, left: b && b.width <= W * .8 ? b.right + 16 : rand, right: rand }; if (!t || h) return p;
-    const neben = { ...p, right: W - t.left + 10 }, ueber = { ...p, bottom: H - t.top + 10 }, gross = (q) => Math.min((W - q.left - q.right) / (k[2] - k[0]), (H - q.top - q.bottom) / (k[3] - k[1])); return gross(neben) >= gross(ueber) ? neben : ueber;
+    const neben = { ...p, right: W - t.left + 10 }, ueber = { ...p, bottom: H - t.top + 10 }, gross = (q) => Math.min((W - q.left - q.right) / (k[2] - k[0]), (H - q.top - q.bottom) / (k[3] - k[1])); return mittig || gross(neben) >= gross(ueber) ? neben : ueber;
   }
 
   // ---------------------------------------------------------------- Karte
@@ -720,7 +720,7 @@
   function gesamtkarte() {
     if (!window.UEBERSICHT) return;
     UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !!verein && verein.darf(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
-      vermessen, streifen, haken, schilder, stellen, nummern: () => rot, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n]) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14) })
+      vermessen, streifen, haken, schilder, stellen, nummern: () => rot, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n], mittig) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14, mittig) })
       .then((u) => { ueb = u; if (luft) ansicht(true); document.body.dataset.uebersicht = '1'; }).catch((e) => console.warn('Gesamtkarte', e));
   }
   async function los() {

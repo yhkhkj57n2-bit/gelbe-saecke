@@ -63,7 +63,7 @@
     const anteil = (i) => { const l = lage[i]; return l.zu ? 'gesperrt' : l.ohne ? 'kein Stand' : l.f.every((f) => f === 2) ? 'fertig' : GS.prozent(l.e, l.g) + ' %'; }, punkt = (c, p) => ({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: c } });
     function male() {
       U.bezirke.forEach((_, i) => rechne(i)); map.getSource('u-gebiete').setData(sammlung(U.bezirke.flatMap((b, i) => b.ab.map((q, z) => q.f && { type: 'Feature', properties: { b: i, f: lage[i].zu ? -2 : lage[i].ohne ? -1 : lage[i].f[z] }, geometry: q.f }).filter(Boolean))));
-      map.getSource('u-namen').setData(sammlung(U.bezirke.map((b, i) => punkt(b.m, { n: kurz(b.name), p: lage[i].ohne && !lage[i].zu ? '' : anteil(i), ich: i === ich ? 1 : 0 }))));
+      map.getSource('u-namen').setData(sammlung(U.bezirke.map((b, i) => punkt(b.m, { n: kurz(b.name), p: lage[i].ohne && !lage[i].zu ? '' : anteil(i), ich: i === ich ? 1 : 0, b: i }))));
       verteile(); beschrifte(); if (an) H.kopf(); zeigeLegende(); if (stadt) stadt.male();
     }
     const ordne = () => { if (!an && verteile()) beschrifte(); };
@@ -109,7 +109,7 @@
     document.addEventListener('visibilitychange', () => { if (!sichtbar()) clearTimeout(wecker); else if (Date.now() - zuletzt > TAKT) hole(); }); window.addEventListener('online', hole);
     let warDa = H.angemeldet(); const wechsel = () => { if (H.angemeldet() === warDa) { if (U.bezirke.some((b, i) => !!H.gesperrt(b.b) !== !!lage[i].zu)) male(); return; } warDa = !warDa; S.raeume(); male(); hole(); };      // an- oder abgemeldet
     const hinaus = () => { H.zu(); male(); map.fitBounds(ecken(alle), { padding: platz(), duration: 700 }); }, hinein = () => { H.zu(); map.fitBounds(ecken(D.bezirk), { padding: H.polster(D.bezirk), duration: 700 }); };
-    const heran = (i) => { H.zu(); const k = U.bezirke[i].kasten, c = map.cameraForBounds(ecken(k), { padding: H.polster(k) }); map.easeTo({ center: c.center, zoom: Math.max(c.zoom, z0 + .3), duration: 700 }); };      // einen anderen Bezirk aus der Nähe ansehen, ohne ihn zu öffnen
+    const heran = (i) => { H.zu(); const k = U.bezirke[i].kasten, c = map.cameraForBounds(ecken(k), { padding: H.polster(k, true) }); map.easeTo({ center: c.center, zoom: Math.max(c.zoom, z0 + .3), duration: 700 }); stadt.ziel(i); };      // einen anderen Bezirk aus der Nähe ansehen, ohne ihn zu öffnen
     knopf.onclick = () => (an ? hinein() : hinaus()); map.on('zoom', pruefe); map.on('moveend', ordne); map.on('resize', schwelle); map.setMinZoom(9); { const k = U.bezirke[ich].kasten; map.setMaxBounds([[Math.min(alle[0] - .3, k[0] - .15), Math.min(alle[1] - .16, k[1] - .1)], [alle[2] + .2, alle[3] + .14]]); }
     const feld = (f) => el('i', { style: f === -1 ? 'background:repeating-linear-gradient(135deg,#e9e6df 0 3px,#bdb7ab 3px 5px)' : 'background:' + FARBE[f] });
     function zeigeLegende() { const i = U.bezirke.findIndex(fern); legende.replaceChildren(el('p', {}, ...[[2, 'erledigt'], [1, 'angefangen'], [0, 'offen'], [-1, 'kein Stand'], ...(lage.some((l) => l.zu) ? [[-2, 'gesperrt']] : [])].map(([f, t]) => el('span', {}, feld(f), t))), el('button', { type: 'button', onclick: () => zeige(i) }, `← ${name(i)}: ${anteil(i)}`), allein() ? el('small', {}, 'Nur, was auf diesem Handy steht') : H.angemeldet() ? el('small', {}, `${S.netz() ? '' : 'Gerade keine Verbindung. '}Stand: ${S.zeit() ? GS.wann(S.zeit()) : 'wird geladen …'}`) : ''); }
@@ -122,7 +122,9 @@
         H.angemeldet() && H.meldet(b.b) && !l.f.every((x) => x === 2) ? H.leise('Mit der Papierkarte fertig? Unter „Team“ beim Bezirk lässt sich alles auf einmal melden.') : null,
         i === ich ? H.taste('blau', 'Zu meinem Bezirk', hinein) : H.taste('blau', b.name + ' öffnen', () => H.oeffne(b.b, an ? undefined : {})), i !== ich && an ? H.taste('rand', 'Hineinzoomen', () => heran(i)) : null], { art: 'uebersicht' });
     }
-    function tippe(ll) { const p = [ll.lng, ll.lat], i = bezirkBei(p); if (i < 0 || (i === ich && !an)) return false; rechne(i); zeige(i, an ? null : p); return true; }
+    // In der Gesamtkarte zählt zuerst der Name: Viele sind größer als ihr Bezirk und ragen über die Grenze
+    const nameBei = (ll, rand) => { const q = map.project(ll), f = an && map.queryRenderedFeatures([[q.x - rand, q.y - rand], [q.x + rand, q.y + rand]], { layers: ['u-namen'] })[0]; return f ? f.properties.b : -1; };
+    function tippe(ll) { const p = [ll.lng, ll.lat], i = [() => nameBei(ll, 1), () => bezirkBei(p), () => nameBei(ll, 12)].reduce((i, f) => (i < 0 ? f() : i), -1); if (i < 0 || (i === ich && !an)) return false; rechne(i); zeige(i, an ? null : p); return true; }
     male(); schwelle(); let nachsehen = 0;
     stadt = STADT({ ...H, U, ich, hol, ordne, stand: S.stand, anteil: (i) => anteil(i), nah: () => !an, bezirkBei, haeuser: D.nummern.features.filter((f) => f.properties.r === 0).map((f) => f.geometry.coordinates), frisch: (b) => { if (!S.frisch(b, TAKT)) { clearTimeout(nachsehen); nachsehen = setTimeout(hole, 300); } } }); hole();
     return { an: () => an, tippe, male, hole, wechsel, hinaus, hinein, fremd: () => stadt.fremd(), treffer: stadt.treffer, schild: stadt.schild, strasse: stadt.strasse, stelle: stadt.stelle, problemBei: stadt.problemBei, umfeld: stadt.umfeld, kopf: () => { if (allein()) return { titel: 'Alle Bezirke', text: `ca. ${GS.zahl(U.bezirke.reduce((a, b) => a + b.w, 0))} Wohneinheiten`, prozent: 0 }; const s = lage.filter((l) => !l.zu).reduce((a, l) => [a[0] + l.e, a[1] + l.g], [0, 0]); return { titel: 'Alle Bezirke', text: `✓ ${GS.prozent(s[0], s[1])} % von ca. ${GS.zahl(s[1])} Wohneinheiten`, prozent: GS.prozent(s[0], s[1]) }; } };

@@ -4,7 +4,7 @@
 // Ändern lässt sich nur der offene Bezirk (app.js), die anderen sind hier zum Nachsehen.
 (function (g) {
   'use strict';
-  const JE = 100000, ZUGLEICH = 3, WIEDER = 15000, PAUSE = 500;      // JE: Platz für die Nummern der Objekte eines Bezirks auf der Karte, WIEDER: Pause nach einem Fehlschlag, PAUSE: zwischen zwei Nachbarn im Hintergrund (ms)
+  const JE = 100000, ZUGLEICH = 3, WIEDER = 15000, PAUSE = 500, SAMMELN = 1500;      // JE: Platz für die Nummern der Objekte eines Bezirks auf der Karte, WIEDER: Pause nach einem Fehlschlag, PAUSE: zwischen zwei Nachbarn im Hintergrund, SAMMELN: so lange wartet ein Stück höchstens auf die übrigen im Bild (ms)
   const QUELLEN = { flaechen: 'flaechen', wege: 'wege', haeuser: 'haeuser', nummern: 'nummern', namen: 'strassennamen', orte: 'orte', gruppen: 'gruppen' }, sammlung = (features) => ({ type: 'FeatureCollection', features });
   const { innen } = FORM, drin = ([x, y], [w, s, o, n]) => x >= w && x <= o && y >= s && y <= n, seite = (a, b, p) => Math.sign((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])), kreuzt = (a, b, c, d) => seite(a, b, c) !== seite(a, b, d) && seite(c, d, a) !== seite(c, d, b);
   // Berührt ein Stück t (eine oder mehrere Flächen) das Rechteck r?
@@ -16,11 +16,11 @@
 
   // H: von uebersicht.js map, U (uebersicht.json), ich (offener Bezirk), hol(Datei), stand(b), anteil(i), nah() = nah genug für Einzelheiten, frisch(b) = Stand nachsehen; von app.js die Zeichenhilfen für einen Bezirk K mit Maßen M
   g.STADT = function (H) {
-    const { map, U, ich, el, satz, leise, taste } = H, X = [], laeuft = new Set(), pech = new Map(), bez = (i) => U.bezirke[i], alle = U.bezirke.map((_, i) => i), nebenan = [...new Set(bez(ich).nb.map(([b]) => U.bezirke.findIndex((q) => q.b === b)))]; let ruhe = false;
+    const { map, U, ich, el, satz, leise, taste } = H, X = [], laeuft = new Set(), bereit = new Map(), pech = new Map(), bez = (i) => U.bezirke[i], alle = U.bezirke.map((_, i) => i), nebenan = [...new Set(bez(ich).nb.map(([b]) => U.bezirke.findIndex((q) => q.b === b)))]; let ruhe = false, sammler = 0, baut = false;
 
     // ---------------------------------------------------------------- Laden
     const rand = (id, seite) => document.getElementById(id).getBoundingClientRect()[seite], oben = () => rand('kopf', 'bottom'), unten = () => rand('leiste', 'top');      // dazwischen ist die Karte zu sehen
-    const sicht = () => { const a = map.unproject([-20, unten() + 20]), b = map.unproject([innerWidth + 20, oben() - 20]); return [a.lng, a.lat, b.lng, b.lat]; }, fehlt = (i) => i !== ich && !X[i] && !laeuft.has(i) && !(pech.get(i) > Date.now());
+    const sicht = () => { const a = map.unproject([-20, unten() + 20]), b = map.unproject([innerWidth + 20, oben() - 20]); return [a.lng, a.lat, b.lng, b.lat]; }, fehlt = (i) => i !== ich && !X[i] && !laeuft.has(i) && !bereit.has(i) && !(pech.get(i) > Date.now());
     const zuSehen = () => { const r = sicht(), c = map.getCenter().toArray(); return alle.filter((i) => beruehrt(bez(i).t, r)).map((i) => [weit(bez(i).t, c), i]).sort((p, q) => p[0] - q[0]).map(([, i]) => i); };
     function nachladen() {
       if (H.nah()) for (const i of zuSehen().filter(fehlt)) { if (laeuft.size >= ZUGLEICH) return; lade(i); }
@@ -28,13 +28,22 @@
     }
     async function lade(i) {
       laeuft.add(i); blick();
-      try { const K = await H.hol('bezirk-' + bez(i).b); if (K.fassung !== U.fassung) throw new Error('Fassung'); haengeEin(i, K); pech.delete(i); } catch (e) { pech.set(i, Date.now() + WIEDER); setTimeout(nachladen, WIEDER + 50); }
-      laeuft.delete(i); if (ruhe) setTimeout(nachladen, H.nah() && zuSehen().some(fehlt) ? 0 : PAUSE); else nachladen(); blick();
+      try { const K = await H.hol('bezirk-' + bez(i).b); if (K.fassung !== U.fassung) throw new Error('Fassung'); bereit.set(i, K); pech.delete(i); } catch (e) { pech.set(i, Date.now() + WIEDER); setTimeout(nachladen, WIEDER + 50); }
+      laeuft.delete(i); if (ruhe) setTimeout(nachladen, H.nah() && zuSehen().some(fehlt) ? 0 : PAUSE); else nachladen(); sammle(); blick();
     }
-    function haengeEin(i, K) {
-      const x = X[i] = { i, K, M: H.vermessen(K, (i + 1) * JE), haus: [] };
-      for (const q in QUELLEN) { const add = K[QUELLEN[q]].features; if (add.length) map.getSource(q).updateData({ add }); }
-      rechne(x); zeichne(); decke(); H.ordne(); H.frisch(bez(i).b);
+    // Das Stück in der Bildmitte kommt sofort auf die Karte, die übrigen gemeinsam: Für jedes einzelne müsste sie sonst alles im Bild neu zeichnen
+    function sammle() {
+      if (!bereit.size || baut) return; const l = H.nah() ? zuSehen() : [];
+      if (!bereit.has(l[0]) && l.some((i) => laeuft.has(i) || fehlt(i))) { if (!sammler) sammler = setTimeout(haengeEin, SAMMELN); } else haengeEin();
+    }
+    // In kleinen Schritten, dazwischen kommt jede Berührung zum Zug
+    async function haengeEin() {
+      clearTimeout(sammler); sammler = 0; if (baut) return; baut = true; const l = [...bereit].map(([i, K]) => ({ i, K, haus: [] })), luft = () => new Promise((ok) => setTimeout(ok));
+      try {
+        for (const x of l) { x.M = H.vermessen(x.K, (x.i + 1) * JE); await luft(); } for (const q in QUELLEN) { const add = l.flatMap((x) => x.K[QUELLEN[q]].features); if (add.length) { map.getSource(q).updateData({ add }); await luft(); } }
+        for (const x of l) { rechne(x); X[x.i] = x; await luft(); } zeichne(); decke(); H.ordne(); for (const x of l) H.frisch(bez(x.i).b);
+      } catch (e) { console.warn('Stück', e); for (const x of l) pech.set(x.i, Date.now() + WIEDER); setTimeout(nachladen, WIEDER + 50); }
+      for (const x of l) bereit.delete(x.i); baut = false; blick(); sammle();
     }
     // Die grobe Karte darunter verschwindet erst, wenn das genaue Stück wirklich zu sehen ist, sonst blitzt dort kurz der leere Grund auf
     let bedeckt = '', wartet = false;
@@ -81,20 +90,20 @@
     }
 
     // ---------------------------------------------------------------- Wo schaut man gerade hin? Ist vom offenen Bezirk kaum noch etwas im Bild, steht unten links, wessen Straßen das sind
-    const tafel = el('div', { id: 'blick', hidden: true }), titel = el('b', {}), lage = el('small', {}); let hier = -1, weg = false; tafel.append(el('span', {}, titel, lage), taste('', 'Öffnen', () => H.oeffne(bez(hier).b, {}))); document.body.insertBefore(tafel, document.getElementById('leiste'));
-    // weg: Der offene Bezirk füllt weniger als ein Achtel des Bildes, und von seinen Häusern ist nicht einmal jedes dritte zu sehen
+    const tafel = el('div', { id: 'blick', hidden: true }), titel = el('b', {}), lage = el('small', {}); let hier = -1, weg = false, ziel = -1; tafel.append(el('span', {}, titel, lage), taste('', 'Öffnen', () => H.oeffne(bez(hier).b, {}))); document.body.insertBefore(tafel, document.getElementById('leiste'));
+    // weg: Der offene Bezirk füllt weniger als ein Achtel des Bildes, und von seinen Häusern ist nicht einmal jedes dritte zu sehen. ziel: ausgesuchter Bezirk („Hineinzoomen“), gilt bis zur nächsten Bewegung
     function blick() {
       let i = -1, w = false; if (H.nah()) {
         const o = oben(), h = unten() - o, l = []; for (let a = 0; a < 7; a++) for (let b = 0; b < 9; b++) { const q = map.unproject([innerWidth * (a + .5) / 7, o + h * (b + .5) / 9]); l.push(H.bezirkBei([q.lng, q.lat])); }
         const wieOft = (q) => l.filter((x) => x === q).length, mitte = l[31], r = sicht(); w = wieOft(ich) < l.length / 8 && H.haeuser.filter((p) => drin(p, r)).length * 3 < H.haeuser.length;
         if (w) { i = mitte >= 0 && mitte !== ich ? mitte : [...new Set(l)].filter((q) => q >= 0 && q !== ich).sort((a, b) => wieOft(b) - wieOft(a))[0] ?? -1; if (map.getZoom() < 14.5 && wieOft(i) * 4 < l.length) i = -1; }      // von Weitem steht jeder Name auf der Karte
       }
-      const anders = w !== weg; weg = w; hier = i; tafel.hidden = i < 0; if (i >= 0) { titel.textContent = bez(i).name; const s = H.anteil(i); lage.textContent = X[i] ? s.replace(/%$/, '% erledigt') : laeuft.has(i) ? 'Häuser werden geladen …' : pech.has(i) ? 'Für die Häuser fehlt gerade das Netz' : s; } if (anders) H.kopf();
+      if (ziel >= 0 && H.nah()) i = ziel; const anders = w !== weg; weg = w; hier = i; tafel.hidden = i < 0; if (i >= 0) { titel.textContent = bez(i).name; const s = H.anteil(i); lage.textContent = X[i] ? s.replace(/%$/, '% erledigt') : laeuft.has(i) || bereit.has(i) ? 'Häuser werden geladen …' : pech.has(i) ? 'Für die Häuser fehlt gerade das Netz' : s; } if (anders) H.kopf();
     }
 
-    let uhr = 0; map.on('move', () => { if (!uhr) uhr = setTimeout(() => { uhr = 0; nachladen(); }, 250); }); map.on('moveend', () => { nachladen(); blick(); }); window.addEventListener('online', () => { pech.clear(); nachladen(); }); document.addEventListener('visibilitychange', nachladen);
+    let uhr = 0; map.on('movestart', () => { ziel = -1; }); map.on('move', () => { if (!uhr) uhr = setTimeout(() => { uhr = 0; nachladen(); }, 250); }); map.on('moveend', () => { nachladen(); blick(); }); window.addEventListener('online', () => { pech.clear(); nachladen(); }); document.addEventListener('visibilitychange', nachladen);
     decke(); nachladen(); blick(); setTimeout(() => { ruhe = true; nachladen(); }, 2500);
     const nummern = () => X.flatMap((x) => (x ? x.bild.filter((f) => f.properties.nr !== undefined).map((f) => f.geometry.coordinates) : []));      // wo die roten Nummern stehen
-    return { male, nummern, treffer, schild, problemBei, strasse, stelle: ({ b, s }) => stelle(X[b], s), umfeld, blick, fremd: () => weg, geladen: () => alle.filter((i) => X[i]).map((i) => bez(i).b) };
+    return { male, nummern, treffer, schild, problemBei, strasse, stelle: ({ b, s }) => stelle(X[b], s), umfeld, ziel: (i) => { ziel = i; }, fremd: () => weg, geladen: () => alle.filter((i) => X[i]).map((i) => bez(i).b) };
   };
 })(window);
