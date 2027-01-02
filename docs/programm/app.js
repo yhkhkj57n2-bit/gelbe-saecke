@@ -719,7 +719,7 @@
   // Gesamtkarte und Nachbarn kommen nach, wenn die Karte schon bedienbar ist; fehlen ihre Daten (kein Netz), bleibt alles wie ohne sie
   function gesamtkarte() {
     if (!window.UEBERSICHT) return;
-    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !!verein && verein.darf(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
+    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !verein || verein.darf(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
       vermessen, streifen, haken, schilder, stellen, nummern: () => rot, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n], mittig) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14, mittig) })
       .then((u) => { ueb = u; if (luft) ansicht(true); document.body.dataset.uebersicht = '1'; }).catch((e) => console.warn('Gesamtkarte', e));
   }
