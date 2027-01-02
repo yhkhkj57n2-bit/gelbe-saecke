@@ -2,9 +2,9 @@
 // Eine neue Fassung gilt erst, wenn alle Dateien mit passender Prüfsumme da sind; alte und neue Dateien mischen sich nie.
 // Kartendaten sind groß: Jedes Handy legt nur die Bezirke ab, die es geöffnet oder aus der Nähe angesehen hat (KARTEN), und hält sie bei jeder neuen Fassung mit aktuell.
 // Listen und Kennung schreibt skripte/fassung.js. Nur eigene Zwischenspeicher anfassen: auf derselben Adresse liegen noch andere Seiten.
-const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '8ea5063a45', DATEIEN = {
-  './': 'L1GJBLODkpS6+XmJj8+ji+27pVlLr1a3R8S10SO8Sh8=',
-  'programm/app.js': 'qN1u7/VBVEWUzo7xoYKxUaS1Ln0Y9MMDGeWSHTxhn2I=',
+const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '15e33114b2', DATEIEN = {
+  './': 'hzpDGvjtwqV2phvZou6KxCpwlkr9evO/U8LiS6CIRPo=',
+  'programm/app.js': 'ajfy3913gqRKK82QHvwSsStOo/lU6blbIWsk5PfNerY=',
   'programm/bezirke.js': 'EiVlOavC+Tw/siNgRAq3/Qo9zS2SBsddK+qK2IpCRxY=',
   'programm/logik.js': 'w1k7R8josMTp5aPtGnlSdWLlMJmRJnvtMIfE4bbJsKc=',
   'programm/formen.js': '53Mns0DPIFra0nPiLmmIo2x9bdC5hrNOSCci145/0kk=',
@@ -15,11 +15,11 @@ const VORSATZ = 'gelbe-saecke-', /*<*/ FASSUNG = '8ea5063a45', DATEIEN = {
   'programm/uebersicht.js': 'cMNadvl/ma8pz2h+QbLM5Id0kKY4knzCWxqhpYYuWiU=',
   'programm/dienst.js': 'gpzMvGjyfZn/0W+MkZfDoc/5OOCF4r5mEnmwzHOKbrc=',
   'programm/konto.js': 'xGUiQ4v7cQOnLx+hqtsOfhThnPJDMeZrpf81EeoCfp0=',
-  'programm/verein.js': 'kY/l+49ekgT5gSKvLkrK3RvZYrBZHOv5jfrJgHCZwS0=',
-  'programm/saison.js': '/EsWiKp94e+xWC0e5ULob42SI/dDOlBvTvliMJeoNPw=',
+  'programm/verein.js': 'hOfpkBuNgTzOhPtkQhCNSQQTKxVkUtWLL7q3ma14Xv0=',
+  'programm/saison.js': 'tWDVzalz/Uco9VkzM57m//cOD8la86JlftTyItlOUB4=',
   'programm/feedback.js': '8Osf1MOLsp1e8WSS8iQh1yoPeoZZL8G2ikSGXgZnlzU=',
   'programm/verlauf.js': 'A+nwnEMR95UEH/yHU6Z1WLJFRZyUGmd+DbVAtuQjJbE=',
-  'programm/stil.css': 'ehi3HS51JCOva+syAri6VIzT2dycgnPkfkOloqoOw5Q=',
+  'programm/stil.css': '1BPrHJoOoGDLQKoeH/df0nkL7u8QL03HyrNiCJA0inc=',
   'manifest.webmanifest': 'RT+JxKEszMSjUshlB92/dsWDfsSV3VKcOf2fB11mrbU=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.js': '6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=',
   'lib/maplibre-gl-5.24.2/maplibre-gl.css': 'qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=',

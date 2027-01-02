@@ -14,7 +14,7 @@
 // leitung/<bezirk>                 die Person, die den Bezirk leitet, genau eine. Ist er frei, nimmt sich die Leitung, wer will; abnehmen und weitergeben kann sie nur der Verwalter
 // rechte/<bezirk>/<Person>         bearbeiten = im Team. Das gibt und nimmt sich jeder selbst. Ohne Eintrag: lesen. (leitung, lesen und anfrage stammen von früher; leitung geht nur noch, bis die erste Saison angelegt ist)
 // einsatz/<saison>/<bezirk>/<Kennung>   {t, d, k, p, h, von, g?, n?} ein gemeldeter Einsatz: d = Tag, k = Kisten, p = Helfer, h = Dauer in Stunden, g = geändert von, n = Notiz. Nur in der laufenden Saison
-// jahre/<saison>/<bezirk>          {r, h, e, g} Summen früherer Saisons: Rollen, Arbeitsstunden, erledigte und alle Wohneinheiten, ohne Namen
+// jahre/<saison>/<bezirk>          {r, h, e, g, t} Summen früherer Saisons: Rollen, Arbeitsstunden, erledigte und alle Wohneinheiten; t = die einzelnen Einsätze „Tag,Kisten,Helfer,Stunden|…“. Alles ohne Namen
 // sperre/<bezirk>                  {t, von, grund?} vom Verwalter gesperrter Bezirk: Lesen geht weiter, abhaken kann dort niemand, auch der Verwalter nicht. Aus dem Team herausgehen geht immer.
 // stand/<bezirk>                   {t, von, d} Häkchen, Problemstellen, Kommentare, Abschnitte als ein Text
 // verlauf/<bezirk>/<Kennung>       {t, z, von, d} ein Eintrag je Änderung: wer hat wann was erledigt, wieder geöffnet, geändert (verlauf.js). Kommt nur dazu, ändert sich nie;
@@ -86,7 +86,7 @@ const regeln = (gruender) => {
       } },
     } },
     jahre: { '.read': MITGLIED, $saison: { '.write': VERWALTER, $team: {
-      '.validate': `$saison.matches(${SAISON}) && ${BEZIRK}`, r: { '.validate': zahl(0, 1000000, true) }, h: { '.validate': zahl(0, 100000) }, e: { '.validate': zahl(0, 100000, true) }, g: { '.validate': zahl(0, 100000, true) }, $anderes: NICHTS,
+      '.validate': `$saison.matches(${SAISON}) && ${BEZIRK}`, r: { '.validate': zahl(0, 1000000, true) }, h: { '.validate': zahl(0, 100000) }, e: { '.validate': zahl(0, 100000, true) }, g: { '.validate': zahl(0, 100000, true) }, t: { '.validate': 'newData.isString() && newData.val().length < 20000 && newData.val().matches(/^[0-9.,|-]+$/)' }, $anderes: NICHTS,
     } } },
     stand: { '.read': MITGLIED, $team: {
       '.write': SCHREIBT, '.validate': `${BEZIRK} && newData.hasChildren(['t', 'von', 'd'])`,

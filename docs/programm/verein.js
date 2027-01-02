@@ -11,7 +11,7 @@ window.VEREIN = function (H) {
   // ---------------------------------------------------------------- Wer ist im Verein, wer darf was? Auf dem Handy abgelegt, damit es auch ohne Netz stimmt
   // m = Mitglieder {Person: {name, seit, kann?}}, v = Verwalter {Person: true}, l = Leitung {Bezirk: Person}, r = Teams {Bezirk: {Person: bearbeiten}} (leitung, lesen und anfrage stammen von früher),
   // f = Fortschritt {Bezirk: {t, e, g}}, s = gesperrte Bezirke {Bezirk: {t, von, grund}}, j = laufende Saison (saison.js), null = noch keine angelegt
-  const LEER = () => ({ m: {}, v: {}, l: {}, r: {}, f: {}, s: {}, j: null }); let V = LEER(), holt = null, naechstes = null, wecker = null, geholt = 0, unbekannt = false, gemeldet = 0; const gesucht = new Set();
+  const LEER = () => ({ m: {}, v: {}, l: {}, r: {}, f: {}, s: {}, j: null }); let V = LEER(), holt = null, naechstes = null, wecker = null, geholt = 0, unbekannt = false, gemeldet = [0, 0]; const gesucht = new Set();
   try { V = { ...V, ...JSON.parse(merke(ORT)) }; } catch (e) { /* kommt beim nächsten Holen */ }
   const ich = K.ich, drin = () => !!(ich() && ich().stufe === 'drin'), ichId = () => (ich() || {}).uid, verwalter = () => drin() && !!V.v[ichId()], rechtIn = (W, b, uid) => (uid && W.l[b] === uid ? 'leitung' : (W.r[b] || {})[uid] || '');
   const recht = (b, uid = ichId()) => rechtIn(V, b, uid), gesperrt = (b) => V.s[b] || null, imTeam = (b) => drin() && /^(leitung|bearbeiten)$/.test(recht(b)), darf = (b) => imTeam(b) && !gesperrt(b), leitet = (b) => darf(b) && recht(b) === 'leitung', fuehrt = (b) => leitet(b) || verwalter();      // fuehrt: darf das Team zusammenstellen
@@ -22,16 +22,21 @@ window.VEREIN = function (H) {
   const werSind = (l) => und(l.map(werIst).filter(Boolean));
   const anfragen = () => (drin() ? H.feedback.zahl() : 0);      // Zahl am Reiter „Team“: neues Feedback, nur für Verwalter
   const sichern = () => merke(ORT, drin() ? JSON.stringify(V) : null);
+  const neuZuMelden = (t, e) => typeof t === 'number' && (t > gemeldet[0] || t === gemeldet[0] && e !== gemeldet[1]);      // gemeldet: [Zeit des Stands, erledigte Wohneinheiten], zuletzt von diesem Handy. Beim Saisonwechsel ändert sich nur das Zweite
 
   // Stehen in Firebase noch die Regeln von davor, gibt es dort weder Leitung noch Saison (fehlt). Dann läuft die Karte ohne, und erst das nächste Öffnen fragt wieder danach.
   const fehlt = new Set(), alteRegeln = () => fehlt.size > 0, neues = async (pfad, alles) => { if (fehlt.has(pfad) && !alles) return null; try { const w = await K.lies(pfad); fehlt.delete(pfad); return w; } catch (e) { if (e.message !== 'verboten') throw e; fehlt.add(pfad); return null; } };
-  // alles: Mitglieder, Verwalter, Teams, Fortschritt, Sperren und Saison; sonst nur Sperren, Leitungen und das Team in diesem Bezirk (kleine Anfragen, jede Minute)
+  // alles: Mitglieder, Verwalter, Teams, Fortschritt, Sperren und Saison; sonst nur Sperren, Leitungen, das Team in diesem Bezirk und ob noch dieselbe Saison läuft (kleine Anfragen, jede Minute)
   async function holeNeu(alles) {
     const alt = V, vorher = JSON.stringify(V), erstes = !V.m[ichId()]; let N, neueSaison = false;
     if (alles || unbekannt) {
       const [s, l, j, m, v, r, f] = await Promise.all([...['sperre', 'leitung', 'saison/jetzt'].map((p) => neues(p, true)), ...['mitglieder', 'verwaltung', 'rechte', 'fortschritt'].map((p) => K.lies(p))]); N = { m: m || {}, v: v || {}, l: l || {}, r: r || {}, f: f || {}, s: s || {}, j: j || null }; unbekannt = false;
       if (!Object.keys(N.v).length) { await K.gruenden(); N.v = (await K.lies('verwaltung')) || {}; } if (!N.j && N.v[ichId()] && !alteRegeln()) { N = await richteEin(N); neueSaison = !!N.j; }
-    } else { const [s, l, r] = await Promise.all([neues('sperre'), neues('leitung'), K.lies('rechte/' + BEZIRK)]); N = { ...V, l: l || {}, r: { ...V.r, [BEZIRK]: r || {} }, s: s || {} }; }
+    } else {
+      const [s, l, r, ab] = await Promise.all([neues('sperre'), neues('leitung'), K.lies('rechte/' + BEZIRK), V.j ? K.lies('saison/jetzt/ab') : null]); if (V.j && ab !== V.j.ab) return holeNeu(true);
+      const m = { ...V.m }; await Promise.all(Object.keys(r || {}).filter((u) => !(V.r[BEZIRK] || {})[u]).map(async (u) => { const x = await K.lies('mitglieder/' + u); if (x) m[u] = x; }));      // neu im Team: wie heißt sie oder er, Fahrer oder Läufer?
+      N = { ...V, m, l: l || {}, r: { ...V.r, [BEZIRK]: r || {} }, s: s || {} };
+    }
     if (!drin()) return; V = N; geholt = Date.now(); H.feedback.nachreichen(); H.feedback.hole(alles); if (!alles) for (const u of Object.keys(V.r[BEZIRK] || {})) if (!V.m[u]) werIst(K.kurz(u)); if (V.m[ichId()] && V.m[ichId()].name !== ich().name) K.nenne(V.m[ichId()].name);
     if (JSON.stringify(V) !== vorher) { sichern(); H.wechsel(); if (neueSaison) melde(`Die Saison ${SAISON.lesbar(V.j.n)} ist eingerichtet. Ab jetzt könnt Ihr Einsätze melden.`, ['Ansehen', () => M.saisonBlatt()], 12000); else if (!erstes) neuigkeit(alt); } if (alles) { M.hole(); dabei(); }
   }
@@ -217,7 +222,7 @@ window.VEREIN = function (H) {
   function mitmachBlatt(b) {
     if (!drin()) { reiter(); return; } if (imTeam(b) || gesperrt(b)) { teamBlatt(b); return; } waehle(null); const fehler = el('p', { className: 'fehler', role: 'alert', hidden: true }, 'Bitte antippen, ob Du fährst oder läufst.'), rolle = rollenWahl(() => { fehler.hidden = true; }), mitRolle = (tun) => async () => { if (rolle.wert()) await tun(rolle.wert()); else { fehler.hidden = false; fehler.scrollIntoView({ block: 'nearest' }); } };
     const helfen = mitRolle(async (k) => { const ok = await stelle({ [`rechte/${b}/${ichId()}`]: 'bearbeiten', ...rolleNeu(k) }, b); if (ok || gesperrt(b)) teamBlatt(b, !ok); if (ok) melde(`Du bist in ${bezirk(b)} dabei.`, karteAuf(b), 9000); });
-    blatt('Mitmachen', [leise(kette(bezirk(b), groesse(b), leitungText(b))), el('div', { className: 'feldname' }, 'Als was bist Du dabei?'), rolle.e, satz('Meist ist ein Fahrer mit zwei Läufern unterwegs.', 'unter'), fehler,
+    blatt('Mitmachen', [leise(kette(bezirk(b), groesse(b), leiter(b) ? leitungText(b) : '')), el('div', { className: 'feldname' }, 'Als was bist Du dabei?'), rolle.e, satz('Meist ist ein Fahrer mit zwei Läufern unterwegs.', 'unter'), fehler,
       !leiter(b) && V.j ? [satz('Hier fehlt noch jemand für die Leitung. Helfen kannst Du auch so.', 'absatz'), taste('blau', 'Leitung übernehmen', mitRolle((k) => nehmenBlatt(b, k))), warteTaste('rand', 'Nur mitmachen', helfen)] : warteTaste('blau abstand', 'Mitmachen', helfen), flach('Abbrechen', () => teamBlatt(b))], { art: 'team', hoch: true });
   }
   // Was die Leitung bedeutet, steht vor der Zusage da. Wer zuerst kommt, leitet
@@ -312,7 +317,7 @@ window.VEREIN = function (H) {
     el('h3', {}, 'Wofür'), satz('Damit die Teams gemeinsam verteilen können, nur Berechtigte etwas ändern und sich Versehen wieder zurücknehmen lassen. Rechtsgrundlage ist die Organisation der Vereinsarbeit (Art. 6 Abs. 1 Buchst. b und f DSGVO).'),
     el('h3', {}, 'Wo'), el('p', {}, 'Bei Google Firebase im Auftrag des Vereins. Die Datenbank der Karte liegt in Belgien, der Anmeldedienst arbeitet in den USA. Bei jedem Abgleich erhält Google die Internetadresse des Handys (', link('https://firebase.google.com/support/privacy?hl=de', 'Datenschutz bei Firebase'), ').'),
     el('h3', {}, 'Wie lange'), satz('Vorname, Mailadresse und Teams, bis Du Dein Konto löschst: Team, Konto, Konto löschen. Leitest Du einen Bezirk, nimmt Dir vorher ein Verwalter die Leitung ab. Feedback, bis ein Verwalter es löscht.'),
-    satz('Beginnt eine neue Saison, verschwinden die Häkchen, der Verlauf und die einzelnen Einsätze der alten. Zwei Wochen lang lässt sich der Wechsel noch zurücknehmen. Danach werden sie gelöscht, sobald ein Verwalter und das Team die Karte wieder öffnen. Übrig bleiben die Summen je Bezirk, ohne Namen.'),
+    satz('Beginnt eine neue Saison, verschwinden die Häkchen, der Verlauf und die einzelnen Einsätze der alten. Zwei Wochen lang lässt sich der Wechsel noch zurücknehmen. Danach werden sie gelöscht, sobald ein Verwalter und das Team die Karte wieder öffnen. Übrig bleiben je Bezirk die Summen sowie Tag, Kisten, Helfer und Dauer der Einsätze, ohne Namen und Notizen.'),
     satz('Die Namen an Kommentaren löscht die Leitung nach der Aktion. Entfernt der Verwalter ein Konto, bleibt dessen Kennung als Sperre stehen.'),
     el('h3', {}, 'Deine Rechte'), satz(`Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Mitnahme Deiner Daten; außerdem Beschwerde beim Landesbeauftragten für den Datenschutz Baden-Württemberg. ${WER ? 'Verantwortlich: ' + WER : 'Verantwortlich ist unser Verein, Ansprechpartner der Verwalter dieser Karte.'}`)];
   function datenschutzBlatt(zurueck) { blatt('Datenschutz', [datenschutz(), taste('rand', 'Zurück', zurueck)], { art: 'konto', hoch: true }); }
@@ -324,9 +329,9 @@ window.VEREIN = function (H) {
     start: () => hole(true),
     // Einladung mit dem Vereinskennwort (#v=…)
     einladung: (k) => { if (drin()) { reiter(); melde('Du bist schon angemeldet.'); } else anlegenBlatt({ kennwort: k }); },
-    meldeFortschritt: (t, e, g) => { if (typeof t === 'number' && t > gemeldet) { gemeldet = t; K.schreib('fortschritt/' + BEZIRK, { t, e, g }).catch((x) => { if (x.message !== 'verboten' && gemeldet === t) gemeldet = 0; }); } },
+    meldeFortschritt: (t, e, g) => { if (!neuZuMelden(t, e)) return; const x = gemeldet = [t, e]; K.schreib('fortschritt/' + BEZIRK, { t, e, g }).catch((f) => { if (f.message !== 'verboten' && gemeldet === x) gemeldet = [0, 0]; }); },
     // Kam der Fortschritt zu einem Stand nie an (Karte gleich nach dem Abhaken weggelegt) oder passt er nicht mehr dazu (Saisonwechsel zurückgenommen), holt das nächste Handy im Team es nach
-    fortschrittFehlt: (t, e) => { const f = V.f[BEZIRK] || {}; return typeof t === 'number' && !!geholt && t > gemeldet && (t > (f.t || 0) || t === f.t && e !== f.e); },
+    fortschrittFehlt: (t, e) => { const f = V.f[BEZIRK] || {}; return !!geholt && neuZuMelden(t, e) && (t > (f.t || 0) || t === f.t && e !== f.e); },
     // Für die Gesamtkarte: Was hat sich in welchem Bezirk wann geändert?
     fortschritte: async () => { const f = (await K.lies('fortschritt')) || {}; if (!drin()) return {}; if (JSON.stringify(f) !== JSON.stringify(V.f)) { V = { ...V, f }; sichern(); if (H.offen() === 'team') H.frischen(); } return f; },
   };

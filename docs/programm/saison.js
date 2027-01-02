@@ -1,7 +1,7 @@
 // Saison und Mengen: Wie viele Kisten hat ein Team verteilt, mit wie vielen Leuten und wie lange? Dazu die Übersicht über alle Bezirke, frühere Saisons und der Wechsel zur nächsten.
 // Oben der Rechenteil, auch für Node (Tests); unten die Oberfläche, Anschlüsse H aus app.js. In der Datenbank (firebase/regeln.js):
 //   einsatz/<saison>/<bezirk>/<Kennung>   {t, d, k, p, h, von, g?, n?}   ein Einsatz: d = Tag, k = Kisten, p = Helfer, h = Dauer in Stunden, von = gemeldet von, g = geändert von, n = Notiz
-//   jahre/<saison>/<bezirk>               {r, h, e, g}                   Summen früherer Saisons: Rollen, Arbeitsstunden, erledigte und alle Wohneinheiten
+//   jahre/<saison>/<bezirk>               {r, h, e, g, t}                Summen früherer Saisons: Rollen, Arbeitsstunden, erledigte und alle Wohneinheiten; t = ihre Einsätze ohne Namen (tage)
 //   saison/jetzt                          {n, ab, je, t, von, war?}      die laufende, geholt von verein.js: n = Name, ab = Beginn, je = Rollen je Kiste, war = die vorige, solange sich der Wechsel zurücknehmen lässt
 (function (g) {
   'use strict';
@@ -23,6 +23,8 @@
   const schreibe = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
   function lies(t) { const s = String(t).replace(/\s/g, ''); if (!/^\d[\d.,]*$/.test(s)) return null; const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s); return Number.isFinite(n) ? n : null; }
   const summe = (l) => l.reduce((s, e) => ({ k: s.k + e.k, h: s.h + e.p * e.h, n: s.n + 1 }), { k: 0, h: 0, n: 0 }), passend = (w, je) => Math.max(1, Math.round(w * ROLLEN / je));      // passend: Kisten zu so vielen Wohneinheiten
+  // Einsätze zum Ablegen am Ende der Saison, ohne Namen und Notizen: „2026-12-28,50,3,2.5|…“ = Tag, Kisten, Helfer, Stunden. Für Vergleiche über die Jahre
+  const tage = (l) => l.slice(0, 700).map((e) => [e.d, e.k, e.p, e.h].join()).sort().join('|');
   // Was ist an diesem Tag abgehakt worden? -> {w, von, bis} mit Zeiten wie im Stand oder null. wer: nur, was diese Person abgehakt hat (Kurzkennung)
   function abgehakt(D, stand, tag, wer) {
     const a = new Date(tag + 'T00:00'), b = new Date(a); b.setDate(b.getDate() + 1); const ab = (a - GS.START) / 1000, bis = (b - GS.START) / 1000, r = { w: 0, von: Infinity, bis: 0 };
@@ -34,7 +36,7 @@
     return { l, schnitt: da.length ? Math.round(da.reduce((s, n) => s + jahre[n][b].r, 0) / da.length) : 0 };
   }
 
-  const RECHNEN = { FRIST, lesbar, danach, nachKalender, erste, fuerStand, tagVon, gestern, tagText, schreibe, lies, summe, passend, abgehakt, fruehere };
+  const RECHNEN = { FRIST, lesbar, danach, nachKalender, erste, fuerStand, tagVon, gestern, tagText, schreibe, lies, summe, passend, tage, abgehakt, fruehere };
   if (NODE) { module.exports = RECHNEN; return; }
 
   // ================================================================ Oberfläche
@@ -88,7 +90,7 @@
     const punkt = (art, zeichen, ...t) => el('li', { className: art }, el('i', { 'aria-hidden': 'true' }, zeichen), el('span', {}, t)), folgen = (...l) => el('ul', { className: 'folgen' }, l);
     // Zahl mit − und +, lässt sich auch eintippen. zeile(Zahl oder null) steht klein darunter, geht(Zahl oder null) meldet jede Änderung
     function regler(titel, wert, { min = 1, max, schritt = 1, einheit }, zeile, geht) {
-      const klein = el('small', {}, zeile(wert)), feld = el('input', { type: 'text', inputMode: schritt < 1 ? 'decimal' : 'numeric', autocomplete: 'off', maxLength: 6, value: wert ? schreibe(wert) : '', placeholder: '–', 'aria-label': titel + (einheit ? ' in Stunden' : ''), onfocus: () => feld.select(), oninput: () => nimm(lies(feld.value), true), onblur: () => nimm(wert) });
+      const klein = el('small', {}, zeile(wert)), feld = el('input', { type: 'text', inputMode: schritt < 1 ? 'decimal' : 'numeric', autocomplete: 'off', maxLength: 6, value: wert ? schreibe(wert) : '', placeholder: '0', 'aria-label': titel + (einheit ? ' in Stunden' : ''), onfocus: () => feld.select(), oninput: () => nimm(lies(feld.value), true), onblur: () => nimm(wert) });
       const nimm = (v, tippt) => { wert = v > 0 ? Math.min(max, Math.max(min, schritt < 1 ? Math.round(v * 100) / 100 : Math.round(v))) : null; geht(wert); klein.textContent = zeile(wert); if (!tippt) feld.value = wert ? schreibe(wert) : ''; feld.classList.toggle('leer', !wert); };
       const knopf = (um, zeichen, wort) => el('button', { type: 'button', 'aria-label': `${titel}: ${wort}`, onclick: () => nimm(wert ? wert + um * schritt : um > 0 ? Math.max(min, schritt) : null) }, zeichen); feld.classList.toggle('leer', !wert);
       return { feld, klein, e: el('div', { className: 'zaehl' }, el('div', {}, el('b', {}, titel), klein), el('div', { className: 'regler' + (einheit ? ' breit' : '') }, knopf(-1, '−', 'weniger'), el('label', {}, feld, einheit ? el('span', {}, einheit) : null), knopf(1, '+', 'mehr'))) };
@@ -111,7 +113,7 @@
         if (F.k > VIEL && !F.sicher) { F.sicher = true; zeige(`Wirklich ${kisten(F.k)}, also ${GS.zahl(F.k * S.je)} Rollen? Dann noch einmal antippen.`); return; } schicke();
       };
       seite(F.alt ? 'Einsatz ändern' : 'Einsatz melden', [F.ganz ? satz(`✓ ${bezirk(b)} ist als erledigt gemeldet.`, 'fertig') : null, leise(F.ganz ? `Jetzt fehlen nur noch die Mengen.${mengen(b).k ? ` Gemeldet sind bisher ${kisten(mengen(b).k)}.` : ''} Wart Ihr an mehreren Tagen unterwegs, bitte jeden Tag einzeln melden.` : `${bezirk(b)} · Was habt Ihr verteilt?`),
-        wahl('Tag', [['h', 'Heute'], ['g', 'Gestern'], ['a', 'Anderer Tag']], F.anderer ? 'a' : F.d === heute ? 'h' : 'g', (x) => { F.anderer = x === 'a'; F.d = x === 'h' ? heute : x === 'g' ? vortag : ''; zeichne(true); }), tag, el('div', { className: 'zaehler' }, k.e, p.e, h.e), box, F.n || F.notiz ? notiz : null, fehler,
+        wahl('Tag', [['h', 'Heute'], ['g', 'Gestern'], ['a', 'Anderer Tag']], F.anderer ? 'a' : F.d === heute ? 'h' : 'g', (x) => { F.anderer = x === 'a'; F.d = x === 'h' ? heute : x === 'g' ? vortag : ''; zeichne(true); }), tag ? [el('div', { className: 'feldname' }, 'An welchem Tag?'), tag] : null, el('div', { className: 'zaehler' }, k.e, p.e, h.e), box, F.n || F.notiz ? notiz : null, fehler,
         taste('blau', F.alt ? 'Speichern' : 'Einsatz melden', los), F.n || F.notiz ? null : flach('Notiz dazuschreiben', () => { F.notiz = true; zeichne(true); }), flach(F.ganz ? 'Später' : 'Abbrechen', () => verein().teamBlatt(b))], still);
     }
     // Was die Häkchen dazu sagen und ob für den Tag schon jemand gemeldet hat: So fallen Tippfehler und doppelte Meldungen auf
@@ -175,11 +177,12 @@
     async function jahreBlatt(n) {
       const S = lauf(), l = Array.from({ length: 8 }, (_, i) => danach(S.n, -1 - i)); n = n || l[0]; seite('Frühere Jahre', [satz('Einen Moment …')]); await hole(true); const da = (b) => (C.j[n] || {})[b] || {}, felder = new Map();
       const feld = (b, f, titel) => { const e = el('input', { type: 'text', inputMode: f === 'h' ? 'decimal' : 'numeric', autocomplete: 'off', maxLength: 8, value: da(b)[f] ? schreibe(da(b)[f]) : '', placeholder: '–', 'aria-label': `${bezirk(b)}: ${titel}`, onfocus: () => e.select() }); felder.set(`${b}/${f}`, e); return el('td', {}, e); };
-      const fehler = el('p', { className: 'fehler', role: 'alert', hidden: true }), los = async (ev) => {
-        const t = {}; fehler.hidden = true; for (const [p, e] of felder) { const roh = e.value.trim(), v = roh ? lies(roh) : null, [b, f] = p.split('/'), war = da(b)[f] || null; if (roh && (v === null || v > (f === 'h' ? 100000 : 1000000))) { fehler.textContent = `${e.getAttribute('aria-label')} passt so nicht.`; fehler.hidden = false; e.focus(); return; } const neu = v ? (f === 'h' ? v : Math.round(v)) : null; if (neu !== war) t[`jahre/${n}/${p}`] = neu; }
-        if (!Object.keys(t).length) { melde('Es hat sich nichts geändert.'); return; } const k = ev.target; k.disabled = true; try { await K.aendere(t); await hole(true); melde(`Die Zahlen für ${lesbar(n)} sind gespeichert.`); } catch (x) { fehler.textContent = grund(x); fehler.hidden = false; } k.disabled = false;
+      const fehler = el('p', { className: 'fehler', role: 'alert', hidden: true }), sichere = async () => {      // -> true: gespeichert, null: nichts zu tun, false: geht so nicht
+        const t = {}; fehler.hidden = true; for (const [p, e] of felder) { const roh = e.value.trim(), v = roh ? lies(roh) : null, [b, f] = p.split('/'), war = da(b)[f] || null; if (roh && (v === null || v > (f === 'h' ? 100000 : 1000000))) { fehler.textContent = `${e.getAttribute('aria-label')} passt so nicht.`; fehler.hidden = false; e.focus(); return false; } const neu = v ? (f === 'h' ? v : Math.round(v)) : null; if (neu !== war) t[`jahre/${n}/${p}`] = neu; }
+        if (!Object.keys(t).length) return null; try { await K.aendere(t); await hole(true); melde(`Die Zahlen für ${lesbar(n)} sind gespeichert.`); return true; } catch (x) { fehler.textContent = grund(x); fehler.hidden = false; return false; }
       };
-      if (H.offen() !== 'team') return; seite('Frühere Jahre', [leise('Was auf der Homepage steht, reicht für den Anfang. Felder dürfen leer bleiben.'), el('select', { className: 'leute breit', 'aria-label': 'Saison', onchange: (e) => { e.target.blur(); jahreBlatt(e.target.value); } }, l.map((x) => el('option', { value: x, selected: x === n }, `Saison ${lesbar(x)}`))),
+      const los = async (ev) => { const k = ev.target; k.disabled = true; if (await sichere() === null) melde('Es hat sich nichts geändert.'); k.disabled = false; }, andere = async (ev) => { const w = ev.target, x = w.value; w.blur(); if (await sichere() === false) w.value = n; else jahreBlatt(x); };      // andere Saison: vorher sichern, was hier schon eingetippt ist
+      if (H.offen() !== 'team') return; seite('Frühere Jahre', [leise('Was auf der Homepage steht, reicht für den Anfang. Felder dürfen leer bleiben.'), el('select', { className: 'leute breit', 'aria-label': 'Saison', onchange: andere }, l.map((x) => el('option', { value: x, selected: x === n }, `Saison ${lesbar(x)}`))),
         el('table', { className: 'tafel eingabe' }, spalten('Bezirk', 'Rollen', 'Stunden'), el('tbody', {}, TEAMS.map(([b, t]) => el('tr', {}, el('th', { scope: 'row' }, t.replace('Bezirk ', '')), feld(b, 'r', 'Rollen'), feld(b, 'h', 'Stunden'))))), fehler, taste('blau', 'Speichern', los), flach('Zur Saison', () => saisonBlatt())]);
     }
 
@@ -200,7 +203,7 @@
     async function wechsle(frei, je) {
       await verein().hole(true); await hole(); if (!(await sende())) throw new Error('netz'); const S = lauf(), n = danach(S.n), { leitung, rechte } = verein().teams(), t = { 'saison/jetzt': { n, ab: K.JETZT, je, t: K.JETZT, von: ich(), war: { n: S.n, ab: S.ab, je: S.je, ...(frei ? { leitung, rechte } : {}) } } };
       for (const [b] of TEAMS) {
-        const m = mengen(b), f = verein().fort(b), q = { ...(m.n ? { r: m.k * S.je, h: m.h } : {}), ...(f && f.e ? { e: f.e, g: f.g } : {}) }; if (Object.keys(q).length) t[`jahre/${S.n}/${b}`] = q;
+        const m = mengen(b), f = verein().fort(b), q = { ...(m.n ? { r: m.k * S.je, h: m.h, t: tage(liste(b)) } : {}), ...(f && f.e ? { e: f.e, g: f.g } : {}) }; if (Object.keys(q).length) t[`jahre/${S.n}/${b}`] = q;
         if (frei) { if (leitung[b]) t['leitung/' + b] = null; for (const u of Object.keys(rechte[b] || {})) t[`rechte/${b}/${u}`] = null; }
       }
       await K.aendere(t); await verein().hole(true); await hole(); zu(); H.alle(); melde(`Saison ${lesbar(n)} hat begonnen. Alle Karten sind wieder leer.`, ['Rückgängig', rueckBlatt], 20000);

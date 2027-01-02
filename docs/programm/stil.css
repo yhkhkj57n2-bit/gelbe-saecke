@@ -191,6 +191,7 @@ ul.liste li.person{flex-wrap:wrap;align-items:center;justify-content:space-betwe
 .bitte{margin:8px 0 0;padding:10px 14px 14px;border:2px solid var(--blau);border-radius:12px;background:#f2f7ff}
 #blattinhalt .bitte p{margin:0}
 .bitte .paar button{min-height:48px;font-size:17.5px;padding:6px}
+.bitte .wahl{margin-top:10px;background:#fff}
 .kennung{font-size:17px;overflow-wrap:anywhere}
 .mensch small{display:block;font-size:16px;line-height:1.25;color:var(--leise)}
 .abstand{margin-top:18px}
@@ -210,11 +211,12 @@ ul.punkte li{margin:0 0 7px}
 .regler.breit label{width:84px;gap:5px;padding-right:9px}
 .regler input{flex:1;width:100%;min-width:0;min-height:48px;padding:0;border:0;border-radius:0;background:none;font:inherit;text-align:center}
 .regler.breit input{text-align:right}
-.regler input.leer::placeholder{color:var(--tinte)}
+.regler input.leer::placeholder{color:#8a8a8a;font-weight:500}
 .regler:focus-within{outline:3px solid var(--blau);outline-offset:1px}
 .regler input:focus{outline:0}
 .regler span{font-size:19px}
-input.kasten{display:block;width:100%;margin:0 0 10px}
+input.kasten{display:block;width:100%;min-height:50px;margin:0 0 12px;text-align:left}
+.kasten::-webkit-date-and-time-value{text-align:left}
 .vergleich{margin:12px 0 14px;padding:10px 13px 11px;border-radius:10px;background:#f0ede6;line-height:1.3}
 #blattinhalt .vergleich p{margin:0}
 #blattinhalt .vergleich p+p{margin-top:7px}
@@ -223,6 +225,7 @@ input.kasten{display:block;width:100%;margin:0 0 10px}
 .zahlen div+div{border-left:1px solid var(--linie)}
 .zahlen b{display:block;font-size:25px;line-height:1.1}
 .zahlen small{display:block;font-size:15.5px;color:var(--leise)}
+@media (max-width:350px){.zahlen small{font-size:13.5px}.voll .wahl button{padding:0 3px;font-size:16px}.zaehl{gap:8px}.zaehl small{font-size:15px}.regler button{width:42px}.regler label{width:60px}.regler.breit label{width:80px}}
 ul.liste .links{flex:1;min-width:0}
 .menge{flex:none;font-weight:700;white-space:nowrap}
 .deins.weiss{margin-top:16px;background:var(--papier)}
@@ -242,6 +245,7 @@ table.tafel{width:100%;margin:8px 0 10px;border-collapse:collapse;font-variant-n
 .tafel td{padding:10px 0 10px 6px;text-align:right;white-space:nowrap}
 .tafel th small{margin-left:8px;font-size:15.5px;font-weight:500;color:var(--leise)}
 .tafel .leer{color:var(--leise)}
+@media (max-width:350px){.tafel thead th{padding-left:4px;font-size:14px}.tafel td{padding-left:4px}.tafel tbody th button{padding-right:2px}}
 .jahre tbody th{padding:10px 0;font-weight:700}
 .eingabe tbody th{font-weight:700}
 .eingabe td{width:31%;padding:4px 0 4px 8px}

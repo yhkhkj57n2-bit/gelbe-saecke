@@ -41,9 +41,11 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
 - Gesamtkarte: weit herauszoomen oder „Alle“ antippen zeigt alle Bezirke mit Bearbeitungsstand
 - Von dort in jeden Bezirk hineinzoomen: Häuser, Hausnummern, Problemstellen, Kommentare und Häkchen sind überall zu sehen, egal welcher Bezirk offen ist. Antippen zeigt Straße und Stand; abhaken lässt sich nur im offenen Bezirk. „Öffnen“ wechselt an Ort und Stelle
-- Papierkarte zum Ausdrucken (die Taste mit dem Dino): Team → Bezirk. Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Team → Bezirk → „Ganzen Bezirk als erledigt melden …“, von jedem offenen Bezirk aus). Sichtbar für alle, die dort bearbeiten dürfen, und für Verwalter
+- Papierkarte zum Ausdrucken (die Taste mit dem Dino): Team → Bezirk. Wer ohne Handy verteilt hat, meldet den ganzen Bezirk am Ende auf einmal (Team → Bezirk → „Ganzen Bezirk als erledigt melden …“, von jedem offenen Bezirk aus). Sichtbar für alle im Team und für Verwalter
+- Einsatz melden: nach dem Verteilen Kisten, Helfer und Dauer eintragen, eine Meldung fürs ganze Team. Zum Vergleich steht dabei, was an dem Tag abgehakt wurde
+- Saison im Überblick: Fortschritt, Kisten und Arbeitsstunden aller Bezirke, dazu frühere Saisons. Mit der neuen Saison beginnen alle Karten wieder leer
 - Die Karte gibt es nur mit Konto. Ohne Anmeldung erscheint der Anmeldebildschirm; einmal angemeldet, läuft sie auf diesem Handy weiter, auch ohne Netz
-- Teams: Alle haben denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf nur, wen der Teamleiter freigibt. An Häkchen und Kommentaren steht der Vorname
+- Teams: Alle haben denselben Stand. Alle im Verein können jeden Bezirk mitlesen, ändern darf, wer im Team ist. Mitmachen geht ohne Freigabe, als Fahrer, Läufer oder beides. An Häkchen und Kommentaren steht der Vorname
 - Feedback geben (unter „Info“): Fehler, Karte oder Idee, auf Wunsch mit Kartenausschnitt
 
 Der eigene Standort wird nie übertragen. **Bitte keine Namen oder Telefonnummern in Kommentare schreiben**: Beim Übernehmen in die Grundkarte landen Kommentare in diesem öffentlichen Repository.
@@ -57,14 +59,16 @@ Stehen in `docs/programm/dienst.js` Zugangsdaten, geht die Karte nur mit Konto. 
 | Wer | darf |
 | --- | --- |
 | ohne Konto | nur den Anmeldebildschirm sehen, samt Datenschutzhinweis |
-| Mitglied | alle Bezirke samt Verlauf mitlesen und beim Teamleiter anfragen |
-| freigegeben | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern, Einträge im Verlauf zurücknehmen |
-| Teamleiter | in seinem Bezirk freigeben und zurückstufen, Häkchen zurücksetzen und das wieder zurückholen, die Meldung „ganzer Bezirk erledigt“ anderer zurücknehmen, Namen und Verlauf löschen; auch zwei je Bezirk |
-| Verwalter | Teamleiter ernennen, Bezirke sperren und wieder freigeben, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
+| Mitglied | alle Bezirke samt Verlauf, Einsätzen und Mengen mitlesen; jedem Team selbst beitreten, eine freie Leitung übernehmen |
+| im Team | im jeweiligen Bezirk abhaken, einkreisen, kommentieren, Abschnitte ändern, Einträge im Verlauf zurücknehmen, Einsätze melden und die eigenen Meldungen ändern; das Team selbst wieder verlassen |
+| Leitung | genau eine Person je Bezirk: andere ins Team holen oder herausnehmen, alle Meldungen ändern, Häkchen zurücksetzen und das wieder zurückholen, die Meldung „ganzer Bezirk erledigt“ anderer zurücknehmen, Namen und Verlauf löschen |
+| Verwalter | Leitung vergeben, übertragen oder entziehen, Bezirke sperren und wieder freigeben, Saison wechseln, Rollen je Kiste und frühere Jahre eintragen, Vereinskennwort ändern, Mitglieder entfernen, weitere Verwalter ernennen |
 
 - **Mitglied werden:** Vorname, Mailadresse, Passwort und Vereinskennwort eingeben, dann den Link in der Bestätigungsmail antippen. Jeden Vornamen gibt es nur einmal („Jonas K“).
-- **Anmeldepflicht:** Die Karte lädt ihre Daten erst nach dem Anmelden. Wer sich abmeldet, entfernt wird oder dessen Anmeldung abläuft, landet wieder auf dem Anmeldebildschirm; was noch nicht übertragen war, wartet bei einer abgelaufenen Anmeldung auf dem Handy. Häkchen aus der Zeit ohne Konto bleiben liegen, nach der Freigabe fragt die Karte einmal, ob sie mit ins Team sollen (`eigenesMitnehmen` in `app.js`; kann weg, sobald nach der Aktion 2026/27 alle umgestiegen sind).
-- **Gesperrter Bezirk:** Ein Verwalter sperrt ihn unter Team → Bezirk → „Bezirk sperren …“, auf Wunsch mit Grund, und gibt ihn dort wieder frei. Er bleibt in allen Listen und auf der Karte stehen, lesen und ausdrucken geht weiter. Abhaken, anfragen, freigeben und ernennen lehnt die Datenbank ab, auch beim Verwalter; nur hinaus aus dem Team kommt man immer. Häkchen, Freigaben und Anfragen ruhen und gelten nach der Freigabe wieder. Was ein Handy im Funkloch noch nicht übertragen hatte, wartet dort und kommt dann nach (`WARTET` in `app.js`). Im Gesamtstand der Gesamtkarte zählt er nicht mit. In der Datenbank steht das unter `sperre/<bezirk>`; nicht zu verwechseln mit `gesperrt/<Person>`, das sind entfernte Konten.
+- **Mitmachen und leiten:** Beides geht ohne Genehmigung. Wer einem Team beitritt, gibt an, ob er fährt oder läuft (`mitglieder/<Person>/kann`), und kann es jederzeit wieder verlassen. Hat der Bezirk noch keine Leitung, kann man sie dabei gleich übernehmen; wer zuerst kommt, leitet. Selbst abgeben lässt sich die Leitung nicht, auch nicht über das Löschen des Kontos: Das macht nur ein Verwalter. Leiten darf man mehrere Bezirke.
+- **Das Vereinskennwort ist damit die einzige Schranke:** Wer es kennt und eine Mailadresse bestätigt, kann in jedem Team abhaken. Deshalb nur im Verein weitergeben und zu jeder Saison wechseln (Team → Verwaltung → „Einladen“). Was jemand abgehakt hat, steht mit Namen im Verlauf und lässt sich dort zurücknehmen.
+- **Anmeldepflicht:** Die Karte lädt ihre Daten erst nach dem Anmelden. Wer sich abmeldet, entfernt wird oder dessen Anmeldung abläuft, landet wieder auf dem Anmeldebildschirm; was noch nicht übertragen war, wartet bei einer abgelaufenen Anmeldung auf dem Handy. Häkchen aus der Zeit ohne Konto bleiben liegen, nach dem Mitmachen fragt die Karte einmal, ob sie mit ins Team sollen (`eigenesMitnehmen` in `app.js`; kann weg, sobald nach der Aktion 2026/27 alle umgestiegen sind).
+- **Gesperrter Bezirk:** Ein Verwalter sperrt ihn unter Team → Bezirk → „Bezirk sperren …“, auf Wunsch mit Grund, und gibt ihn dort wieder frei. Er bleibt in allen Listen und auf der Karte stehen, lesen und ausdrucken geht weiter. Abhaken, melden, mitmachen und leiten lehnt die Datenbank ab; nur hinaus aus dem Team kommt man immer. Häkchen, Team und Leitung ruhen und gelten nach der Freigabe wieder. Was ein Handy im Funkloch noch nicht übertragen hatte, wartet dort und kommt dann nach (`WARTET` in `app.js`). Im Gesamtstand der Gesamtkarte zählt er nicht mit. In der Datenbank steht das unter `sperre/<bezirk>`; nicht zu verwechseln mit `gesperrt/<Person>`, das sind entfernte Konten.
 - **Was das nicht leistet:** Straßen, Hausnummern, Problemstellen und die Druckkarten liegen als Dateien in diesem öffentlichen Repository und auf der Webseite. Wer die Adressen der Dateien kennt, kann sie auch ohne Konto abrufen. Persönliches steht dort nicht. Abhilfe wäre, die Dateien zu verschlüsseln oder auf die eigene Homepage umzuziehen.
 - **Die Datenbank prüft selbst**, wer was lesen und ändern darf (`firebase/regeln.js`). Die Karte blendet nur aus, was ohnehin abgelehnt würde.
 - **Mailadressen** kennt nur der Anmeldedienst (Firebase Authentication, von Google auf dem Transport und in der Ablage verschlüsselt, Passwörter nur als Prüfwert). In der Datenbank der Karte stehen sie nicht, deren Regeln weisen jedes zusätzliche Feld ab. Kein Mitglied und kein Fremder kann sie abfragen. Einsehen kann sie nur, wer das Firebase-Projekt besitzt: Dieses Google-Konto deshalb mit der Bestätigung in zwei Schritten sichern.
@@ -82,19 +86,36 @@ Nach Änderungen an `firebase/regeln.js` die Regeln in der Konsole neu einfügen
 
 ### Ablauf auf dem Handy
 - `konto.js` spricht Anmeldedienst und Datenbank über einfache Netzaufrufe an, ohne Google-Skripte. `verein.js` ist die Oberfläche dazu, `team.js` der laufende Abgleich.
-- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab, jede Minute die Freigaben und die gesperrten Bezirke. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
+- Alle 15 Sekunden fragt die sichtbare Karte nur die Uhrzeit der letzten Änderung ab, jede Minute das Team, die Leitungen, die gesperrten Bezirke und den Beginn der Saison. Gleichzeitige Änderungen werden je Haus, Abschnitt und Problemstelle zusammengeführt, die jüngere gilt. Geschrieben wird nur auf den Stand, den das Handy gerade gelesen hat (`if-match`); war ein anderes schneller, holt es neu und führt noch einmal zusammen.
 - Gesamtkarte: Sie liest zuerst die kleine Liste `fortschritt` (wann hat sich in welchem Bezirk etwas geändert?) und holt dann nur die Stände, die neu sind: beim Öffnen von allen Bezirken, sonst alle drei Minuten von den Nachbarn und den Bezirken, die aus der Nähe angesehen wurden. Das Geholte liegt auf dem Handy und verschwindet beim Abmelden.
 - Einzelheiten anderer Bezirke (`stadt.js`): Jede Datei `docs/daten/bezirk-<Kennung>.json` enthält ein Stück der Stadt, alle zusammen ergeben sie lückenlos. Geladen wird, was zu sehen ist, das Nächste zuerst, danach im Hintergrund die Nachbarn; die gehen dann auch ohne Netz. Solange ein Stück fehlt, steht dort die grobe Karte aus `uebersicht.json`.
 - Kein Netz: Alles bleibt auf dem Handy und wird nachgereicht. Läuft die Anmeldung ab, geht nichts verloren, nach dem neuen Anmelden wird es übertragen.
 - Neue Bezirke: siehe „KARTEN“ weiter unten, die Datenbankregeln gelten schon für alle Bezirke.
-- Stehen in Firebase noch Regeln ohne `sperre`, läuft alles wie bisher; nur das Sperren geht noch nicht, und die Karte sagt dann, warum.
+- Stehen in Firebase noch Regeln ohne `sperre`, läuft alles wie bisher; nur das Sperren geht noch nicht, und die Karte sagt dann, warum. Ebenso ohne `leitung`, `saison`, `einsatz` und `jahre`: Abhaken geht weiter, Mitmachen, Leiten und Melden erst mit den neuen Regeln.
+
+### Saison, Leitung und Mengen
+Der Rechenteil und die Oberfläche stehen in `docs/programm/saison.js`, Leitung und Teams in `verein.js`.
+
+| In der Datenbank | Inhalt |
+| --- | --- |
+| `leitung/<bezirk>` | Kennung der Person, die leitet; fehlt sie, ist der Bezirk frei |
+| `rechte/<bezirk>/<Person>` | `bearbeiten` = im Team. `leitung`, `lesen` und `anfrage` stammen aus der Zeit davor und werden nicht mehr geschrieben |
+| `saison/jetzt` | die laufende Saison: Name `n` (`2026_27`), Beginn `ab`, Rollen je Kiste `je`; nach einem Wechsel in `war` die vorige |
+| `einsatz/<saison>/<bezirk>/<Kennung>` | ein Einsatz: Tag `d`, Kisten `k`, Helfer `p`, Dauer `h`, gemeldet von `von`, geändert von `g`, Notiz `n` |
+| `jahre/<saison>/<bezirk>` | frühere Saisons: Rollen `r`, Arbeitsstunden `h`, erledigte und alle Wohneinheiten `e` und `g`, dazu in `t` die einzelnen Einsätze ohne Namen („Tag,Kisten,Helfer,Stunden“, getrennt durch einen senkrechten Strich) |
+
+- **Das erste Mal:** Sobald die neuen Regeln gelten, legt die Karte des ersten Verwalters, der sie öffnet, die Saison an und trägt die bisherigen Leitungen nach `leitung` um. Gab es zwei in einem Bezirk, leitet, wer länger dabei ist; die andere Person bleibt im Team.
+- **Einsatz melden:** Kisten, Helfer und Dauer sind Pflicht. Ohne Netz liegt die Meldung auf dem Handy und geht von selbst hinaus. Wer selbst mindestens 20 Wohneinheiten abgehakt hat, ohne dass für den Tag eine Meldung da ist, wird nach einer Viertelstunde Ruhe einmal erinnert. Die Stunden gehören weiterhin auch in den Vereinsflieger, die Karte ersetzt das nicht.
+- **Neue Saison** (Team → Saison → „Neue Saison beginnen …“, nur Verwalter): Kisten, Stunden und Fortschritt jedes Bezirks werden unter `jahre` abgelegt, Teams bleiben oder werden auf Wunsch alle frei. Gelöscht wird beim Wechsel nichts: Häkchen mit einer Zeit vor dem Beginn zählen nur nicht mehr (`GS.saison` in `logik.js`). Deshalb stört es auch nicht, wenn ein Handy erst Wochen später wieder Netz hat.
+- **Zurück** geht zwei Wochen lang, dann stehen alle Häkchen wieder da. Danach räumt die Karte auf: alte Häkchen samt Namen, den alten Verlauf und die Einsätze mit Namen und Notizen. Was unter `jahre` liegt, bleibt.
+- Den Vergleich „Dazu passen rund … Kisten“ rechnet die Karte mit 1,8 Rollen je Wohneinheit (`ROLLEN` in `saison.js`), dem Erfahrungswert der letzten Jahre.
 
 ### Verlauf
 Der Stand kennt je Haus nur die letzte Angabe. Der Verlauf (`docs/programm/verlauf.js`, oben Rechenteil, unten Oberfläche und Abgleich) hebt jede Änderung als eigenen Eintrag auf: wer, wann, welche Häuser erledigt, wieder geöffnet oder wiederhergestellt, was an Problemstellen und Abschnitten geändert. Einstieg ist der Reiter „Verlauf“, dazu steht er beim Antippen einer Straße und am PC unter dem Mauszeiger.
 
-- Jede Änderung läuft durch `tat()` in `app.js`; dort wird auch gebucht. Die Datenbank nimmt unter `verlauf/<bezirk>` nur neue Einträge an, niemand kann einen ändern oder einzeln löschen. Leeren kann ihn nur der Teamleiter, und nur ganz (Team → Bezirk → „Namen und Verlauf löschen …“).
+- Jede Änderung läuft durch `tat()` in `app.js`; dort wird auch gebucht. Die Datenbank nimmt unter `verlauf/<bezirk>` nur neue Einträge an, niemand kann einen ändern oder einzeln löschen. Leeren kann ihn nur die Leitung, und nur ganz (Team → Bezirk → „Namen und Verlauf löschen …“); zwei Wochen nach einem Saisonwechsel löscht die Karte eines Verwalters die Einträge der alten Saison.
 - Wiederherstellen ist selbst eine neue Änderung mit eigenem Eintrag. Häuser, an denen seitdem etwas anderes geschehen ist, bleiben, wie sie sind.
-- Team → Bezirk → „Alle Häkchen zurücksetzen …“ (nur Teamleiter) ist ein einziger Eintrag (`g: 1`), „Ganzen Bezirk als erledigt melden …“ ebenso (`g: 2`). Die Meldung zurücknehmen kann, wer sie gemacht hat, oder der Teamleiter; was vorher schon abgehakt war, bleibt.
+- Team → Bezirk → „Alle Häkchen zurücksetzen …“ (nur die Leitung) ist ein einziger Eintrag (`g: 1`), „Ganzen Bezirk als erledigt melden …“ ebenso (`g: 2`). Die Meldung zurücknehmen kann, wer sie gemacht hat, oder die Leitung; was vorher schon abgehakt war, bleibt.
 - Häkchen ohne Eintrag (aus der Zeit vor den Konten) erscheinen mit dem, was der Stand über sie weiß.
 - Wer sich innerhalb von zwei Minuten selbst korrigiert, hinterlässt in der Liste keine Zeile. Mehrere Schritte in derselben Straße werden zu einer Zeile.
 - Höchstens 1500 Einträge hebt das Handy auf.
@@ -123,7 +144,7 @@ Unter „Info“ → „Feedback geben“ (`docs/programm/feedback.js`). Es land
 | `bezirke/6_west_*.json` | berechnet: Grenze, Adressen, Wohneinheiten, Problemstellen, Straßenabschnitte |
 | `bezirke/passung/` | Einpassung der alten Blätter ins Koordinatennetz |
 | `skripte/` | Berechnung und Kartenbau |
-| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `bezirke.js` (Liste der Bezirke), `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Freigaben, Verwaltung), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `uebersicht.js` (Gesamtkarte), `stadt.js` (Einzelheiten der anderen Bezirke), `app.js` (Bedienung) |
+| `docs/` | die Handy-Karte, so wie sie im Netz steht. In `programm/`: `bezirke.js` (Liste der Bezirke), `logik.js` (Stand, Zählen, Zusammenführen), `formen.js` (Umrisse), `marker.js` (Fingerspur auf der Straße), `team.js` (Abgleich), `dienst.js` (Zugangsdaten), `konto.js` (Anmelden, Datenbank), `verein.js` (Teams, Leitung, Verwaltung), `saison.js` (Einsätze, Mengen, Saisonwechsel, frühere Jahre), `verlauf.js` (wer wann was geändert hat, Wiederherstellen), `luftbild.js` (Fotos holen und aufheben), `uebersicht.js` (Gesamtkarte), `stadt.js` (Einzelheiten der anderen Bezirke), `app.js` (Bedienung) |
 | `firebase/regeln.js` | Regeln der Datenbank: wer darf was |
 | `test/` | Tests der Handy-Karte und der Regeln |
 | `daten/`, `ausgabe/` | Kartengrundlagen und Zwischenergebnisse, nicht im Repository |
@@ -189,7 +210,7 @@ Die Taste über + und − schaltet zwischen Karte und Luftbild um, das Handy mer
 - Häuser, Häkchen, Abschnitte und Problemstellen sind Koordinaten und liegen unverändert auf dem Foto, nur die Farben wechseln (`LUFTFARBEN` in `app.js`). Straßen und Wege bleiben als feine Linien stehen: Unter Bäumen sieht man sie auf dem Foto sonst nicht, zum Beispiel das Waldsträßchen am Bläsibad.
 
 ## Testen
-    node test/alle.js                 # alle Tests im nachgestellten Handy, etwa vier Minuten
+    node test/alle.js                 # alle Tests im nachgestellten Handy, etwa zehn Minuten
     node test/handy.js sperre         # ohne Anmeldung keine Karte? Geht auch mit SEITE=…
     node test/handy.js mitmachen      # nur eine Gruppe; ohne Angabe werden die Gruppen aufgelistet
     node test/regeln.js               # nur die Regeln der Datenbank; --luecken prüft, ob der Test Lücken bemerkt
