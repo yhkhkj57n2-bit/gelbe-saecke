@@ -36,9 +36,9 @@
       if (!bereit.size || baut) return; const l = H.nah() ? zuSehen() : [];
       if (!bereit.has(l[0]) && l.some((i) => laeuft.has(i) || fehlt(i))) { if (!sammler) sammler = setTimeout(haengeEin, SAMMELN); } else haengeEin();
     }
-    // In kleinen Schritten, dazwischen kommt jede Berührung zum Zug
+    // In kleinen Schritten: Nach 16 ms Rechnen kommt erst wieder jede Berührung zum Zug
     async function haengeEin() {
-      clearTimeout(sammler); sammler = 0; if (baut) return; baut = true; const l = [...bereit].map(([i, K]) => ({ i, K, haus: [] })), luft = () => new Promise((ok) => setTimeout(ok));
+      clearTimeout(sammler); sammler = 0; if (baut) return; baut = true; const l = [...bereit].map(([i, K]) => ({ i, K, haus: [] })), luft = () => (performance.now() - t < 16 ? null : new Promise((ok) => setTimeout(() => { t = performance.now(); ok(); }))); let t = performance.now();
       try {
         for (const x of l) { x.M = H.vermessen(x.K, (x.i + 1) * JE); await luft(); } for (const q in QUELLEN) { const add = l.flatMap((x) => x.K[QUELLEN[q]].features); if (add.length) { map.getSource(q).updateData({ add }); await luft(); } }
         for (const x of l) { rechne(x); X[x.i] = x; await luft(); } zeichne(); decke(); H.ordne(); for (const x of l) H.frisch(bez(x.i).b);
@@ -103,7 +103,7 @@
 
     let uhr = 0; map.on('movestart', () => { ziel = -1; }); map.on('move', () => { if (!uhr) uhr = setTimeout(() => { uhr = 0; nachladen(); }, 250); }); map.on('moveend', () => { nachladen(); blick(); }); window.addEventListener('online', () => { pech.clear(); nachladen(); }); document.addEventListener('visibilitychange', nachladen);
     decke(); nachladen(); blick(); setTimeout(() => { ruhe = true; nachladen(); }, 2500);
-    const nummern = () => X.flatMap((x) => (x ? x.bild.filter((f) => f.properties.nr !== undefined).map((f) => f.geometry.coordinates) : []));      // wo die roten Nummern stehen
-    return { male, nummern, treffer, schild, problemBei, strasse, stelle: ({ b, s }) => stelle(X[b], s), umfeld, ziel: (i) => { ziel = i; }, fremd: () => weg, geladen: () => alle.filter((i) => X[i]).map((i) => bez(i).b) };
+    const nummern = () => X.flatMap((x) => (x ? x.bild.filter((f) => f.properties.nr !== undefined || f.properties.q === 'bis').map((f) => [...f.geometry.coordinates, f.properties.q === 'bis']) : []));      // wo rote Nummern und gelbe „bis“-Schilder stehen
+    return { male, nummern, treffer, schild, problemBei, strasse, stelle: ({ b, s }) => stelle(X[b], s), umfeld, ziel: (i) => { ziel = i; blick(); }, fremd: () => weg, geladen: () => alle.filter((i) => X[i]).map((i) => bez(i).b) };
   };
 })(window);
