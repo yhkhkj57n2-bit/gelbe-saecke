@@ -1,5 +1,8 @@
 // Erkennt der Marker aus einer zittrigen Fingerspur die richtige Straße und das richtige Haus?  node test/marker.js [Bezirk] [--tafel]      ohne Bezirk: alle mit Handy-Karte
-const BEZIRK = process.argv.slice(2).find((a) => !a.startsWith('--')); if (!BEZIRK) { let schlecht = 0; const { spawnSync } = require('child_process'); for (const b of require('../docs/programm/bezirke.js').KARTEN) { const r = spawnSync('node', [__filename, b, ...process.argv.slice(2)], { encoding: 'utf8' }); if (r.status) { schlecht++; console.log(`${b}: ${r.stdout}${r.stderr}`); } } console.log(schlecht ? `${schlecht} Bezirke mit Fehlern` : 'Markertests in allen Bezirken gut'); process.exit(schlecht ? 1 : 0); }
+const BEZIRK = process.argv.slice(2).find((a) => !a.startsWith('--')); if (!BEZIRK) {      // alle Bezirke, vier gleichzeitig
+  let schlecht = 0; const offen = [...require('../docs/programm/bezirke.js').KARTEN], eine = () => { const b = offen.shift(); return b && new Promise((ok) => { let t = ''; const k = require('child_process').spawn('node', [__filename, b, ...process.argv.slice(2)]); k.stdout.on('data', (d) => { t += d; }); k.stderr.on('data', (d) => { t += d; }); k.on('close', (c) => { if (c) { schlecht++; console.log(`${b}: ${t}`); } ok(); }); }).then(eine); };
+  Promise.all([1, 2, 3, 4].map(eine)).then(() => { console.log(schlecht ? `${schlecht} Bezirke mit Fehlern` : 'Markertests in allen Bezirken gut'); process.exit(schlecht ? 1 : 0); }); return;
+}
 const fs = require('fs'), path = require('path'), GS = require('../docs/programm/logik.js'), FORM = require('../docs/programm/formen.js'), MARKER = require('../docs/programm/marker.js');
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, `../docs/daten/bezirk-${BEZIRK}.json`))), E = GS.einheiten(D), M = FORM.meter(D.rahmen), ort = []; let gut = 0, schlecht = 0;
 const pruefe = (name, ok, mehr) => { if (ok) gut++; else { schlecht++; console.log('FEHLER  ' + name + '  -> ' + JSON.stringify(mehr)); } };
