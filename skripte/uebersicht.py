@@ -1,5 +1,6 @@
 # Gesamtkarte aller Bezirke aus den fertigen Handy-Karten: Grenzen, je Straßenabschnitt ein kleines Gebiet, Straßen, Wald und Wasser in grober Form.
-# Aufruf: python uebersicht.py  -> ../docs/daten/uebersicht.json und je Bezirk ../docs/daten/nachbarn-<Kennung>.json (Häuser der Nachbarn im Umfeld); danach node fassung.js
+# Dazu je Bezirk, welches Stück der Stadt seine Handy-Karte mitbringt (teilung.py).
+# Aufruf: python uebersicht.py  -> ../docs/daten/uebersicht.json; danach node fassung.js
 import warnings; warnings.filterwarnings("ignore")
 import json, glob, os, collections, math, numpy as np, cv2
 from scipy.ndimage import distance_transform_edt
@@ -7,7 +8,7 @@ from shapely.geometry import shape, Polygon, MultiLineString, Point
 from shapely.ops import unary_union, transform, linemerge
 from shapely import contains_xy
 from pyproj import Transformer
-import geo
+import geo; from teilung import teilung
 geo.DATEN=os.environ.get("GRUNDDATEN") or os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","daten","grund"); RUNDUM=(8.76,48.40,9.28,48.63)      # Grundkarte der weiteren Umgebung: Wald, Wasser, Hauptstraßen
 HIER=os.path.dirname(os.path.abspath(__file__)); ZIEL=HIER+"/../docs/daten/"; RASTER,WEIT=4,38      # Rasterweite und so weit reicht ein Gebiet um seine Häuser (m)
 hin=Transformer.from_crs(4326,25832,always_xy=True).transform; her=Transformer.from_crs(25832,4326,always_xy=True).transform
@@ -59,22 +60,21 @@ def beschriftung(l,meter=31):
             ort[i]=int(np.argmin(w+stoss/90))
     return [rund([her(*q[k])])[0] for (q,_),k in zip(K,ort)]
 if __name__=="__main__":
-    bezirke=[]; GR={}; haus={}; HS={}; NAMEN=[]; fassung=None; mitte=lambda c: (round(sum(p[0] for p in c[:-1])/(len(c)-1),5),round(sum(p[1] for p in c[:-1])/(len(c)-1),5))
+    bezirke=[]; GR={}; NAMEN=[]; fassung=None; T=teilung(1300)                                                  # so weit wie WEIT in webkarte.py
     for D in alle():
-        b=D["kennung"]; fassung=D["fassung"]; grenze=GR[b]=U(Polygon(D["grenze"])).buffer(0); E=[(z,n,w) for z,q in enumerate(D["abschnitte"]) for n,w in zip(q["n"],q["w"])]; i=len(bezirke); hs=[]; belegt=set(); ort={}
+        b=D["kennung"]; fassung=D["fassung"]; grenze=GR[b]=U(Polygon(D["grenze"])).buffer(0); E=[(z,n,w) for z,q in enumerate(D["abschnitte"]) for n,w in zip(q["n"],q["w"])]; hs=[]; belegt=set(); ort={}
         for q in D["nummern"]["features"]:
             p=q["properties"]
             if p["r"]<3 and (p["e"] not in ort or p["r"]==0): ort[p["e"]]=hin(*q["geometry"]["coordinates"])
-        HS[b]=[]
         for q in D["haeuser"]["features"]:
-            c=q["geometry"]["coordinates"]; c=c[0] if q["geometry"]["type"]=="Polygon" else c[0][0]; s=mitte(c); e=q["properties"].get("e"); HS[b].append((s,bool(e)))
-            if e: haus[s]=(i,e); hs.append((E[e[0]][0],U(shape(q["geometry"])))); belegt.update(e)
+            e=q["properties"].get("e")
+            if e: hs.append((E[e[0]][0],U(shape(q["geometry"])))); belegt.update(e)
         lose=[(E[e][0],p) for e,p in ort.items() if e not in belegt]; fl=gebiete(D,grenze,hs,lose); ab=[]
         for z in set(range(len(D["abschnitte"])))-set(fl):                                                         # eingeklemmte Einzelhäuser: nur das Haus mit etwas Rand
             g=unary_union([g.buffer(5) for q,g in hs if q==z]+[Point(p).buffer(12) for e,p in ort.items() if E[e][0]==z]).simplify(3)
             if not g.is_empty: fl[z]=g
         for z,q in enumerate(D["abschnitte"]): ab.append(dict(s=q["s"],n=q["n"],w=q["w"],f=grad(fl[z]) if z in fl else None))
-        bezirke.append(dict(b=b,name=D["name"],rahmen=D["rahmen"],w=sum(w for _,_,w in E),g=grad(grenze.simplify(1.5))["coordinates"][0],ab=ab))
+        bezirke.append(dict(b=b,name=D["name"],rahmen=D["rahmen"],w=sum(w for _,_,w in E),g=grad(grenze.simplify(1.5))["coordinates"][0],t=[grad(p)["coordinates"] for p in teile(T[b][1],"Polygon")],ab=ab))
         NAMEN.append((D["name"].replace("Bezirk ",""),grenze,[(*ort[e],max(1,E[e][2])) for e in ort]))
         print(b,len(ab),"Abschnitte, ohne Gebiet:",[q["s"] for q in ab if not q["f"]])
     for B,m in zip(bezirke,beschriftung(NAMEN)): B["m"]=m
@@ -89,8 +89,7 @@ if __name__=="__main__":
     S=geo.segments(RUNDUM); W=[]; aus=geo.DUENN|{"track","service","pedestrian"}
     for a,l,grob in(("haupt",[q["g"] for q in S if q["cls"] in geo.HAUPT|{"motorway"}],6),("strasse",[q["g"].intersection(nah) for q in S if q["sub"]=="road" and q["cls"] not in geo.HAUPT|{"motorway"} and q["cls"] not in aus and q["g"].intersects(nah)],4),("bahn",[q["g"] for q in S if q["sub"]=="rail" and q["cls"]=="standard_gauge"],8)):
         g=unary_union(l).intersection(rahmen); g=linemerge(g) if g.geom_type!="LineString" else g; l=[q.simplify(grob) for q in teile(g,"LineString") if q.length>(120 if a=="bahn" else 40)]; W.append(merkmal(MultiLineString(l),art=a))
-    # Nachbarn: wo ihr Name steht (nahe an der gemeinsamen Grenze) und welche grauen Häuser im Umfeld welchem Nachbarn gehören
-    for B in bezirke:
+    for B in bezirke:                                                                                             # Nachbarn: Ihr Name steht nahe an der gemeinsamen Grenze
         g=GR[B["b"]]; B["nb"]=[]
         for A in bezirke:
             if A is B: continue
@@ -99,12 +98,5 @@ if __name__=="__main__":
             for p in sorted(teile(nah,"Polygon"),key=lambda p:-p.area)[:2]:
                 if p.area>15000:
                     q=p.buffer(-25); q=q if not q.is_empty else p; B["nb"].append([A["b"],rund([her(*max((r for r in teile(q,"Polygon")),key=lambda r:r.area).representative_point().coords[0])])[0]])
-        l=[]; offen=0
-        for j,(s,mein) in enumerate(HS[B["b"]]):
-            if mein: continue
-            t=haus.get(s)
-            if t and t[0]!=bezirke.index(B): l.append([j,t[0],t[1]])
-            else: offen+=1
-        json.dump(l,open(ZIEL+f"nachbarn-{B['b']}.json","w"),separators=(",",":")); print(B["b"],"Häuser der Nachbarn",len(l),"ohne Bezirk",offen)
     A=dict(fassung=fassung,bezirke=bezirke,flaechen=sammlung(F),wege=sammlung(W),hof=[rund(transform(her,Polygon(p.exterior).simplify(25)).exterior.coords) for p in teile(alle_.buffer(900).buffer(-500),"Polygon")]); json.dump(A,open(ZIEL+"uebersicht.json","w"),ensure_ascii=False,separators=(",",":"))
     for k in A: print(k,len(json.dumps(A[k],ensure_ascii=False,separators=(",",":")))//1000,"KB")

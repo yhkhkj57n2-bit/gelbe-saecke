@@ -90,8 +90,15 @@
     const [w, s, o, n] = D.rahmen, weit = [[w - 1, s - 1], [o + 1, s - 1], [o + 1, n + 1], [w - 1, n + 1], [w - 1, s - 1]], art = (...a) => ['in', ['get', 'art'], ['literal', a]];
     const q = (d) => ({ type: 'geojson', data: d }), rund = { 'line-cap': 'round', 'line-join': 'round' };
     const text = (id, quelle, schrift, groesse, farbe, mehr = {}) => ({ id, type: 'symbol', source: quelle, minzoom: mehr.ab || 0, filter: mehr.filter || true, layout: { 'text-field': ['get', mehr.feld || 'name'], 'text-font': [schrift], 'text-size': groesse, 'text-padding': mehr.luft || 2, ...mehr.layout }, paint: { 'text-color': farbe, 'text-halo-color': '#fff', 'text-halo-width': mehr.hof || 1.6 } });
-    const stufen = (...z) => ['interpolate', ['linear'], ['zoom'], ...z];
-    return { version: 8, sources: { luft: LUFTBILD.quelle, flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), marker: q(LEER), wahl: q(LEER), bis: q(LEER), blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), genau: q(LEER), entwurf: q(LEER) },
+    const stufen = (...z) => ['interpolate', ['linear'], ['zoom'], ...z], flaeche = ['==', ['geometry-type'], 'Polygon'];
+    // Die anderen Bezirke (stadt.js) bekommen dieselben Ebenen noch einmal (f-…), alle aus einer Quelle: q sagt, wofür ein Objekt da ist
+    const beide = (f) => ['f-', ''].map(f), aus = (v, quelle, ...nur) => { const l = [...(v ? [['==', ['get', 'q'], quelle]] : []), ...nur]; return { source: v ? 'fremd' : quelle, ...(l.length ? { filter: l.length > 1 ? ['all', ...l] : l[0] } : {}) }; };
+    const umrisse = (v) => [
+      { id: v + 'problem-flaeche', type: 'fill', ...aus(v, 'probleme', flaeche), paint: { 'fill-color': FARBE.rot, 'fill-opacity': ['case', ['has', 'alt'], 0, .05] } },
+      { id: v + 'problem-hof', type: 'line', ...aus(v, 'probleme', flaeche), layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .75, 'line-width': stufen(13, 4.5, 17, 8, 20, 11) } },
+      { id: v + 'problem-linie', type: 'line', ...aus(v, 'probleme', flaeche), layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-opacity': ['case', ['has', 'alt'], .35, 1], 'line-width': stufen(13, 2.5, 17, 5, 20, 7) } }];
+    const marken = (v, id, welche, drauf) => ({ id: v + id, type: 'symbol', ...aus(v, 'probleme', ['==', ['geometry-type'], 'Point'], welche), minzoom: v ? 12.4 : 0, layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': drauf, 'icon-ignore-placement': false, 'icon-padding': 0 } });
+    return { version: 8, sources: { luft: LUFTBILD.quelle, flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), marker: q(LEER), wahl: q(LEER), bis: q(LEER), fremd: { ...q(LEER), tolerance: .08 }, blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), genau: q(LEER), entwurf: q(LEER) },
       layers: [
         { id: 'grund', type: 'background', paint: { 'background-color': '#fbf9f4' } },
         { id: 'luft', type: 'raster', source: 'luft', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } },
@@ -107,17 +114,16 @@
         { id: 'bahn', type: 'line', source: 'wege', filter: art('bahn'), paint: { 'line-color': '#333', 'line-width': stufen(13, 2, 17, 5, 20, 12) } },
         { id: 'bahn-weiss', type: 'line', source: 'wege', filter: art('bahn'), paint: { 'line-color': '#fff', 'line-width': stufen(13, .9, 17, 2.8, 20, 8), 'line-dasharray': [4, 4] } },
         { id: 'wahl-strasse', type: 'line', source: 'wahl', layout: rund, paint: { 'line-color': '#8fb3ec', 'line-width': streifenbreit(9, 7), 'line-offset': streifenlage(9, 7) } },
-        { id: 'fertig', type: 'line', source: 'gruen', layout: rund, paint: { 'line-color': '#70bf73', 'line-width': streifenbreit(6.6, 4), 'line-offset': streifenlage(6.6, 4) } },
+        ...beide((v) => ({ id: v + 'fertig', type: 'line', ...aus(v, 'gruen'), layout: rund, paint: { 'line-color': '#70bf73', 'line-width': streifenbreit(6.6, 4), 'line-offset': streifenlage(6.6, 4) } })),
         { id: 'marker', type: 'line', source: 'marker', layout: rund, paint: { 'line-color': ['case', ['has', 'weg'], '#8a8a8a', '#ffd400'], 'line-width': streifenbreit(10, 9), 'line-offset': streifenlage(10, 9) } },
         { id: 'haeuser', type: 'fill', source: 'haeuser', minzoom: 13.5, paint: { 'fill-color': ['match', ['coalesce', ['feature-state', 'f'], 0], 2, '#7cc47f', 1, '#bfdcae', ['case', ['has', 'k'], '#eee8dd', '#dccfba']] } },
         { id: 'haeuser-rand', type: 'line', source: 'haeuser', minzoom: 15, paint: { 'line-color': ['case', ['has', 'k'], '#c9bfae', '#94866f'], 'line-width': stufen(15, .4, 17, 1, 20, 2) } },
-        { id: 'blass', type: 'fill', source: 'blass', paint: { 'fill-color': '#fff', 'fill-opacity': .62, 'fill-antialias': false } },
+        ...umrisse('f-'),
+        { id: 'blass', type: 'fill', source: 'blass', paint: { 'fill-color': '#fff', 'fill-opacity': ['case', ['has', 'b'], .3, .62], 'fill-antialias': false } },      // b: ein anderer Bezirk, sonst Niemandsland
         { id: 'grenze-hof', type: 'line', source: 'grenze', layout: { 'line-join': 'round', visibility: 'none' }, paint: { 'line-color': '#fff', 'line-opacity': .85, 'line-width': stufen(13, 6.5, 17, 11, 20, 17) } },
         { id: 'grenze', type: 'line', source: 'grenze', layout: { 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-width': stufen(13, 3.5, 17, 7, 20, 12) } },
         { id: 'wahl-haeuser', type: 'line', source: 'haeuser', filter: ['==', ['id'], -1], paint: { 'line-color': FARBE.blau, 'line-width': stufen(13, 1.5, 17, 3.5, 20, 6) } },
-        { id: 'problem-flaeche', type: 'fill', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': FARBE.rot, 'fill-opacity': ['case', ['has', 'alt'], 0, .05] } },
-        { id: 'problem-hof', type: 'line', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .75, 'line-width': stufen(13, 4.5, 17, 8, 20, 11) } },
-        { id: 'problem-linie', type: 'line', source: 'probleme', filter: ['==', ['geometry-type'], 'Polygon'], layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-opacity': ['case', ['has', 'alt'], .35, 1], 'line-width': stufen(13, 2.5, 17, 5, 20, 7) } },
+        ...umrisse(''),
         { id: 'genau', type: 'fill', source: 'genau', paint: { 'fill-color': FARBE.blau, 'fill-opacity': .13 } },
         { id: 'entwurf-hof', type: 'line', source: 'entwurf', layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .8, 'line-width': 9 } },
         { id: 'entwurf', type: 'line', source: 'entwurf', layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-width': 5 } },
@@ -130,23 +136,22 @@
         text('t-zusatz', 'nummern', 'Karte Medium', stufen(16.7, 9.5, 18, 13, 20, 19), '#333', { ab: 16.7, feld: 't', hof: 1.5, luft: 1, filter: ['==', ['get', 'r'], 1], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 18.2, true] } }),
         text('t-nummern', 'nummern', 'Karte Semibold', stufen(15.7, 9.5, 17, 12.5, 18, 15.5, 20, 24), '#111', { ab: 15.7, feld: 't', hof: 1.7, luft: 0, filter: ['==', ['get', 'r'], 0], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 17, true] } }),
         text('t-gruppen', 'gruppen', 'Karte Bold', stufen(15, 11, 17, 15.5, 20, 22), '#7a1010', { ab: 15, hof: 2, layout: { 'text-variable-anchor': ['bottom', 'top', 'left', 'right'], 'text-radial-offset': 1.2 } }),
-        { id: 'haken', type: 'symbol', source: 'haken', minzoom: 13.6, layout: { 'icon-image': 'haken', 'icon-size': stufen(13.6, .55, 16, .85, 18, 1), 'icon-padding': 0 } },
+        ...beide((v) => ({ id: v + 'haken', type: 'symbol', ...aus(v, 'haken'), minzoom: 13.6, layout: { 'icon-image': 'haken', 'icon-size': stufen(13.6, .55, 16, .85, 18, 1), 'icon-padding': 0 } })),
         text('t-namen', 'namen', 'Karte Bold', stufen(12.8, 10.5, 15, 12, 16, 13, 17, 15.5, 20, 24), '#7a1010', { ab: 12.8, hof: 2, filter: ['==', ['get', 'hier'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 230, 'text-max-angle': 45, 'symbol-sort-key': ['-', 0, ['get', 'l']] } }),
-        { id: 'bis', type: 'symbol', source: 'bis', minzoom: 14, layout: { 'icon-image': ['get', 'bild'], 'icon-anchor': 'bottom', 'icon-size': stufen(14, .8, 17, 1.05), 'icon-allow-overlap': true, 'icon-padding': 0 } },
-// weitere Teile derselben Problemstelle: in der Übersicht nur, wo Platz ist, damit sie keine andere Nummer verdecken
-        { id: 'marken-weitere', type: 'symbol', source: 'probleme', filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'w']], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': ['step', ['zoom'], false, 15.5, true], 'icon-ignore-placement': false, 'icon-padding': 0 } },
-        { id: 'marken', type: 'symbol', source: 'probleme', filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'w']]], layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 0 } },
+        ...beide((v) => ({ id: v + 'bis', type: 'symbol', ...aus(v, 'bis'), minzoom: 14, layout: { 'icon-image': ['get', 'bild'], 'icon-anchor': 'bottom', 'icon-size': stufen(14, .8, 17, 1.05), 'icon-allow-overlap': true, 'icon-padding': 0 } })),
+        // weitere Teile derselben Problemstelle: in der Übersicht nur, wo Platz ist, damit sie keine andere Nummer verdecken
+        ...beide((v) => marken(v, 'marken-weitere', ['has', 'w'], ['step', ['zoom'], false, 15.5, true])), ...beide((v) => marken(v, 'marken', ['!', ['has', 'w']], v ? ['step', ['zoom'], false, 14.4, true] : true)),
       ] };
   }
   // ---------------------------------------------------------------- Luftbild
   // Dieselbe Karte auf dem Foto: nur Farben und sichtbare Ebenen wechseln. Straßen bleiben als feine Linien, unter Bäumen sieht man sie auf dem Foto nicht.
   // Der dunkle Grund hält alles lesbar, solange Bilder laden oder ohne Netz fehlen. Geholt und aufgehoben werden sie in luftbild.js.
-  const NUR_KARTE = ['flaechen', 'baeche', 'rand-zufahrt', 'rand-strasse', 'bahn', 'bahn-weiss', 'u-flaechen', 'u-fluss', 'u-maske', 'u-schleier', ...['innen', 'aussen'].flatMap((q) => ['strasse', 'haupt', 'bahn'].map((a) => `u-${q}-${a}`))], NUR_LUFT = ['luft', 'grenze-hof'], HELL = '#35e04f';
+  const NUR_KARTE = ['flaechen', 'baeche', 'rand-zufahrt', 'rand-strasse', 'bahn', 'bahn-weiss', 'u-flaechen', 'u-fluss', 'u-maske', 'u-schleier', 'u-strasse', 'u-haupt', 'u-bahn'], NUR_LUFT = ['luft', 'grenze-hof'], HELL = '#35e04f';
   const LUFTFARBEN = {
-    grund: { 'background-color': '#3c463d' }, blass: { 'fill-opacity': .5 }, zufahrt: { 'line-width': meterbreit(1.1, .8), 'line-opacity': .5 }, strasse: { 'line-width': meterbreit(2, 1.1), 'line-opacity': .55 }, haupt: { 'line-width': meterbreit(3, 1.8), 'line-opacity': .6 },
-    wege: { 'line-color': '#fff', 'line-opacity': .75 }, treppen: { 'line-color': '#fff', 'line-opacity': .75 }, 'wahl-strasse': { 'line-color': '#5aa2ff', 'line-opacity': .72 }, fertig: { 'line-color': HELL, 'line-opacity': .72 },
+    grund: { 'background-color': '#3c463d' }, blass: { 'fill-opacity': ['case', ['has', 'b'], .2, .5] }, zufahrt: { 'line-width': meterbreit(1.1, .8), 'line-opacity': .5 }, strasse: { 'line-width': meterbreit(2, 1.1), 'line-opacity': .55 }, haupt: { 'line-width': meterbreit(3, 1.8), 'line-opacity': .6 },
+    wege: { 'line-color': '#fff', 'line-opacity': .75 }, treppen: { 'line-color': '#fff', 'line-opacity': .75 }, 'wahl-strasse': { 'line-color': '#5aa2ff', 'line-opacity': .72 }, fertig: { 'line-color': HELL, 'line-opacity': .72 }, 'f-fertig': { 'line-color': HELL, 'line-opacity': .72 },
     haeuser: { 'fill-color': HELL, 'fill-opacity': ['match', ['coalesce', ['feature-state', 'f'], 0], 2, .5, 1, .28, 0] }, 'haeuser-rand': { 'line-color': ['case', ['has', 'k'], '#ffffff66', '#fffffff0'], 'line-width': ['interpolate', ['linear'], ['zoom'], 15, .5, 17, 1.3, 20, 2.4] },
-    'wahl-haeuser': { 'line-color': '#2f86ff' }, 'problem-hof': { 'line-opacity': .95 }, genau: { 'fill-opacity': .25 }, 't-namen': { 'text-halo-width': 2.4 }, 't-nummern': { 'text-halo-width': 2.2 }, 't-zusatz': { 'text-halo-width': 1.9 }, 't-nachbar-nr': { 'text-color': '#555' }, 't-nachbar': { 'text-color': '#555' },
+    'wahl-haeuser': { 'line-color': '#2f86ff' }, 'problem-hof': { 'line-opacity': .95 }, 'f-problem-hof': { 'line-opacity': .95 }, genau: { 'fill-opacity': .25 }, 't-namen': { 'text-halo-width': 2.4 }, 't-nummern': { 'text-halo-width': 2.2 }, 't-zusatz': { 'text-halo-width': 1.9 }, 't-nachbar-nr': { 'text-color': '#555' }, 't-nachbar': { 'text-color': '#555' },
     'u-gebiet': { 'fill-opacity': .55 }, 'u-gebiet-naht': { 'line-opacity': 0 }, 'u-ohne': { 'fill-opacity': .5 }, 'u-nachbargebiet': { 'fill-opacity': .45 }, 'u-grenzen': { 'line-color': '#fff' },
   };
   let luft = false, bildUhr = null, bildGemeldet = false; const kartenfarben = {};
@@ -181,88 +186,95 @@
   }
 
   // ---------------------------------------------------------------- Kartendaten in Metern, für Antippen und Umrisse
-  function vermessen() {
-    const m = FORM.meter(D.rahmen), E = GS.einheiten(D), haeuser = [], gebaeude = [], stuecke = [], ort = [];
-    D.haeuser.features.forEach((f, i) => { f.id = i; const e = f.properties.e; if (f.properties.k && !e) return; for (const p of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) { const r = p[0].map(m.hin), h = { i, e: e || [], r, k: FORM.kasten(r) }; gebaeude.push(h); if (e) haeuser.push(h); } });
-    const nummern = D.nummern.features.filter((f) => f.properties.r < 3).map((f) => ({ ...f.properties, p: m.hin(f.geometry.coordinates), g: f.geometry.coordinates }));
-    for (const q of nummern) if (!ort[q.e] || (!q.r && ort[q.e].r)) ort[q.e] = q;
-    for (const q of D.strecken) q.t.forEach((t, i) => { const l = q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1).map(m.hin); stuecke.push({ li: t[1], re: t[2], n: q.n, l, k: FORM.kasten(l) }); });
-    const wege = D.wege.features.filter((f) => ['strasse', 'haupt', 'zufahrt'].includes(f.properties.art)).flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates)).map((c) => { const l = c.map(m.hin); return { l, k: FORM.kasten(l) }; });
-    const mit = new Set(haeuser.flatMap((h) => h.e)); return { ...m, haeuser, gebaeude, nummern, ort, stuecke, wege, ohneHaus: E.filter((e) => !mit.has(e.i)).map((e) => e.i) };
+  // Für den offenen Bezirk und für jeden anderen auf der Karte (stadt.js). K: seine Kartendaten, nr: ab hier sind seine Objekte auf der Karte nummeriert. Was erst beim Antippen gebraucht wird, rechnet sich erst dann aus.
+  const spaet = (o, k, f) => Object.defineProperty(o, k, { configurable: true, get() { const v = f(); Object.defineProperty(o, k, { value: v }); return v; } });
+  function vermessen(K, nr = 0) {
+    const V = { ...FORM.meter(K.rahmen), ort: [], stuecke: [], orte: new Map() }, E = GS.einheiten(K), linie = (c) => { const l = c.map(V.hin); return { l, k: FORM.kasten(l) }; }; for (const t of ['flaechen', 'wege', 'haeuser', 'nummern', 'strassennamen', 'orte', 'gruppen']) K[t].features.forEach((f, i) => { f.id = nr + i; });
+    V.nummern = K.nummern.features.filter((f) => f.properties.r < 3).map((f) => ({ ...f.properties, p: V.hin(f.geometry.coordinates), g: f.geometry.coordinates })); for (const q of V.nummern) if (!V.ort[q.e] || (!q.r && V.ort[q.e].r)) V.ort[q.e] = q;
+    for (const q of K.strecken) q.t.forEach((t, i) => V.stuecke.push({ li: t[1], re: t[2], n: q.n, ...linie(q.c.slice(t[0], (q.t[i + 1] ? q.t[i + 1][0] : q.c.length - 1) + 1)) }));
+    spaet(V, 'gebaeude', () => K.haeuser.features.flatMap((f) => { const e = f.properties.e; return f.properties.k && !e ? [] : (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map((p) => { const r = p[0].map(V.hin); return { i: f.id, e: e || [], r, k: FORM.kasten(r) }; }); })); spaet(V, 'haeuser', () => V.gebaeude.filter((h) => h.e.length));
+    spaet(V, 'wege', () => [...K.wege.features.filter((f) => ['strasse', 'haupt', 'zufahrt'].includes(f.properties.art)).flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates)), ...K.rundum].map(linie));
+    spaet(V, 'ohneHaus', () => { const mit = new Set(K.haeuser.features.flatMap((f) => f.properties.e || [])); return E.filter((e) => !mit.has(e.i)).map((e) => e.i); }); return V;
   }
   function aufLinie(l, t) { let r = FORM.laenge(l) * t; for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (r <= d) return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * r / (d || 1), l[i - 1][1] + (l[i][1] - l[i - 1][1]) * r / (d || 1)]; r -= d; } return l[l.length - 1]; }
   const proPunkt = () => 40075016.7 * Math.cos(D.rahmen[1] * Math.PI / 180) / (512 * Math.pow(2, map.getZoom()));         // Meter je Bildpunkt
   const links = (p, l) => { let m = Infinity, s = 0; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = FORM.abstand(p, a, b); if (d < m) { m = d; s = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); } } return s > 0; };
-  // Welche Hausnummer ist gemeint? nur: Menge der erlaubten. strasse: getippt wurde auf die Straße, nicht auf ein Haus
-  function treffer(lngLat, nur, weit = 30) {
-    const p = M.hin([lngLat.lng, lngLat.lat]); let best = null, m = weit * proPunkt();
-    const nah = (k) => p[0] > k[0] - m && p[0] < k[2] + m && p[1] > k[1] - m && p[1] < k[3] + m, frei = (i) => !nur || nur.has(i), weg = (i) => Math.hypot(M.ort[i].p[0] - p[0], M.ort[i].p[1] - p[1]);
-    for (const h of M.haeuser) if (nah(h.k)) { const l = h.e.filter(frei); if (!l.length) continue; const d = FORM.innen(p, h.r) ? 0 : FORM.zurLinie(p, h.r); if (d < m) { m = d; best = { e: l.sort((a, b) => weg(a) - weg(b))[0] }; } }
-    for (const i of M.ohneHaus) if (frei(i)) { const d = Math.max(.005, weg(i) - 5); if (d < m) { m = d; best = { e: i }; } }
-    for (const q of M.stuecke) if (m > 0 && nah(q.k)) { const d = Math.max(.01, FORM.zurLinie(p, q.l) - 4); if (d < m) { const l = links(p, q.l) ? [q.li, q.re] : [q.re, q.li], e = l.find(frei); if (e !== undefined) { m = d; best = { e, strasse: true }; } } }
-    return best;
+  // Welche Hausnummer ist gemeint? nur: Menge der erlaubten. strasse: getippt wurde auf die Straße, nicht auf ein Haus. d: wie weit daneben (Meter). V: Maße des Bezirks
+  function treffer(lngLat, nur, weit = 30, V = M) {
+    const p = V.hin([lngLat.lng, lngLat.lat]); let best = null, m = weit * proPunkt();
+    const nah = (k) => p[0] > k[0] - m && p[0] < k[2] + m && p[1] > k[1] - m && p[1] < k[3] + m, frei = (i) => !nur || nur.has(i), weg = (i) => Math.hypot(V.ort[i].p[0] - p[0], V.ort[i].p[1] - p[1]);
+    for (const h of V.haeuser) if (nah(h.k)) { const l = h.e.filter(frei); if (!l.length) continue; const d = FORM.innen(p, h.r) ? 0 : FORM.zurLinie(p, h.r); if (d < m) { m = d; best = { e: l.sort((a, b) => weg(a) - weg(b))[0] }; } }
+    for (const i of V.ohneHaus) if (frei(i)) { const d = Math.max(.005, weg(i) - 5); if (d < m) { m = d; best = { e: i }; } }
+    for (const q of V.stuecke) if (m > 0 && nah(q.k)) { const d = Math.max(.01, FORM.zurLinie(p, q.l) - 4); if (d < m) { const l = links(p, q.l) ? [q.li, q.re] : [q.re, q.li], e = l.find(frei); if (e !== undefined) { m = d; best = { e, strasse: true }; } } }
+    return best && { ...best, d: m };
   }
   const huelle = (l) => [Math.min(...l.map((k) => k[0])), Math.min(...l.map((k) => k[1])), Math.max(...l.map((k) => k[2])), Math.max(...l.map((k) => k[3]))];
-  function kastenVon(l) { const s = new Set(l); return huelle([...M.haeuser.filter((h) => h.e.some((i) => s.has(i))), ...M.stuecke.filter((q) => s.has(q.li) || s.has(q.re))].map((q) => q.k).concat(l.map((i) => [...M.ort[i].p, ...M.ort[i].p]))); }
-  const ringe = (p) => (p.vonHand ? p.umriss.map((r) => { const q = FORM.glatt(r.map(M.hin)); return [...q, q[0]].map(M.her); }) : p.umriss);
+  function kastenVon(l, V = M) { const s = new Set(l); return huelle([...V.haeuser.filter((h) => h.e.some((i) => s.has(i))), ...V.stuecke.filter((q) => s.has(q.li) || s.has(q.re))].map((q) => q.k).concat(l.map((i) => [...V.ort[i].p, ...V.ort[i].p]))); }
+  const ringe = (p, V = M) => (p.vonHand ? p.umriss.map((r) => { const q = FORM.glatt(r.map(V.hin)); return [...q, q[0]].map(V.her); }) : p.umriss);
   // Nummer sitzt auf der roten Linie, möglichst weit weg von Hausnummern
-  function markenpunkt(r) {
-    const m = r.map(M.hin), k = FORM.kasten(m), nah = M.nummern.filter((q) => q.r < 2 && q.p[0] > k[0] - 30 && q.p[0] < k[2] + 30 && q.p[1] > k[1] - 30 && q.p[1] < k[3] + 30); let best = null;
+  function markenpunkt(r, V = M) {
+    const m = r.map(V.hin), k = FORM.kasten(m), nah = V.nummern.filter((q) => q.r < 2 && q.p[0] > k[0] - 30 && q.p[0] < k[2] + 30 && q.p[1] > k[1] - 30 && q.p[1] < k[3] + 30); let best = null;
     const l = [...m, m[0]], n = Math.max(12, Math.min(140, Math.round(FORM.laenge(l) / 5)));
     for (let i = 0; i < n; i++) { const q = aufLinie(l, i / n); let d = 45; for (const h of nah) d = Math.min(d, Math.hypot(h.p[0] - q[0], h.p[1] - q[1])); const wert = d + (q[1] - k[1]) / (k[3] - k[1] + 1) * 6; if (!best || wert > best[0]) best = [wert, q]; }
-    return M.her(best[1]);
+    return V.her(best[1]);
   }
   const gerundet = (r) => r.map(M.her).map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]);
 
   // ---------------------------------------------------------------- Stand auf die Karte bringen
   const punkt = (g, eig) => ({ type: 'Feature', properties: eig || {}, geometry: { type: 'Point', coordinates: g } });
   // Straßenlinien, soweit die Häuser links oder rechts dazugehören
-  function streifen(ist) {
+  function streifen(ist, K = D) {
     const aus = [];
-    for (const q of D.strecken) for (let i = 0, j; i < q.t.length; i = j) {
+    for (const q of K.strecken) for (let i = 0, j; i < q.t.length; i = j) {
       const art = (t) => (ist(t[1]) ? 1 : 0) + (ist(t[2]) ? 2 : 0), a = art(q.t[i]); for (j = i + 1; j < q.t.length && art(q.t[j]) === a;) j++;
       if (a) aus.push({ type: 'Feature', properties: { o: [0, -1, 1, 0][a], ...(q.n ? { n: 1 } : {}) }, geometry: { type: 'LineString', coordinates: q.c.slice(q.t[i][0], (j < q.t.length ? q.t[j][0] : q.c.length - 1) + 1) } });
     }
     return aus;
   }
-  const hakenOrte = new Map(), hausStand = [];
-  function hakenort(a) {                                                 // Mitte des längsten Straßenstücks, bei nur einer Seite dorthin gerückt
-    const s = a.id + a.e.length + a.e[0].k + a.e[a.e.length - 1].k; if (hakenOrte.has(s)) return hakenOrte.get(s); const meine = new Set(a.e.map((e) => e.i)); let best = null, p;
-    for (const f of streifen((i) => meine.has(i))) { const l = f.geometry.coordinates.map(M.hin), L = FORM.laenge(l) / (f.properties.n ? 3 : 1); if (!best || L > best.L) best = { l, L, o: f.properties.o }; }
-    if (best) { p = aufLinie(best.l, .5); if (best.o) { const u = aufLinie(best.l, .47), v = aufLinie(best.l, .53), d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; p = [p[0] + (v[1] - u[1]) / d * 7 * best.o, p[1] - (v[0] - u[0]) / d * 7 * best.o]; } } else p = a.e.reduce((q, e) => [q[0] + M.ort[e.i].p[0] / a.e.length, q[1] + M.ort[e.i].p[1] / a.e.length], [0, 0]);
-    hakenOrte.set(s, M.her(p)); return hakenOrte.get(s);
+  const hausStand = [];
+  function hakenort(a, K = D, V = M) {                                   // Mitte des längsten Straßenstücks, bei nur einer Seite dorthin gerückt
+    const s = a.id + a.e.length + a.e[0].k + a.e[a.e.length - 1].k; if (V.orte.has(s)) return V.orte.get(s); const meine = new Set(a.e.map((e) => e.i)); let best = null, p;
+    for (const f of streifen((i) => meine.has(i), K)) { const l = f.geometry.coordinates.map(V.hin), L = FORM.laenge(l) / (f.properties.n ? 3 : 1); if (!best || L > best.L) best = { l, L, o: f.properties.o }; }
+    if (best) { p = aufLinie(best.l, .5); if (best.o) { const u = aufLinie(best.l, .47), v = aufLinie(best.l, .53), d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; p = [p[0] + (v[1] - u[1]) / d * 7 * best.o, p[1] - (v[0] - u[0]) / d * 7 * best.o]; } } else p = a.e.reduce((q, e) => [q[0] + V.ort[e.i].p[0] / a.e.length, q[1] + V.ort[e.i].p[1] / a.e.length], [0, 0]);
+    V.orte.set(s, V.her(p)); return V.orte.get(s);
+  }
+  const haken = (ab, K = D, V = M) => ab.filter((a) => a.ganz).map((a) => punkt(hakenort(a, K, V)));
+  // Gelbe Schilder an angefangenen Abschnitten; z: Stand, nur: welche Kanten
+  const schilder = (ab, z, V = M, nur = () => true) => ab.filter((a) => a.nf && !a.ganz).flatMap((a) => GS.kanten(a, z)).filter(nur).map((k) => { const t = 'bis ' + k.e.n; if (!map.hasImage(t)) map.addImage(t, schild(t), { pixelRatio: 3 }); return punkt(V.ort[k.e.i].g, { bild: t }); });
+  // Problemstellen: rote Umrisse und Nummern. alt: wird gerade neu eingekreist, deshalb blass und ohne Nummer; eig: kommt an jede Nummer
+  function stellen(l, V = M, alt = null, eig = {}) {
+    const fl = [], pk = [], gross = (q) => { const k = FORM.kasten(q); return (k[2] - k[0]) * (k[3] - k[1]); };
+    for (const p of l) {
+      if (p.weg) continue; const r = ringe(p, V), erster = r.reduce((a, q) => (!a || gross(q) > gross(a) ? q : a), null); if (!map.hasImage('nr-' + p.nr)) map.addImage('nr-' + p.nr, kreis(String(p.nr), FARBE.rot), { pixelRatio: 3 });
+      for (const q of r) { fl.push({ type: 'Feature', properties: alt === p.s ? { alt: 1 } : {}, geometry: { type: 'Polygon', coordinates: [q] } }); if (alt !== p.s) pk.push(punkt(markenpunkt(q, V), { nr: p.nr, s: p.s, ...eig, ...(q === erster ? {} : { w: 1 }) })); }
+    }
+    return [...fl, ...pk];
   }
   // Kopfzeile: der offene Bezirk oder, weit genug herausgezoomt, alle zusammen (uebersicht.js)
   function kopf(f = GS.fortschritt(D, stand)) {
-    const u = ueb && ueb.an() && ueb.kopf(); $('bezirk').textContent = u ? u.titel : D.name + (zugesperrt() ? ' · gesperrt' : darf() ? '' : ' · nur lesen'); $('k-marker').hidden = !!u || !darf();
+    const u = ueb && ueb.an() && ueb.kopf(); $('bezirk').textContent = u ? u.titel : D.name + (zugesperrt() ? ' · gesperrt' : darf() ? '' : ' · nur lesen'); $('k-marker').hidden = !!u || !darf() || !!ueb && ueb.fremd();
     $('stand').textContent = u ? u.text : f.nf ? `✓ ${GS.zahl(f.wf)} von ca. ${GS.zahl(f.w)} Wohneinheiten` : GS.einheitenText(f.w); $('balken').firstElementChild.style.width = (u ? u.prozent : f.ganz ? 100 : GS.prozent(f.wf, f.w)) + '%';
   }
-  const hierIn = (t) => (ueb && ueb.an() ? `${t} in ${D.name}` : t);      // von der Gesamtkarte aus: dazusagen, welcher Bezirk gemeint ist
+  let rot = [];      // wo die roten Nummern des offenen Bezirks stehen
+  const hierIn = (t) => (ueb && (ueb.an() || ueb.fremd()) ? `${t} in ${D.name}` : t);      // von der Gesamtkarte oder einem anderen Bezirk aus: dazusagen, welcher Bezirk gemeint ist
   function malen() {
     const f = GS.fortschritt(D, stand); AB = GS.abschnitte(D, stand); for (const a of AB) for (const e of a.e) zuAb[e.i] = a; if (verlauf) verlauf.veraltet();
     kopf(f); if (ueb && ueb.an()) ueb.male(); P = GS.probleme(D, stand); if (!map || !map.getSource('haken')) return;
     const z = (modus && modus.probe) || stand, ab = z === stand ? AB : GS.abschnitte(D, z), da = D.e.map((e) => GS.da(z, e));      // probe: Vorschau, noch nicht gespeichert
     D.haeuser.features.forEach((h, i) => { const e = h.properties.e; if (!e) return; const n = e.filter((q) => da[q]).length, neu = n === e.length ? 2 : n ? 1 : 0; if ((hausStand[i] || 0) !== neu) { hausStand[i] = neu; map.setFeatureState({ source: 'haeuser', id: i }, { f: neu }); } });
-    map.getSource('gruen').setData(sammlung(streifen((i) => da[i]))); map.getSource('haken').setData(sammlung(ab.filter((a) => a.ganz).map((a) => punkt(hakenort(a)))));
-    map.getSource('bis').setData(sammlung(ab.filter((a) => a.nf && !a.ganz).flatMap((a) => GS.kanten(a, z)).filter((k) => z === stand || !modus.wisch || GS.da(stand, k.e)).map((k) => { const t = 'bis ' + k.e.n; if (!map.hasImage(t)) map.addImage(t, schild(t), { pixelRatio: 3 }); return punkt(M.ort[k.e.i].g, { bild: t }); })));
-    const fl = [], pk = [];
-    for (const p of P) {
-      if (p.weg) continue; const alt = modus && modus.art === 'malen' && modus.s === p.s, r = ringe(p); if (!map.hasImage('nr-' + p.nr)) map.addImage('nr-' + p.nr, kreis(String(p.nr), FARBE.rot), { pixelRatio: 3 });
-      const gross = (q) => { const k = FORM.kasten(q); return (k[2] - k[0]) * (k[3] - k[1]); }, erster = r.reduce((a, q) => (!a || gross(q) > gross(a) ? q : a), null);
-      for (const q of r) { fl.push({ type: 'Feature', properties: alt ? { alt: 1 } : {}, geometry: { type: 'Polygon', coordinates: [q] } }); if (!alt) pk.push(punkt(markenpunkt(q), { nr: p.nr, s: p.s, ...(q === erster ? {} : { w: 1 }) })); }
-    }
-    map.getSource('probleme').setData(sammlung([...fl, ...pk]));
+    map.getSource('gruen').setData(sammlung(streifen((i) => da[i]))); map.getSource('haken').setData(sammlung(haken(ab)));
+    map.getSource('bis').setData(sammlung(schilder(ab, z, M, (k) => z === stand || !modus.wisch || GS.da(stand, k.e)))); { const l = stellen(P, M, modus && modus.art === 'malen' ? modus.s : null); rot = l.filter((f) => f.properties.nr !== undefined).map((f) => f.geometry.coordinates); map.getSource('probleme').setData(sammlung(l)); }
   }
-  function waehle(l) {                                                   // l: Hausnummern (Einheiten), blau hervorheben
+  function waehle(l, K = D, V = M) {                                     // l: Hausnummern (Einheiten), blau hervorheben
     auswahl = l && l.length ? new Set(l.map((e) => e.i)) : null; if (!map || !map.getSource('haken')) return;
-    map.getSource('wahl').setData(auswahl ? sammlung(streifen((i) => auswahl.has(i))) : LEER); map.setFilter('wahl-haeuser', ['in', ['id'], ['literal', auswahl ? [...new Set(M.haeuser.filter((h) => h.e.some((i) => auswahl.has(i))).map((h) => h.i))] : []]]);
+    map.getSource('wahl').setData(auswahl ? sammlung(streifen((i) => auswahl.has(i), K)) : LEER); map.setFilter('wahl-haeuser', ['in', ['id'], ['literal', auswahl ? [...new Set(V.haeuser.filter((h) => h.e.some((i) => auswahl.has(i))).map((h) => h.i))] : []]]);
   }
   // Ausschnitt so legen, dass das Gewählte neben oder über dem Blatt zu sehen ist
-  function hin(k, zoom = 18, immer = false) {
-    const p = polster(k), c = map.getContainer(), so = [map.project(M.her([k[0], k[3]])), map.project(M.her([k[2], k[1]]))];
+  function hin(k, zoom = 18, immer = false, V = M) {
+    const p = polster(k), c = map.getContainer(), so = [map.project(V.her([k[0], k[3]])), map.project(V.her([k[2], k[1]]))];
     const sichtbar = so[0].x >= p.left - 12 && so[0].y >= p.top - 12 && so[1].x <= c.clientWidth - p.right + 12 && so[1].y <= c.clientHeight - p.bottom + 12, gross = Math.max(so[1].x - so[0].x, so[1].y - so[0].y);
     if (!immer && sichtbar && gross > 60) return;
-    map.fitBounds([M.her([k[0], k[1]]), M.her([k[2], k[3]])], { padding: p, maxZoom: zoom, duration: 600 });
+    map.fitBounds([V.her([k[0], k[1]]), V.her([k[2], k[3]])], { padding: p, maxZoom: zoom, duration: 600 });
   }
 
   // ---------------------------------------------------------------- Straße / Abschnitt
@@ -276,15 +288,20 @@
     if (offen === 'liste') liste_(); else zu(); melde(text, ['Rückgängig', z]);
   }
   const gross = (t) => t[0].toUpperCase() + t.slice(1);
+  // Was von einem Abschnitt erledigt ist, in einem Satz; z: Stand seines Bezirks
+  function standSatz(a, z) {
+    const von = wer(a.wer), rest = a.e.filter((e) => !GS.da(z, e)); if (a.ganz) return von ? `✓ Erledigt von ${von}, ${a.wer.length > 1 ? 'zuletzt ' : ''}${GS.wann(a.zeit)}` : `✓ Erledigt am ${GS.zeit(a.zeit)}`;
+    const k = GS.kantenText(a, z); return '✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`, rest.length < 4 && 'noch offen: ' + hausliste(rest)].filter(Boolean).join(', ') || 'Teilweise erledigt') + (von ? `, von ${von}, ${GS.wann(a.zeit)}` : '');
+  }
   const ganzeStrasse = (name) => (/(straße|weg|gasse|platz|gässle)$/i.test(name) ? name : 'Straße ' + name);
   // w: haus = angetippte Hausnummer, adresse = gesuchte Adresse, still = nur auffrischen
   function abschnittBlatt(id, w = {}) {
-    const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const name = a.s, inhalt = [], eine = a.strassen.length === 1, str = eine ? D.e.filter((e) => e.s === name) : [], rest = offene(a.e), haus = w.haus && a.e.includes(w.haus) ? w.haus : null, von = wer(a.wer); waehle(a.e);
+    const a = AB.find((q) => q.id === id); if (!a) { zu(); return; } const name = a.s, inhalt = [], eine = a.strassen.length === 1, str = eine ? D.e.filter((e) => e.s === name) : [], rest = offene(a.e), haus = w.haus && a.e.includes(w.haus) ? w.haus : null; waehle(a.e);
     if (w.adresse) inhalt.push(satz(`Haus Nr. ${w.adresse}${haus ? ' · ' + GS.einheitenText(haus.w) : ''}`, 'fett')); inhalt.push(leise(`${w.adresse ? 'Abschnitt ' : ''}${GS.nummern(D, a)} · ${GS.einheitenText(a.w)}`));
-    if (a.ganz) inhalt.push(satz(von ? `✓ Erledigt von ${von}, ${a.wer.length > 1 ? 'zuletzt ' : ''}${GS.wann(a.zeit)}` : `✓ Erledigt am ${GS.zeit(a.zeit)}`, 'fertig'), darf() ? taste('rand', 'Doch noch offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null);
+    if (a.ganz) inhalt.push(satz(standSatz(a, stand), 'fertig'), darf() ? taste('rand', 'Doch noch offen', () => abhaken(a.e, 0, `${name} ist wieder offen`)) : null);
     else {
       if (!a.nf) inhalt.push(verlauf.wiederOffen(a.e));
-      if (a.nf) { const k = GS.kantenText(a, stand); inhalt.push(satz('✓ ' + ([k && gross(k) + ' erledigt', a.w && `${GS.zahl(a.wf)} von ${GS.zahl(a.w)} Wohneinheiten`, rest.length < 4 && 'noch offen: ' + hausliste(rest)].filter(Boolean).join(', ') || 'Teilweise erledigt') + (von ? `, von ${von}, ${GS.wann(a.zeit)}` : ''), 'fertig')); }
+      if (a.nf) inhalt.push(satz(standSatz(a, stand), 'fertig'));
       if (darf()) inhalt.push(taste('gruen', a.nf ? '✓ Der Rest ist auch erledigt' : eine && str.length === a.e.length ? '✓ Erledigt' : '✓ Dieser Abschnitt ist erledigt', () => abhaken(rest, 1, `${name} erledigt`)));
     }
     const marke = haus && GS.kanten(a, stand).some((k) => k.e === haus);                  // steht hier schon das gelbe Schild?
@@ -296,7 +313,7 @@
     blatt(name, inhalt, { art: 'abschnitt', still: w.still, neu: () => { const b = zuAb[(haus || a.e[0]).i]; abschnittBlatt(b.id, { ...w, still: true }); } }); if (!w.still) hin(kastenVon(indizes(a.e)), 17.4);
   }
   const hausliste = (l) => { const s = [...new Set(l.map((e) => e.s))]; return s.map((x) => (s.length > 1 ? x + ' ' : '') + 'Nr.\u00a0' + l.filter((e) => e.s === x).map((e) => e.n).join(', ')).join(', '); };
-  const stelleKnopf = (p) => el('button', { type: 'button', className: 'stelle', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, 'Problemstelle ' + p.name), el('br'), el('span', { className: 'leise' }, p.kommentare.length || p.hinweis ? 'Hinweise lesen' : 'Noch kein Hinweis')));
+  const stelleKnopf = (p, tun = () => problemBlatt(p.s)) => el('button', { type: 'button', className: 'stelle', onclick: tun }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, 'Problemstelle ' + p.name), el('br'), el('span', { className: 'leise' }, p.kommentare.length || p.hinweis ? 'Hinweise lesen' : 'Noch kein Hinweis')));
   const zeile = (titel, klein, tun, haken) => el('li', {}, el('button', { type: 'button', onclick: tun }, el('span', {}, el('b', {}, titel), el('small', {}, klein))), !haken || !(darf() || haken.nf) ? null : darf() ? el('button', { type: 'button', className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), 'aria-pressed': String(!!haken.ganz), 'aria-label': `${haken.name} erledigt`, onclick: haken.tun }, el('i', {}, '✓'))
     : el('span', { className: 'haken ' + (haken.ganz ? 'ganz' : haken.nf ? 'halb' : ''), role: 'img', 'aria-label': `${haken.name}: ${haken.ganz ? 'erledigt' : haken.nf ? 'teilweise erledigt' : 'offen'}` }, el('i', {}, '✓')));
   const standText = (q) => (q.ganz ? `${GS.einheitenText(q.w)}, erledigt` : q.nf ? `${GS.zahl(q.wf)} von ${GS.einheitenText(q.w).replace('keine Wohneinheiten bekannt', '0 Wohneinheiten')} erledigt` : GS.einheitenText(q.w));
@@ -404,7 +421,7 @@
     const fertig = () => { const w = stapel.reduce((s, q) => s + q.w, 0); modusEnde();      // nur die eigenen Striche, nicht was andere im Team gleichzeitig abhaken
        seiteWeg(); if (w > 0) melde(`Erledigt: ${GS.einheitenText(w)} dazu`); };
     modusAn({ art: 'marker', klasse: 'marker', titel: 'Marker', wisch, aus: () => { if (S) schluss(); map.off('zoomend', amZoom); },
-      tippt: (o) => { const t = treffer(o); if (t && !t.strasse) { const e = D.e[t.e]; if (neu([e]).length) strichGilt([e], `${e.s} Nr. ${e.n}`); else sag(`${e.s} Nr. ${e.n}`, weg ? 'Ist schon offen.' : 'Ist schon erledigt. Zum Wegnehmen den Radierer nehmen.'); } else if (t) sag(weg ? 'Radierer' : 'Marker', 'Nicht tippen, sondern die Straße entlangwischen.'); } });
+      tippt: (o) => { const t = treffer(o); if (t && !t.strasse) { const e = D.e[t.e]; if (neu([e]).length) strichGilt([e], `${e.s} Nr. ${e.n}`); else sag(`${e.s} Nr. ${e.n}`, weg ? 'Ist schon offen.' : 'Ist schon erledigt. Zum Wegnehmen den Radierer nehmen.'); } else if (t) sag(weg ? 'Radierer' : 'Marker', 'Nicht tippen, sondern die Straße entlangwischen.'); else { const n = ueb && ueb.treffer(o); if (n) sag(n.name, `Diese Straße gehört nicht zu ${D.name}, hier lässt sich nichts markieren.`); } } });
     let war = nah(); const amZoom = () => { if (S || war === nah()) return; war = nah(); ruhig(); }; map.on('zoomend', amZoom); tasten(); ruhig();
     if (map.getZoom() < 16.4) { const c = map.getCenter(), g = ort.pos && ort.drin ? ort.pos : MARKER.naechste(NETZ, M.hin([c.lng, c.lat])).p; map.easeTo({ center: ort.pos && ort.drin ? g : M.her(g), zoom: 17, duration: 700 }); }
   }
@@ -451,13 +468,14 @@
     waehle(null); const da = P.filter((p) => !p.weg), weg = P.filter((p) => p.weg), z = (p) => el('li', { className: p.weg ? 'weg' : '' }, el('button', { type: 'button', onclick: () => problemBlatt(p.s) }, el('span', { className: 'nr' }, String(p.nr)), el('span', {}, el('b', {}, p.name), el('small', {}, p.weg ? 'entfernt' : p.kommentare.length ? p.kommentare[p.kommentare.length - 1].text.slice(0, 60) : p.hinweis || 'Noch kein Hinweis'))));
     blatt(hierIn('Problemstellen'), [el('ul', { className: 'liste' }, da.map(z)), darf() ? taste('rot', 'Neue Problemstelle einkreisen', () => malModus(null)) : null, weg.length ? el('h3', {}, 'Entfernt') : null, weg.length ? el('ul', { className: 'liste' }, weg.map(z)) : null], { hoch: true, art: 'probleme', still, neu: () => problemListe(true) });
   }
+  const wort = (k, ...dazu) => el('div', { className: 'wort' }, el('p', {}, k.text, el('small', {}, wer([k.wer]) ? `${wer([k.wer])}, ${GS.wann(k.t)}` : GS.zeit(k.t))), ...dazu);
   const teilHinweis = () => (gemeinsam() ? 'Gespeichert, die anderen sehen es gleich.' : 'Gespeichert.');
   function problemBlatt(s, schreiben, still) {
     const p = problem(s); if (!p) { zu(); return; } waehle(null); const i = [], neu = () => problemBlatt(s, null, true), aendern = (f) => { const z = tat(() => f(eintrag(s))); return () => { z(); if (problem(s)) problemBlatt(s); else zu(); }; };
     if (p.weg) i.push(satz(`Diese Problemstelle ist entfernt${verlauf.entferntVon(s)}.`), !darf() ? null : taste('rand', 'Wieder einblenden', () => { aendern((x) => { x.w = [0, GS.neueZeit(x.w)]; }); problemBlatt(s); }));
     else {
       if (p.hinweis) i.push(satz(p.hinweis));
-      for (const k of p.kommentare) i.push(el('div', { className: 'wort' }, el('p', {}, k.text, el('small', {}, wer([k.wer]) ? `${wer([k.wer])}, ${GS.wann(k.t)}` : GS.zeit(k.t))), !darf() ? null : el('button', { type: 'button', 'aria-label': 'Kommentar löschen', onclick: () => { const z = aendern((x) => { x.k[k.id] = [x.k[k.id][0], '', 1]; }); problemBlatt(s); melde('Kommentar gelöscht', ['Rückgängig', z]); } }, 'Löschen')));
+      for (const k of p.kommentare) i.push(wort(k, !darf() ? null : el('button', { type: 'button', 'aria-label': 'Kommentar löschen', onclick: () => { const z = aendern((x) => { x.k[k.id] = [x.k[k.id][0], '', 1]; }); problemBlatt(s); melde('Kommentar gelöscht', ['Rückgängig', z]); } }, 'Löschen')));
       if (!p.hinweis && !p.kommentare.length && !schreiben) i.push(leise(darf() ? 'Noch kein Hinweis. Was müssen die Kameraden hier wissen?' : 'Noch kein Hinweis.'));
       if (schreiben && darf()) {
         const feld = el('textarea', { maxLength: 500, placeholder: 'Zum Beispiel: Wendeplatte zugeparkt, zu Fuß laufen', 'aria-label': 'Kommentar' }), name = schreiben === 'neu' ? el('input', { type: 'text', maxLength: 50, value: p.name, 'aria-label': 'Name der Problemstelle' }) : null;
@@ -487,7 +505,7 @@
     };
     modusAn({ art: 'malen', s, klasse: 'rot', finger: true, titel: p ? `${p.name} neu einkreisen` : 'Neue Problemstelle einkreisen', zurueck: () => { if (s) problemBlatt(s); },
       zuKlein: () => malText('Das war zu klein. Bitte einmal ganz um die Stelle herumfahren.'),
-      strich: (r) => { teile = teile.filter((t) => !t.strich.some((q) => FORM.innen(q, r)) && !r.some((q) => FORM.innen(q, t.strich))); teile.push({ strich: r, formen: FORM.formen(r, M.gebaeude, M.wege), i: 0 }); zeige(); } });
+      strich: (r) => { teile = teile.filter((t) => !t.strich.some((q) => FORM.innen(q, r)) && !r.some((q) => FORM.innen(q, t.strich))); const u = ueb ? ueb.umfeld(r, M) : { gebaeude: [], wege: [] }; teile.push({ strich: r, formen: FORM.formen(r, [...M.gebaeude, ...u.gebaeude], [...M.wege, ...u.wege]), i: 0 }); zeige(); } });
     zeige(); if (p) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6, true); else if (map.getZoom() < 15.5) malText('Erst mit zwei Fingern heranzoomen, dann mit einem Finger einmal drumherum fahren.');
   }
 
@@ -605,7 +623,7 @@
       namenLoeschen: () => sicher('Namen und Verlauf löschen?', 'Entfernt bei allen, wer wann was erledigt, geöffnet oder geändert hat. Häkchen, Kommentare und die letzte Uhrzeit bleiben. Gedacht für das Ende der Aktion; rückgängig machen lässt es sich nicht.', 'Ja, löschen', async (e) => { const k = e.target; k.disabled = true; try { await verlauf.leeren(); } catch (x) { k.disabled = false; melde(netzfehler); return; } tat(() => { GS.ohneNamen(stand); }, { ohne: true }); zu(); melde('Namen und Verlauf sind gelöscht.'); }) });
   }
   function verlaufAn() {
-    verlauf = VERLAUF({ D, BEZIRK, el, taste, satz, leise, blatt, zu, melde, waehle, merke, tat, darf, frischen, problemBlatt, problem, hierIn, art: () => art, stand: () => stand, verein: () => verein, chef: () => art === 'eigen' || verein.leitet(BEZIRK), imModus: () => !!modus, treffer: (o, weit) => treffer(o, null, weit),
+    verlauf = VERLAUF({ D, BEZIRK, el, taste, satz, leise, blatt, zu, melde, waehle, merke, tat, darf, frischen, problemBlatt, problem, hierIn, art: () => art, stand: () => stand, verein: () => verein, chef: () => art === 'eigen' || verein.leitet(BEZIRK), imModus: () => !!modus, treffer: (o, weit) => (ueb && ueb.an() ? null : treffer(o, null, weit)), nebenan: (o, hoechstens, weit) => { const t = ueb && !ueb.an() ? ueb.treffer(o, hoechstens, weit) : null; return t && (ueb.schild(t) || []); },
       zeigeHaeuser: (l) => { if (l.length) hin(kastenVon(l), 17.4); }, zeigeProblem: (s) => { const p = problem(s); if (p && p.umriss.length) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6); } });
   }
   const netzfehler = 'Das braucht gerade Internet. Bitte gleich noch einmal versuchen.';
@@ -656,7 +674,12 @@
   }
 
   // ---------------------------------------------------------------- Bezirk wechseln
-  const oeffne = (b) => { if (window.PROBE) { PROBE.oeffne(b); return; } location.href = location.pathname + '?b=' + b; }, datenVon = (b) => new URL(`daten/bezirk-${b}.json`, location.href).href, liegtHier = async (b) => { try { return !!(await caches.match(datenVon(b))); } catch (e) { return false; } };
+  // hier: aus der Nähe geöffnet, dann bleibt der Ausschnitt stehen, und hier.e („Straße|Nr“) ist gleich wieder angetippt (BLICK, gilt einmal)
+  const BLICK = 'gelbe-saecke/blick', oeffne = (b, hier) => {
+    if (hier) try { const c = map.getCenter(); sessionStorage.setItem(BLICK, JSON.stringify({ b, c: [c.lng, c.lat], z: map.getZoom(), e: hier.e })); } catch (e) { /* dann öffnet sich der ganze Bezirk */ }
+    if (window.PROBE) { PROBE.oeffne(b); return; } location.href = location.pathname + '?b=' + b;
+  }, blickVon = () => { try { const j = JSON.parse(sessionStorage.getItem(BLICK)); sessionStorage.removeItem(BLICK); return j && j.b === BEZIRK && [...j.c, j.z].every(Number.isFinite) ? j : null; } catch (e) { return null; } }, 
+    datenVon = (b) => new URL(`daten/bezirk-${b}.json`, location.href).href, liegtHier = async (b) => { try { return !!(await caches.match(datenVon(b))); } catch (e) { return false; } };
   // erstes: wer die Karte ohne Bezirk in der Adresse zum ersten Mal öffnet, sucht ihn zuerst aus
   function bezirkBlatt(erstes) {
     waehle(null); const ohneNetz = navigator.onLine === false, reihe = (b) => {
@@ -670,7 +693,7 @@
   function infoBlatt(erstes) {
     const linie = (svg, t) => { const d = el('div', { className: 'zeichen' }); const s = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 24">${svg}</svg>`, 'image/svg+xml').documentElement; d.append(document.importNode(s, true), el('span', {}, t)); return d; };
     const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t);
-    const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<rect x="10" y="0" width="26" height="24" rx="5" fill="#ffd400"/><g transform="translate(12.5 1.7) scale(.86)" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20.5h11" stroke-width="3"/><path d="M8.5 16.5 6 14l9.5-10.5 5 5L10 18H6.5zM12.5 7l5 5"/></g>', '„Marker“: erledigte Straßen mit dem Finger nachfahren, so weit Ihr gekommen seid.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Bezirksgrenze. Blass: Nachbarbezirk.'), verein ? linie(`<path transform="translate(11)" d="${LEUTE}" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>`, '„Team“: Alle im Team haben denselben Stand. Dort ist auch die Karte zum Ausdrucken.') : null,
+    const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<rect x="10" y="0" width="26" height="24" rx="5" fill="#ffd400"/><g transform="translate(12.5 1.7) scale(.86)" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20.5h11" stroke-width="3"/><path d="M8.5 16.5 6 14l9.5-10.5 5 5L10 18H6.5zM12.5 7l5 5"/></g>', '„Marker“: erledigte Straßen mit dem Finger nachfahren, so weit Ihr gekommen seid.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Grenze des offenen Bezirks. Ansehen kannst Du alle Bezirke, abhaken nur im offenen.'), verein ? linie(`<path transform="translate(11)" d="${LEUTE}" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>`, '„Team“: Alle im Team haben denselben Stand. Dort ist auch die Karte zum Ausdrucken.') : null,
       linie('<path transform="translate(11)" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3.2 2" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>', '„Verlauf“: wer wann was erledigt oder entfernt hat, mit einer Taste zum Wiederherstellen.')];
     if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe.filter((_, i) => i !== 2 && i !== 6), leise('Testversion. Dein Standort bleibt immer auf Deinem Handy.'), taste('blau', 'Los geht’s', () => zu())], { art: 'start' }); merke(ERSTER, '1'); return; }
     const datum = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), aufnahme = D.luftbild ? `, aufgenommen am ${D.luftbild.map(datum).join(' und ')}` : '';
@@ -686,15 +709,18 @@
   // ---------------------------------------------------------------- Los
   function tippen(e) {
     if (!modus && ueb && ueb.an()) { if (!ueb.tippe(e.lngLat)) zu(); return; }
-    if (modus) { if (!modus.finger && modus.tippt && !gewischt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere'] }); nadelWeg();
-    if (m.length) { problemBlatt(m[0].properties.s); return; }
-    const t = treffer(e.lngLat); if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
-    const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) problemBlatt(p.s); else if (!ueb || !ueb.tippe(e.lngLat)) zu();
+    if (modus) { if (!modus.finger && modus.tippt && !gewischt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere', 'f-marken', 'f-marken-weitere'] }); nadelWeg();
+    if (m.length) { const { s, b: i } = m[0].properties; if (i === undefined) problemBlatt(s); else ueb.stelle({ b: i, s }); return; }
+    const t = treffer(e.lngLat), n = ueb && ueb.treffer(e.lngLat, t ? t.d : Infinity); if (n) { ueb.strasse(n); return; }      // näher dran: ein Haus oder eine Straße in einem anderen Bezirk
+    if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
+    const q = M.hin([e.lngLat.lng, e.lngLat.lat]), p = P.find((x) => !x.weg && ringe(x).some((r) => FORM.innen(q, r.map(M.hin)))); if (p) { problemBlatt(p.s); return; }
+    const f = ueb && ueb.problemBei(e.lngLat); if (f) ueb.stelle(f); else if (!ueb || !ueb.tippe(e.lngLat)) zu();
   }
   // Gesamtkarte und Nachbarn kommen nach, wenn die Karte schon bedienbar ist; fehlen ihre Daten (kein Netz), bleibt alles wie ohne sie
   function gesamtkarte() {
     if (!window.UEBERSICHT) return;
-    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), el, taste, satz, leise, blatt, zu, oeffne, kopf: () => kopf(), polster: ([w, s, o, n]) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14) })
+    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !!verein && verein.darf(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
+      vermessen, streifen, haken, schilder, stellen, nummern: () => rot, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n]) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14) })
       .then((u) => { ueb = u; if (luft) ansicht(true); document.body.dataset.uebersicht = '1'; }).catch((e) => console.warn('Gesamtkarte', e));
   }
   async function los() {
@@ -703,15 +729,16 @@
     const frisch = !drinnen(); if (frisch) await tor(); reingelassen();
     const r = await fetch(`daten/bezirk-${BEZIRK}.json?f=${KENNUNG}`); if (!r.ok) throw new Error('Daten'); D = await r.json(); if (D.fassung !== FASSUNG) throw new Error('Fassung');
     if (!/[?&]b=/.test(location.search) && !window.PROBE) history.replaceState(history.state, '', location.pathname + '?b=' + BEZIRK + location.hash); const neuHier = !gemerkt && !WUNSCH && !merke(ERSTER); if (!neuHier) merke(ZULETZT, BEZIRK);      // Lesezeichen und Symbol auf dem Home-Bildschirm öffnen so immer diesen Bezirk
-    M = vermessen(); art = artJetzt(); stand = laden(); verlaufAn(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
+    M = vermessen(D); art = artJetzt(); stand = laden(); verlaufAn(); if (history.state && history.state.blatt) history.replaceState(null, ''); document.title = `Gelbe Säcke, ${D.name}`; $('bezirk').textContent = D.name; malen();
     if (document.fonts) await warte(Promise.all(['500 20px "Karte Medium"', '600 20px "Karte Semibold"', '700 20px "Karte Bold"', '500 20px "Karte Medium Italic"'].map((f) => document.fonts.load(f, 'Aß1'))), 4000);
-    const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s);
-    map = new maplibregl.Map({ container: 'karte', style: stil(), bounds: [[w2, s2], [o2, n2]], fitBoundsOptions: { padding: polster([...M.hin([w2, s2]), ...M.hin([o2, n2])], 14) }, maxBounds: [[w - dx, s - dy], [o + dx, n + dy]], maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150, locale: {} });
+    const [w, s, o, n] = D.rahmen, [w2, s2, o2, n2] = D.bezirk, dx = (o - w), dy = (n - s), blick = blickVon();
+    map = new maplibregl.Map({ container: 'karte', style: stil(), ...(blick ? { center: blick.c, zoom: blick.z } : { bounds: [[w2, s2], [o2, n2]], fitBoundsOptions: { padding: polster([...M.hin([w2, s2]), ...M.hin([o2, n2])], 14) } }), maxBounds: [[w - dx, s - dy], [o + dx, n + dy]], maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150, locale: {} });
     window.karte = map; map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.setMinZoom(11.5);
     await new Promise((ok, nein) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) nein(e.error); }); setTimeout(ok, 20000); });
     map.addImage('haken', kreis('✓', FARBE.gruen), { pixelRatio: 3 }); malen(); malGesten(); map.on('click', tippen); map.on('dragstart', () => { if (ort.folgt) { ort.folgt = false; ortKnopf(); } });
     verlauf.schweben(map); luftbildAn(); gesamtkarte(); $('laden').remove(); document.body.dataset.fertig = '1'; vereinStart(); teamZeichen();
     if (ausAdresse()) { /* der Link geht vor */ } else if (frisch) verein.begruesse(); else if (!merke(ERSTER)) { if (neuHier) bezirkBlatt(true); else infoBlatt(true); } if (verein) verein.start(); gleichMelden(); if (feedback) feedback.weiter();
+    const e = blick && D.nach.get(blick.e); if (e !== undefined && e !== null && $('blatt').hidden) abschnittBlatt(zuAb[e].id, { haus: D.e[e] });
   }
   $('k-zu').onclick = () => zu(); $('k-bezirk').onclick = () => (offen === 'bezirk' ? zu() : bezirkBlatt()); $('k-info').onclick = $('quelle').onclick = () => infoBlatt(); $('k-strassen').onclick = strassenBlatt; $('k-probleme').onclick = () => problemListe(); $('k-verlauf').onclick = () => verlauf.reiter(); $('k-team').onclick = () => verein.reiter(); $('k-marker').onclick = markerModus;
   // Tastatur offen: So viel Platz unter dem Blatt lassen, dass sich jedes Feld und jede Taste darüberschieben lässt

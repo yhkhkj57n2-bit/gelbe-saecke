@@ -225,8 +225,13 @@
     function schweben(map) {
       const d = document.getElementById('schwebe'), feld = map.getCanvasContainer(); let warte = 0; const weg = () => { clearTimeout(warte); d.hidden = true; };
       const zeige = (x, y) => {
-        const t = H.imModus() ? null : H.treffer(map.unproject([x, y]), 10), q = t && alles().letzter.get(t.e); if (!q) { weg(); return; } const e = D.e[t.e], v = q.a ? '' : vorher({ ...q, e: [t.e], teile: [q], vor: new Map(q.vor.has(t.e) ? [[t.e, q.vor.get(t.e)]] : []) });
-        d.replaceChildren(el('b', {}, t.strasse ? ort(D, q.e.filter((i) => D.e[i].s === e.s)) : `${e.s} ${e.n}`), `${q.a ? (q.r.length ? 'Wiederhergestellt' : 'Erledigt') : 'Wieder offen'}${q.a ? ' ' : ', '}${von(q)}`, ...(v ? [el('br'), el('span', {}, v)] : [])); d.hidden = false;
+        if (H.imModus()) { weg(); return; } const o = map.unproject([x, y]), t = H.treffer(o, 10), n = H.nebenan(o, t ? t.d : Infinity, 10);
+        if (n) { if (!n.length) { weg(); return; } d.replaceChildren(el('b', {}, n[0]), n[1]); }      // in einem anderen Bezirk (stadt.js)
+        else {
+          const q = t && alles().letzter.get(t.e); if (!q) { weg(); return; } const e = D.e[t.e], v = q.a ? '' : vorher({ ...q, e: [t.e], teile: [q], vor: new Map(q.vor.has(t.e) ? [[t.e, q.vor.get(t.e)]] : []) });
+          d.replaceChildren(el('b', {}, t.strasse ? ort(D, q.e.filter((i) => D.e[i].s === e.s)) : `${e.s} ${e.n}`), `${q.a ? (q.r.length ? 'Wiederhergestellt' : 'Erledigt') : 'Wieder offen'}${q.a ? ' ' : ', '}${von(q)}`, ...(v ? [el('br'), el('span', {}, v)] : []));
+        }
+        d.hidden = false;
         const b = d.offsetWidth, h = d.offsetHeight; d.style.left = Math.max(8, Math.min(innerWidth - b - 8, x + 16)) + 'px'; d.style.top = (y + 20 + h > innerHeight - 76 ? y - h - 12 : y + 20) + 'px';
       };
       feld.addEventListener('pointermove', (e) => { clearTimeout(warte); if (e.pointerType !== 'mouse' || e.buttons) { weg(); return; } const { clientX: x, clientY: y } = e; warte = setTimeout(() => zeige(x, y), d.hidden ? 200 : 50); });

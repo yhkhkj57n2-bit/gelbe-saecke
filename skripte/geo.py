@@ -27,11 +27,11 @@ def polys(g): return [q for q in ([g] if g.geom_type=="Polygon" else getattr(g,"
 KLEIN={"shed","garage","garages","carport","roof","allotment_house","greenhouse","hut"}
 HAUPT={"primary","secondary","tertiary","trunk"}; DUENN={"path","footway","steps","cycleway","bridleway"}
 GRUEN={"grass","meadow","park","orchard","vineyard","village_green","garden","allotments","playground"}
-def orte(ll,B_,C):
+def orte(ll,B_,C,arten=("school","cemetery","kindergarten","allotments","industrial","commercial")):
     """Orientierungspunkte, größte zuerst: Schulen, Friedhöfe, große benannte Gebäude; Namen nach der Bezirksdatei gekürzt"""
     o=[]
     for r in load("land_use",ll):
-        if name_(r) and r["class"] in("school","cemetery","kindergarten","allotments","industrial","commercial"): g=P(from_wkb(r["geometry"])); o.append((g.area,name_(r),g))
+        if name_(r) and r["class"] in arten: g=P(from_wkb(r["geometry"])); o.append((g.area,name_(r),g))
     for b in B_:
         if b["name"] and b["g"].area>200 and b["cls"] not in("service","apartments"): o.append((b["g"].area*1.5,b["name"],b["g"]))
     ER=C.get("orte_ersetzen",{}); o=[(ER.get(n,re.sub(r"\s*(\(.*?\)|\d{4}|e\. ?V\.)","",n).strip()),g) for ar,n,g in sorted(o,key=lambda z:-z[0])]
