@@ -84,7 +84,7 @@
   // Linie nur auf einer Straßenseite (o = -1 links, 1 rechts) oder über die ganze Breite (0); auf kleinen Stichwegen (n) schmaler
   const streifenbreit = (m, klein) => { const w = (z) => ['*', ['case', ['has', 'n'], .6, 1], ['case', ['==', ['get', 'o'], 0], z, z / 2]]; return ['interpolate', ['exponential', 2], ['zoom'], 13, w(Math.max(klein, m / 6.33)), 20, w(m / 0.0495)]; };
   const streifenlage = (m, klein) => { const w = (z) => ['*', ['case', ['has', 'n'], .6, 1], ['get', 'o'], z / 4]; return ['interpolate', ['exponential', 2], ['zoom'], 13, w(Math.max(klein, m / 6.33)), 20, w(m / 0.0495)]; };
-  const LEER = { type: 'FeatureCollection', features: [] };
+  const LEER = { type: 'FeatureCollection', features: [] }, AB_NUMMER = 15.7;      // ab dieser Zoomstufe stehen Hausnummern und die roten Nummern der Problemstellen auf der Karte
   const sammlung = (f) => ({ type: 'FeatureCollection', features: f });
   function stil() {
     const [w, s, o, n] = D.rahmen, weit = [[w - 1, s - 1], [o + 1, s - 1], [o + 1, n + 1], [w - 1, n + 1], [w - 1, s - 1]], art = (...a) => ['in', ['get', 'art'], ['literal', a]];
@@ -97,8 +97,8 @@
       { id: v + 'problem-flaeche', type: 'fill', ...aus(v, 'probleme', flaeche), paint: { 'fill-color': FARBE.rot, 'fill-opacity': ['case', ['has', 'alt'], 0, .05] } },
       { id: v + 'problem-hof', type: 'line', ...aus(v, 'probleme', flaeche), layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .75, 'line-width': stufen(13, 4.5, 17, 8, 20, 11) } },
       { id: v + 'problem-linie', type: 'line', ...aus(v, 'probleme', flaeche), layout: { 'line-join': 'round' }, paint: { 'line-color': FARBE.rot, 'line-opacity': ['case', ['has', 'alt'], .35, 1], 'line-width': stufen(13, 2.5, 17, 5, 20, 7) } }];
-    const marken = (v, id, welche, drauf) => ({ id: v + id, type: 'symbol', ...aus(v, 'probleme', ['==', ['geometry-type'], 'Point'], welche), minzoom: v ? 12.4 : 0, layout: { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': drauf, 'icon-ignore-placement': false, 'icon-padding': 0 } });
-    return { version: 8, sources: { luft: LUFTBILD.quelle, flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), marker: q(LEER), wahl: q(LEER), bis: q(LEER), fremd: { ...q(LEER), tolerance: .08 }, blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), genau: q(LEER), entwurf: q(LEER) },
+    const marke = { 'icon-image': ['concat', 'nr-', ['get', 'nr']], 'icon-size': stufen(12.5, .72, 15, .9, 17, 1.1), 'icon-allow-overlap': true, 'icon-padding': 0 }, marken = (v, id, welche) => ({ id: v + id, type: 'symbol', ...aus(v, 'probleme', ['==', ['geometry-type'], 'Point'], welche), minzoom: AB_NUMMER, layout: marke });
+    return { version: 8, sources: { luft: LUFTBILD.quelle, flaechen: q(D.flaechen), wege: q(D.wege), haeuser: q(D.haeuser), nummern: q(D.nummern), namen: q(D.strassennamen), orte: q(D.orte), gruppen: q(D.gruppen), gruen: q(LEER), marker: q(LEER), wahl: q(LEER), bis: q(LEER), fremd: { ...q(LEER), tolerance: .08 }, blass: q({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [weit, D.grenze] } }), grenze: q({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: D.grenze } }), probleme: { ...q(LEER), tolerance: .08 }, haken: q(LEER), stelle: q(LEER), genau: q(LEER), entwurf: q(LEER) },
       layers: [
         { id: 'grund', type: 'background', paint: { 'background-color': '#fbf9f4' } },
         { id: 'luft', type: 'raster', source: 'luft', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } },
@@ -134,13 +134,13 @@
         text('t-neben', 'nummern', 'Karte Medium', stufen(18, 11, 20, 17), '#666', { ab: 18, feld: 't', hof: 1.4, filter: ['==', ['get', 'r'], 2] }),
         text('t-nachbar', 'namen', 'Karte Medium', stufen(13, 10, 17, 14, 20, 20), '#777', { ab: 14, filter: ['==', ['get', 'hier'], 0], layout: { 'symbol-placement': 'line', 'symbol-spacing': 380, 'symbol-sort-key': ['-', 0, ['get', 'l']] } }),
         text('t-zusatz', 'nummern', 'Karte Medium', stufen(16.7, 9.5, 18, 13, 20, 19), '#333', { ab: 16.7, feld: 't', hof: 1.5, luft: 1, filter: ['==', ['get', 'r'], 1], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 18.2, true] } }),
-        text('t-nummern', 'nummern', 'Karte Semibold', stufen(15.7, 9.5, 17, 12.5, 18, 15.5, 20, 24), '#111', { ab: 15.7, feld: 't', hof: 1.7, luft: 0, filter: ['==', ['get', 'r'], 0], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 17, true] } }),
+        text('t-nummern', 'nummern', 'Karte Semibold', stufen(15.7, 9.5, 17, 12.5, 18, 15.5, 20, 24), '#111', { ab: AB_NUMMER, feld: 't', hof: 1.7, luft: 0, filter: ['==', ['get', 'r'], 0], layout: { 'text-allow-overlap': ['step', ['zoom'], false, 17, true] } }),
         text('t-gruppen', 'gruppen', 'Karte Bold', stufen(15, 11, 17, 15.5, 20, 22), '#7a1010', { ab: 15, hof: 2, layout: { 'text-variable-anchor': ['bottom', 'top', 'left', 'right'], 'text-radial-offset': 1.2 } }),
         ...beide((v) => ({ id: v + 'haken', type: 'symbol', ...aus(v, 'haken'), minzoom: 13.6, layout: { 'icon-image': 'haken', 'icon-size': stufen(13.6, .55, 16, .85, 18, 1), 'icon-padding': 0 } })),
         text('t-namen', 'namen', 'Karte Bold', stufen(12.8, 10.5, 15, 12, 16, 13, 17, 15.5, 20, 24), '#7a1010', { ab: 12.8, hof: 2, filter: ['==', ['get', 'hier'], 1], layout: { 'symbol-placement': 'line', 'symbol-spacing': 230, 'text-max-angle': 45, 'symbol-sort-key': ['-', 0, ['get', 'l']] } }),
         ...beide((v) => ({ id: v + 'bis', type: 'symbol', ...aus(v, 'bis'), minzoom: 14, layout: { 'icon-image': ['get', 'bild'], 'icon-anchor': 'bottom', 'icon-size': stufen(14, .8, 17, 1.05), 'icon-allow-overlap': true, 'icon-padding': 0 } })),
-        // weitere Teile derselben Problemstelle: in der Übersicht nur, wo Platz ist, damit sie keine andere Nummer verdecken
-        ...beide((v) => marken(v, 'marken-weitere', ['has', 'w'], ['step', ['zoom'], false, 15.5, true])), ...beide((v) => marken(v, 'marken', ['!', ['has', 'w']], v ? ['step', ['zoom'], false, 14.4, true] : true)),
+        // Von weiter weg steht nur die Nummer der Problemstelle da, die gerade offen ist; an ihren weiteren Teilen (w) nur, wo Platz ist
+        ...beide((v) => marken(v, 'marken-weitere', ['has', 'w'])), ...beide((v) => marken(v, 'marken', ['!', ['has', 'w']])), { id: 'marke-offen', type: 'symbol', source: 'stelle', layout: { ...marke, 'icon-allow-overlap': false, 'symbol-sort-key': ['case', ['has', 'w'], 1, 0] } },
       ] };
   }
   // ---------------------------------------------------------------- Luftbild
@@ -265,10 +265,12 @@
     map.getSource('gruen').setData(sammlung(streifen((i) => da[i]))); map.getSource('haken').setData(sammlung(haken(ab)));
     map.getSource('bis').setData(sammlung(schilder(ab, z, M, (k) => z === stand || !modus.wisch || GS.da(stand, k.e)))); { const l = stellen(P, M, modus && modus.art === 'malen' ? modus.s : null); rot = l.filter((f) => f.properties.nr !== undefined).map((f) => f.geometry.coordinates); map.getSource('probleme').setData(sammlung(l)); }
   }
-  function waehle(l, K = D, V = M) {                                     // l: Hausnummern (Einheiten), blau hervorheben
-    auswahl = l && l.length ? new Set(l.map((e) => e.i)) : null; if (!map || !map.getSource('haken')) return;
+  let nrDa = false;
+  function waehle(l, K = D, V = M, stelle = []) {                        // l: Hausnummern (Einheiten), blau hervorheben; stelle: geöffnete Problemstelle (stellen)
+    auswahl = l && l.length ? new Set(l.map((e) => e.i)) : null; if (!map || !map.getSource('haken')) return; const nr = stelle.filter((f) => f.properties.nr !== undefined); if (nr.length || nrDa) map.getSource('stelle').setData(sammlung(nr)); nrDa = nr.length > 0;
     map.getSource('wahl').setData(auswahl ? sammlung(streifen((i) => auswahl.has(i), K)) : LEER); map.setFilter('wahl-haeuser', ['in', ['id'], ['literal', auswahl ? [...new Set(V.haeuser.filter((h) => h.e.some((i) => auswahl.has(i))).map((h) => h.i))] : []]]);
   }
+  const markiere = (p) => waehle(null, D, M, p && map ? stellen([p]) : []);      // die Nummer der geöffneten Problemstelle steht auch von weiter weg auf der Karte
   // Ausschnitt so legen, dass das Gewählte neben oder über dem Blatt zu sehen ist
   function hin(k, zoom = 18, immer = false, V = M) {
     const p = polster(k), c = map.getContainer(), so = [map.project(V.her([k[0], k[3]])), map.project(V.her([k[2], k[1]]))];
@@ -471,7 +473,7 @@
   const wort = (k, ...dazu) => el('div', { className: 'wort' }, el('p', {}, k.text, el('small', {}, wer([k.wer]) ? `${wer([k.wer])}, ${GS.wann(k.t)}` : GS.zeit(k.t))), ...dazu);
   const teilHinweis = () => (gemeinsam() ? 'Gespeichert, die anderen sehen es gleich.' : 'Gespeichert.');
   function problemBlatt(s, schreiben, still) {
-    const p = problem(s); if (!p) { zu(); return; } waehle(null); const i = [], neu = () => problemBlatt(s, null, true), aendern = (f) => { const z = tat(() => f(eintrag(s))); return () => { z(); if (problem(s)) problemBlatt(s); else zu(); }; };
+    const p = problem(s); if (!p) { zu(); return; } markiere(p); const i = [], neu = () => problemBlatt(s, null, true), aendern = (f) => { const z = tat(() => f(eintrag(s))); return () => { z(); if (problem(s)) problemBlatt(s); else zu(); }; };
     if (p.weg) i.push(satz(`Diese Problemstelle ist entfernt${verlauf.entferntVon(s)}.`), !darf() ? null : taste('rand', 'Wieder einblenden', () => { aendern((x) => { x.w = [0, GS.neueZeit(x.w)]; }); problemBlatt(s); }));
     else {
       if (p.hinweis) i.push(satz(p.hinweis));
@@ -624,7 +626,7 @@
   }
   function verlaufAn() {
     verlauf = VERLAUF({ D, BEZIRK, el, taste, satz, leise, blatt, zu, melde, waehle, merke, tat, darf, frischen, problemBlatt, problem, hierIn, art: () => art, stand: () => stand, verein: () => verein, chef: () => art === 'eigen' || verein.leitet(BEZIRK), imModus: () => !!modus, treffer: (o, weit) => (ueb && ueb.an() ? null : treffer(o, null, weit)), nebenan: (o, hoechstens, weit) => { const t = ueb && !ueb.an() ? ueb.treffer(o, hoechstens, weit) : null; return t && (ueb.schild(t) || []); },
-      zeigeHaeuser: (l) => { if (l.length) hin(kastenVon(l), 17.4); }, zeigeProblem: (s) => { const p = problem(s); if (p && p.umriss.length) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6); } });
+      zeigeHaeuser: (l) => { if (l.length) hin(kastenVon(l), 17.4); }, markiere: (s) => markiere(problem(s)), zeigeProblem: (s) => { const p = problem(s); if (p && p.umriss.length) hin(huelle(ringe(p).map((r) => FORM.kasten(r.map(M.hin)))), 17.6); } });
   }
   const netzfehler = 'Das braucht gerade Internet. Bitte gleich noch einmal versuchen.';
   function ausAdresse() {
@@ -709,7 +711,7 @@
   // ---------------------------------------------------------------- Los
   function tippen(e) {
     if (!modus && ueb && ueb.an()) { if (!ueb.tippe(e.lngLat)) zu(); return; }
-    if (modus) { if (!modus.finger && modus.tippt && !gewischt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marken', 'marken-weitere', 'f-marken', 'f-marken-weitere'] }); nadelWeg();
+    if (modus) { if (!modus.finger && modus.tippt && !gewischt) modus.tippt(e.lngLat); return; } const b = 8, m = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['marke-offen', 'marken', 'marken-weitere', 'f-marken', 'f-marken-weitere'] }); nadelWeg();
     if (m.length) { const { s, b: i } = m[0].properties; if (i === undefined) problemBlatt(s); else ueb.stelle({ b: i, s }); return; }
     const t = treffer(e.lngLat), n = ueb && ueb.treffer(e.lngLat, t ? t.d : Infinity); if (n) { ueb.strasse(n); return; }      // näher dran: ein Haus oder eine Straße in einem anderen Bezirk
     if (t) { abschnittBlatt(zuAb[t.e].id, { haus: t.strasse ? null : D.e[t.e] }); return; }
@@ -720,7 +722,7 @@
   function gesamtkarte() {
     if (!window.UEBERSICHT) return;
     UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !verein || verein.darf(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
-      vermessen, streifen, haken, schilder, stellen, nummern: () => rot, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n], mittig) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14, mittig) })
+      vermessen, streifen, haken, schilder, stellen, nummern: () => rot, abNummer: AB_NUMMER, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n], mittig) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14, mittig) })
       .then((u) => { ueb = u; if (luft) ansicht(true); document.body.dataset.uebersicht = '1'; }).catch((e) => console.warn('Gesamtkarte', e));
   }
   async function los() {

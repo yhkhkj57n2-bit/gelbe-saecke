@@ -37,7 +37,7 @@ Karten für die jährliche Verteilung der gelben Säcke: zum Ausdrucken und für
 - Marker: erledigte Straßen mit dem Finger nachfahren wie mit dem Stift auf Papier; der Strich rastet auf der Straße ein und endet am letzten erledigten Haus. Zurückwischen kürzt, dazu Radierer, „Nur eine Seite“ und Rückgängig
 - Säcke ausgegangen: „Nur bis Nr. … erledigt“, wahlweise vom anderen Ende her oder nur eine Straßenseite
 - Straßenabschnitte anpassen: an einem Haus teilen, Straßenseiten trennen, Häuser dazunehmen oder wegnehmen
-- Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form
+- Problemstellen rot umrandet, mit Kommentaren; mit dem Finger einkreisen, daraus wird eine saubere Form. Ihre roten Nummern erscheinen zusammen mit den Hausnummern (Zoomstufe 15,7), von weiter weg nur die der geöffneten Stelle
 - Umschalten zwischen Karte und Luftbild, die Markierungen bleiben dieselben
 - Gesamtkarte: weit herauszoomen oder „Alle“ antippen zeigt alle Bezirke mit Bearbeitungsstand
 - Von dort in jeden Bezirk hineinzoomen: Häuser, Hausnummern, Problemstellen, Kommentare und Häkchen sind überall zu sehen, egal welcher Bezirk offen ist. Antippen zeigt Straße und Stand; abhaken lässt sich nur im offenen Bezirk. „Öffnen“ wechselt an Ort und Stelle

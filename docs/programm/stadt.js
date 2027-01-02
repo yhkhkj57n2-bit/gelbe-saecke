@@ -77,7 +77,7 @@
       if (!still) H.hin(H.kastenVon(a.e.map((q) => q.i), x.M), 17.4, false, x.M);
     }
     function stelle(x, s, still) {
-      const p = x.p.find((q) => q.s === s); if (!p || p.weg) { H.zu(); return; } H.waehle(null);
+      const p = x.p.find((q) => q.s === s); if (!p || p.weg) { H.zu(); return; } H.waehle(null, x.K, x.M, H.stellen([p], x.M, null, { b: x.i }));
       H.blatt(p.name, [leise(bez(x.i).name), p.hinweis ? satz(p.hinweis) : null, ...p.kommentare.map((k) => H.wort(k)), !p.hinweis && !p.kommentare.length ? satz('Noch kein Hinweis.') : null, ...oeffnen(x)], { nr: p.nr, art: 'fremd', still, neu: () => stelle(x, s, true) });
       if (!still) H.hin(H.huelle(H.ringe(p, x.M).map((r) => FORM.kasten(r.map(x.M.hin)))), 17.6, false, x.M);
     }
@@ -101,7 +101,8 @@
       if (ziel >= 0 && H.nah()) i = ziel; const anders = w !== weg; weg = w; hier = i; tafel.hidden = i < 0; if (i >= 0) { titel.textContent = bez(i).name; const s = H.anteil(i); lage.textContent = X[i] ? s.replace(/%$/, '% erledigt') : laeuft.has(i) || bereit.has(i) ? 'Häuser werden geladen …' : pech.has(i) ? 'Für die Häuser fehlt gerade das Netz' : s; } if (anders) H.kopf();
     }
 
-    let uhr = 0; map.on('movestart', () => { ziel = -1; }); map.on('move', () => { if (!uhr) uhr = setTimeout(() => { uhr = 0; nachladen(); }, 250); }); map.on('moveend', () => { nachladen(); blick(); }); window.addEventListener('online', () => { pech.clear(); nachladen(); }); document.addEventListener('visibilitychange', nachladen);
+    let uhr = 0; map.on('movestart', () => { ziel = -1; }); map.on('move', () => { if (!uhr) uhr = setTimeout(() => { uhr = 0; nachladen(); }, 250); }); map.on('moveend', () => { nachladen(); blick(); H.ordne(); });      // die Namen zuletzt: Sie weichen auch der Tafel aus
+    window.addEventListener('online', () => { pech.clear(); nachladen(); }); document.addEventListener('visibilitychange', nachladen);
     decke(); nachladen(); blick(); setTimeout(() => { ruhe = true; nachladen(); }, 2500);
     const nummern = () => X.flatMap((x) => (x ? x.bild.filter((f) => f.properties.nr !== undefined || f.properties.q === 'bis').map((f) => [...f.geometry.coordinates, f.properties.q === 'bis']) : []));      // wo rote Nummern und gelbe „bis“-Schilder stehen
     return { male, nummern, treffer, schild, problemBei, strasse, stelle: ({ b, s }) => stelle(X[b], s), umfeld, ziel: (i) => { ziel = i; blick(); }, fremd: () => weg, geladen: () => alle.filter((i) => X[i]).map((i) => bez(i).b) };

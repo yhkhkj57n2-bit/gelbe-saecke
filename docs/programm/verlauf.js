@@ -199,7 +199,7 @@
         i.push(satz(`${x.a === 'e' ? 'Abschnitt geändert' : x.w.map((w, n) => (n ? WAS[w] : WAS[w][0].toUpperCase() + WAS[w].slice(1))).join(', ')}${nameVon(x.von) ? ', von ' + nameVon(x.von) : ''}, ${GS.wann(x.z)}`)); const p = x.a === 'p' && H.problem(x.s), k = p && x.k && p.kommentare.find((q) => q.id === x.k); if (k) i.push(satz(`„${k.text}“`));
         if (x.a === 'e') i.push(leise(s2text(x))); if (weg && darf) i.push(taste('gruen', x.a === 'e' ? 'Vorherige Einteilung wiederherstellen' : 'Wiederherstellen', () => nimmZurueck(x, weg))); if (p) i.push(taste('rand', 'Problemstelle ansehen', () => H.problemBlatt(x.s)));
       }
-      i.push(taste('rand flach', zurueckZu ? '‹ Zurück' : '‹ Zurück zum Verlauf', () => (zurueckZu || reiter)(true))); waehle(x.e.length ? hausliste(x) : null);
+      i.push(taste('rand flach', zurueckZu ? '‹ Zurück' : '‹ Zurück zum Verlauf', () => (zurueckZu || reiter)(true))); if (x.a === 'p') H.markiere(x.s); else waehle(x.e.length ? hausliste(x) : null);
       blatt(x.a === 'p' ? stelle(x.s) : x.g ? titel(D, x) : namen(D, x.e), i, { art: 'eintrag', still, neu: () => eintrag(id, zurueckZu, true) });
       if (!still) { if (x.a === 'p') H.zeigeProblem(x.s); else H.zeigeHaeuser(x.e); }
     }
