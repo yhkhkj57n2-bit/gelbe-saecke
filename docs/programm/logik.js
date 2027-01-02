@@ -27,20 +27,30 @@
   // h = Hausnummern {"Straße|Nr": [1 erledigt | 0 offen, Zeit, wer]}; wer = Kurzkennung der Person, nur mit Konto (konto.js), sonst fehlt sie
   // a = eigene Abschnitte {Schlüssel: [["Straße|Nr", …] | null, Zeit]}
   // p = Problemstellen {Schlüssel: {n: [Name | null, Zeit], u: [Umriss | null, Zeit], w: [1 entfernt | 0, Zeit], k: {id: [Zeit, Text, gelöscht, wer]}}}
+  // alt = Hausnummern wie h aus der Zeit vor dieser Saison, nur solange sich der Saisonwechsel noch zurücknehmen lässt
   const leer = () => ({ h: {}, a: {}, p: {} });
   // Bei gleicher Zeit entscheidet der Inhalt, danach gewinnt die Angabe mit Namen (aus der Zeit vor den Konten kommt dieselbe ohne)
   const mitWer = (a, b, n) => { const x = JSON.stringify(a.slice(0, n)), y = JSON.stringify(b.slice(0, n)); return x !== y ? x > y : (a[n] || '') >= (b[n] || ''); };
   const neuer = (a, b) => (!a ? b : !b ? a : a[1] !== b[1] ? (a[1] > b[1] ? a : b) : mitWer(a, b, 2) ? a : b);
   const kommentar = (a, b) => (!a ? b : !b ? a : a[2] || b[2] ? (a[2] ? a : b) : a[0] !== b[0] ? (a[0] > b[0] ? a : b) : mitWer(a, b, 3) ? a : b);
   const neueZeit = (alt) => Math.max(jetzt(), alt ? alt[1] + 1 : 0);
+  // --- Saison: Häkchen von vor ihrem Beginn (Sekunden wie oben) zählen nicht mehr. So beginnt überall alles leer, auch wenn ein Handy erst Wochen später wieder Netz hat.
+  // behalte: Der Wechsel lässt sich noch zurücknehmen. So lange liegen sie daneben (alt) und wandern auch mit in die Datenbank, danach fallen sie weg (gekuerzt: aus diesem Stand ist etwas weggefallen).
+  let beginn = 0, behalte = false; const kurz = new WeakSet(), gekuerzt = (stand) => kurz.has(stand);
+  function saisonAb(ab, auchAltes) { const anders = beginn !== ab || behalte !== !!auchAltes; beginn = ab; behalte = !!auchAltes; return anders; }
+  function saison(stand) {
+    if (!stand.alt && Object.values(stand.h).every((v) => v[1] >= beginn)) return stand;
+    const alle = { ...stand.alt }, alt = {}; for (const k in stand.h) alle[k] = neuer(alle[k], stand.h[k]); stand.h = {}; for (const k in alle) (alle[k][1] >= beginn ? stand.h : alt)[k] = alle[k];
+    delete stand.alt; if (Object.keys(alt).length) { if (behalte) stand.alt = alt; else kurz.add(stand); } return stand;
+  }
   function zusammen(a, b) {
-    const z = leer(); for (const f of ['h', 'a']) { Object.assign(z[f], a[f]); for (const k in b[f]) z[f][k] = neuer(z[f][k], b[f][k]); }
+    const z = leer(); for (const f of ['h', 'a', 'alt']) if (z[f] || a[f] || b[f]) { z[f] = { ...a[f] }; for (const k in b[f]) z[f][k] = neuer(z[f][k], b[f][k]); }
     for (const s of new Set([...Object.keys(a.p), ...Object.keys(b.p)])) {
       const x = a.p[s] || {}, y = b.p[s] || {}, q = {}; for (const f of ['n', 'u', 'w']) { const v = neuer(x[f], y[f]); if (v) q[f] = v; }
       q.k = { ...x.k }; for (const i in y.k) q.k[i] = kommentar(q.k[i], y.k[i]);
       z.p[s] = q;
     }
-    return z;
+    return saison(z);
   }
   // Rückgängig: setzt nur das zurück, was sich zwischen vor und nach geändert hat, und zwar als neue Änderung (sonst gewänne beim Abgleich die alte).
   // Hat inzwischen jemand anderes etwas anderes daraus gemacht, bleibt es dabei.
@@ -56,10 +66,10 @@
   }
   // Namen an Häkchen und Kommentaren entfernen, wenn die Aktion vorbei ist. Zählt als neuere Angabe, sonst kämen sie von den anderen Handys zurück.
   function ohneNamen(stand) {
-    for (const k in stand.h) { const v = stand.h[k]; if (v[2]) stand.h[k] = [v[0], v[1] + 1]; }
+    for (const h of [stand.h, stand.alt || {}]) for (const k in h) { const v = h[k]; if (v[2]) h[k] = [v[0], v[1] + 1]; }
     for (const s in stand.p) for (const i in stand.p[s].k || {}) { const v = stand.p[s].k[i]; if (v[3]) stand.p[s].k[i] = [v[0] + 1, v[1], v[2]]; } return stand;
   }
-  const namenDa = (stand) => Object.values(stand.h).some((v) => v[2]) || Object.values(stand.p).some((q) => Object.values(q.k || {}).some((v) => v[3]));
+  const namenDa = (stand) => Object.values({ ...stand.alt, ...stand.h }).some((v) => v[2]) || Object.values(stand.p).some((q) => Object.values(q.k || {}).some((v) => v[3]));
   const da = (stand, e) => !!(stand.h[e.k] && stand.h[e.k][0]);
 
   // --- Hausnummern kurz schreiben: Läufe über alle Nummern („2-8“) oder nur gerade bzw. ungerade („1=23“)
@@ -145,8 +155,8 @@
   // --- Verpacken: kurzer Text (JSON) für den Abgleich
   const nachStrassen = (l) => { const m = new Map(); for (const k of l) { const i = k.lastIndexOf('|'), s = k.slice(0, i); if (!m.has(s)) m.set(s, []); m.get(s).push(+k.slice(i + 1)); } return [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)); };
   function alsText(stand, D) {
-    einheiten(D); const alle = (s, n) => D.str.get(s) || n.slice().sort((a, b) => a - b), auf = (o) => Object.keys(o).sort();
-    const h = nachStrassen(Object.keys(stand.h)).map(([s, n]) => { const m = new Map(); for (const x of n) { const [v, t, wer] = stand.h[s + '|' + x], k = (v ? '' : '-') + t.toString(36) + (wer ? '*' + wer : ''); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, l]) => k + ':' + nummernText(alle(s, l), l)).sort().join(' ')]; });
+    einheiten(D); const alle = (s, n) => D.str.get(s) || n.slice().sort((a, b) => a - b), auf = (o) => Object.keys(o).sort(), haus = { ...stand.alt, ...stand.h };
+    const h = nachStrassen(Object.keys(haus)).map(([s, n]) => { const m = new Map(); for (const x of n) { const [v, t, wer] = haus[s + '|' + x], k = (v ? '' : '-') + t.toString(36) + (wer ? '*' + wer : ''); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [s, [...m].map(([k, l]) => k + ':' + nummernText(alle(s, l), l)).sort().join(' ')]; });
     const a = auf(stand.a).map((i) => [i, stand.a[i][1], stand.a[i][0] ? nachStrassen(stand.a[i][0]).map(([s, n]) => [s, nummernText(alle(s, n), n)]) : 0]);
     const p = auf(stand.p).map((s) => {
       const q = stand.p[s], o = { s }; if (q.n) o.n = [q.n[0] === null ? 0 : q.n[0], q.n[1]]; if (q.w) o.w = q.w; if (q.u) o.u = [q.u[0] ? q.u[0].map(linieText) : 0, q.u[1]];
@@ -175,7 +185,7 @@
       for (const k of liste(q.k, 200)) { if (!/^[0-9a-z]{1,16}$/.test(k[0])) throw new Error('Kommentar'); x.k[k[0]] = [t(k[1]), satz(k[2], 600), k[3] ? 1 : 0, ...(/^[0-9A-Za-z_-]{6}$/.test(k[4]) ? [k[4]] : [])]; }
       z.p[q.s] = x;
     });
-    return z;
+    return saison(z);
   }
   // Vereinskennwort aus dem Link einer Einladung (#v=…)
   const kennwortAusText = (t) => { const m = /[#&?]v=([^&\s]{6,120})/.exec(String(t)); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } };
@@ -208,6 +218,6 @@
   const prozent = (a, b) => (a >= b ? 100 : Math.min(99, Math.round(100 * a / b)));
   const einheitenText = (w) => (!w ? 'keine Wohneinheiten bekannt' : w === 1 ? 'ca. 1 Wohneinheit' : `ca. ${zahl(w)} Wohneinheiten`);
 
-  const GS = { START, jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, zusammen, zuruecknehmen, ohneNamen, namenDa, da, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, kennwortAusText, nummernText, textNummern, nachStrassen, probleme, neuerSchluessel, fortschritt, prozent, einheitenText };
+  const GS = { START, jetzt, zeit, wann, zufall, zahl, gleich, sauber, einheiten, leer, neueZeit, saisonAb, saison, gekuerzt, beginn: () => beginn, zusammen, zuruecknehmen, ohneNamen, namenDa, da, spanne, abschnitte, summe, nummern, bisHaus, vorschlag, kanten, bisText, kantenText, linieText, textLinie, alsText, lesen, kennwortAusText, nummernText, textNummern, nachStrassen, probleme, neuerSchluessel, fortschritt, prozent, einheitenText };
   if (typeof module !== 'undefined' && module.exports) module.exports = GS; else g.GS = GS;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -98,7 +98,7 @@
   const vergessen = (mail) => brief({ requestType: 'PASSWORD_RESET', email: mail });
   function abmelden() { ausweis = null; merke(null); }
   async function umbenennen(name) {
-    const { uid } = ich, m = await lies('mitglieder/' + uid), alt = m.name.toLowerCase(), neu = name.toLowerCase(), teile = { ['mitglieder/' + uid]: { name, seit: m.seit }, ['namen/' + neu]: uid }; if (alt !== neu) teile['namen/' + alt] = null;
+    const { uid } = ich, m = await lies('mitglieder/' + uid), alt = m.name.toLowerCase(), neu = name.toLowerCase(), teile = { ['mitglieder/' + uid]: { ...m, name }, ['namen/' + neu]: uid }; if (alt !== neu) teile['namen/' + alt] = null;
     try { await aendere(teile); } catch (e) { throw e.message === 'verboten' ? new Error('name') : e; } merke({ name });
   }
   const nenne = (name) => merke({ name });                                  // auf einem anderen Handy umbenannt

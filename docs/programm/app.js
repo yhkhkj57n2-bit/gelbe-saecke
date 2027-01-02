@@ -1,5 +1,5 @@
 // Handy-Karte: Anzeige, Antippen, Teilstände, Abschnitte, Problemstellen, Standort, Team. Rechenteil in logik.js, Formen in formen.js, Abgleich in team.js,
-// Anmeldung in konto.js, Teams und Freigaben in verein.js, wer wann was geändert hat in verlauf.js.
+// Anmeldung in konto.js, Teams und Leitungen in verein.js, Saison und verteilte Mengen in saison.js, wer wann was geändert hat in verlauf.js.
 // Nach jeder Änderung in docs/: node skripte/fassung.js
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
   if (IPHONE) { const m = document.querySelector('link[rel=manifest]'); if (m) m.remove(); }       // sonst legt das iPhone die Karte als App ab, und dort sperrt es den Standort
   const FARBE = { rot: '#c1121f', gruen: '#1f7a33', blau: '#0b57d0' };
   let D, M, stand = GS.leer(), map, P = [], AB = [], zuAb = [], auswahl = null, modus = null, offen = null, neuZeichnen = null, meldezeit, speicherfehler = false;
-  // Welcher Stand gilt?  'lesen', 'bearbeiten': der gemeinsame Stand des Bezirks, je nach Freigabe des Teamleiters
+  // Welcher Stand gilt?  'lesen', 'bearbeiten': der gemeinsame Stand des Bezirks; ändern kann ihn, wer im Team mitmacht
   // 'eigen': nur der dieses Handys. So läuft die Karte ganz ohne Konten: auf der Probeseite, in den Tests und wenn dienst.js leer ist
   // laufV, lageV: Abgleich mit der Datenbank; verein: Konto, Teams und Rechte (verein.js), null ohne Konten
   let art = 'eigen', laufV = null, lageV = { art: 'offen', zeit: 0 }, verein = null, verlauf = null, ueb = null; const darf = () => art !== 'lesen', gemeinsam = () => art === 'bearbeiten';
@@ -29,9 +29,11 @@
   // ---------------------------------------------------------------- Speichern
   const ablage = () => (art === 'eigen' ? ABLAGE : ABLAGE + '/verein');
   function laden(ort = ablage()) {
-    try { const j = JSON.parse(localStorage.getItem(ort)); if (j && j.v === 2) return { h: j.h || {}, a: j.a || {}, p: j.p || {} }; } catch (e) { /* dann ein leerer Stand */ }
+    try { const j = JSON.parse(localStorage.getItem(ort)); if (j && j.v === 2) return GS.saison({ h: j.h || {}, a: j.a || {}, p: j.p || {}, ...(j.alt ? { alt: j.alt } : {}) }); } catch (e) { /* dann ein leerer Stand */ }
     return GS.leer();
   }
+  // Häkchen von vor der laufenden Saison zählen nicht mehr (GS.saison). Beginnt eine neue oder wird der Wechsel zurückgenommen, gilt das sofort
+  function saisonGilt() { if (!verein || !GS.saisonAb(...SAISON.fuerStand(verein.saison())) || !D || !verlauf) return; stand = GS.saison(stand); speichern(); verlauf.veraltet(); malen(); if (laufV) laufV.geaendert(); }
   function speichern() { try { localStorage.setItem(ablage(), JSON.stringify({ v: 2, ...stand })); speicherfehler = false; } catch (e) { if (!speicherfehler) melde(`Achtung: Dieses Handy speichert den Stand nicht (privates Fenster?). ${verein ? 'Abgeglichen wird nur, solange die Karte offen ist.' : ''}`, null, 9000); speicherfehler = true; } }
   function sichern() { speichern(); malen(); if (laufV) laufV.geaendert(); }
   const kopieVon = (o) => JSON.parse(JSON.stringify(o));
@@ -43,7 +45,7 @@
   }
   const zugesperrt = () => !!verein && !!verein.gesperrt(BEZIRK);      // vom Verwalter gesperrt: dann liest hier jeder nur mit
   // Steht vor allem, was etwas ändert; true = darf hier nicht
-  function nurLesen() { if (darf()) return false; if (zugesperrt()) { melde(verein.sperrText(BEZIRK), ['Mehr', () => verein.teamBlatt(BEZIRK)]); return true; } melde('Du liest hier nur mit.', ['Mitmachen', () => verein.teamBlatt(BEZIRK)]); return true; }
+  function nurLesen() { if (darf()) return false; if (zugesperrt()) { melde(verein.sperrText(BEZIRK), ['Mehr', () => verein.teamBlatt(BEZIRK)]); return true; } melde('Du liest hier nur mit.', ['Mitmachen', () => verein.mitmachBlatt(BEZIRK)]); return true; }
   const merke = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   window.addEventListener('storage', (e) => { if (e.key === ablage() && map) { stand = laden(); malen(); frischen(); } });
 
@@ -531,7 +533,7 @@
     map.on('mousedown', (e) => { gewischt = false; if (wisch() && e.originalEvent.button === 0 && modus.wisch.an(e.point)) { wischt = gewischt = true; e.preventDefault(); return; } if (malt() && e.originalEvent.button === 0) { e.preventDefault(); strichAn(e.point); } }); map.on('mousemove', (e) => { if (wischt && wisch()) { modus.wisch.weiter(e.point); return; } if (malt() && strich) strichWeiter(e.point); }); window.addEventListener('mouseup', () => { if (wischt) { wischt = false; if (wisch()) modus.wisch.fertig(); return; } if (malt() && strich) strichFertig(); });
   }
 
-  // ---------------------------------------------------------------- Team: gemeinsamer Stand, Konten und Freigaben in verein.js
+  // ---------------------------------------------------------------- Team: gemeinsamer Stand; Konten, Teams und Leitungen in verein.js
   const zaehle = (z) => { const f = GS.fortschritt(D, z), p = GS.probleme(D, z).filter((q) => q.neu || q.versetzt || q.umbenannt || q.weg || q.kommentare.length).length, a = Object.values(z.a).filter((q) => q[0]).length, t = []; if (f.nf) t.push(f.wf ? `${GS.einheitenText(f.wf)} erledigt` : 'einzelne Häuser erledigt'); if (p) t.push(p === 1 ? 'Angaben zu 1 Problemstelle' : `Angaben zu ${p} Problemstellen`); if (a) t.push(a === 1 ? '1 geänderter Abschnitt' : `${a} geänderte Abschnitte`); return t; };
   async function kopiere(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const f = el('textarea', { value: t, readOnly: true, style: 'position:fixed;top:0;opacity:0' }); document.body.append(f); f.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { /* dann eben von Hand */ } f.remove(); return ok; } }
   async function verschicke(text, kopiert) {
@@ -539,20 +541,22 @@
     if (navigator.share) { try { await navigator.share({ text }); } catch (e) { if (e.name !== 'AbortError') await kopieren(); } } else await kopieren();
   }
   const LEUTE = 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1c0-3.5 3-6 7-6s7 2.5 7 6v1M16 3.3a4 4 0 0 1 0 7.4M18.5 14.6c2.2.8 3.5 2.8 3.5 5.4v1';
-  const lageText = (l) => ({ gut: `✓ Abgeglichen${l.zeit ? ', zuletzt ' + GS.zeit(l.zeit).split(', ')[1] : ''}`, offen: 'Wird gerade übertragen …', netz: 'Gerade kein Netz. Deine Änderungen sind auf dem Handy gespeichert und werden nachgereicht.', voll: 'Der gemeinsame Speicher ist voll. Bitte alte Kommentare löschen.', neuer: 'Das Team benutzt eine neuere Fassung der Karte. Bitte die Seite neu laden.', verboten: 'Deine Freigabe hat sich geändert. Einen Moment …', abgemeldet: 'Bitte noch einmal anmelden (Team antippen). Bis dahin bleibt alles auf dem Handy gespeichert.' })[l.art];
+  const lageText = (l) => ({ gut: `✓ Abgeglichen${l.zeit ? ', zuletzt ' + GS.zeit(l.zeit).split(', ')[1] : ''}`, offen: 'Wird gerade übertragen …', netz: 'Gerade kein Netz. Deine Änderungen sind auf dem Handy gespeichert und werden nachgereicht.', voll: 'Der gemeinsame Speicher ist voll. Bitte alte Kommentare löschen.', neuer: 'Das Team benutzt eine neuere Fassung der Karte. Bitte die Seite neu laden.', verboten: 'Im Team hat sich etwas geändert. Einen Moment …', abgemeldet: 'Bitte noch einmal anmelden (Team antippen). Bis dahin bleibt alles auf dem Handy gespeichert.' })[l.art];
   function teamZeichen() {
     const b = $('k-team'), l = laufV ? lageV : null; b.dataset.lage = l ? (l.art === 'gut' ? 'gut' : l.art === 'offen' ? 'offen' : 'schlecht') : ''; b.dataset.zahl = (verein && verein.anfragen()) || '';
     const t = $('teamlage'); if (t) { t.textContent = l ? lageText(l) : ''; t.className = l && l.art === 'gut' ? 'fertig' : ''; t.hidden = !l; }
   }
-  // Stand aus der Datenbank einarbeiten; true, wenn hier mehr drinsteht als dort. Wer nur liest, zeigt genau das, was dort steht.
+  // Stand aus der Datenbank einarbeiten; true, wenn hier mehr drinsteht als dort oder dort noch Häkchen einer früheren Saison liegen, samt Namen: Die fallen so weg, einmal je Öffnen (geputzt).
+  // Wer nur liest, zeigt genau das, was dort steht.
+  let geputzt = false;
   function nimm(text) {
     const fern = text ? GS.lesen(text, D, true) : GS.leer(), neu = darf() ? GS.zusammen(stand, fern) : fern;
     if (GS.alsText(neu, D) !== GS.alsText(stand, D)) { stand = neu; speichern(); malen(); frischen(); }
     if (!darf() && merke(WARTET) && GS.alsText(GS.zusammen(laden(WARTET), fern), D) === GS.alsText(fern, D)) { merke(WARTET, null); frischen(); }      // war doch schon alles übertragen
-    return darf() && GS.alsText(neu, D) !== GS.alsText(fern, D);
+    if (!darf()) return false; if (GS.alsText(neu, D) !== GS.alsText(fern, D)) return true; const alt = GS.gekuerzt(fern) && !geputzt; if (alt) geputzt = true; return alt;
   }
 
-  // Welcher Stand jetzt gilt, hängt an der Freigabe
+  // Welcher Stand jetzt gilt, hängt am Team
   const artJetzt = () => (!verein ? 'eigen' : verein.darf(BEZIRK) ? 'bearbeiten' : 'lesen');
   const loesche = (muster) => { try { for (const k of Object.keys(localStorage)) if (muster.test(k)) localStorage.removeItem(k); } catch (e) { /* dann bleibt nur etwas Altes liegen */ } };
   // Abgemeldet: Was aus den Teams auf diesem Handy lag, gehört nicht dem Nächsten, der sich hier anmeldet
@@ -569,7 +573,7 @@
     // Erst der Verlauf, dann der Stand: Wer die Änderung sieht, findet auch den Eintrag dazu. Beim Weglegen der Karte zählt der Stand, da wartet er nicht.
     let standZeit = null; const melden = (t) => { const f = GS.fortschritt(D, stand); verein.meldeFortschritt(t, f.wf, f.w); }, lager = KONTO.lager(BEZIRK), hole = async () => { const r = await lager.hole(); standZeit = r ? r.t : null; return r; }, lege = async (text, marke) => { const v = verlauf.sende().catch(() => {}); if (document.visibilityState === 'visible') await v; return lager.lege(text, marke); };
     laufV = TEAM.laufend({ lager: { ...lager, hole, lege }, eigen: () => GS.alsText(stand, D), nimm: (text) => { verlauf.faellig(); return nimm(text); }, danach: (t) => { standZeit = t; melden(t); },
-      melde: (a) => { if (a === 'verboten') verein.hole(true); lageV.art = a; if (a === 'gut') { lageV.zeit = GS.jetzt(); if (art === 'bearbeiten' && verein.fortschrittFehlt(standZeit)) melden(standZeit); eigenesMitnehmen(); verlauf.gleiche(); } teamZeichen(); } });
+      melde: (a) => { if (a === 'verboten') verein.hole(true); lageV.art = a; if (a === 'gut') { lageV.zeit = GS.jetzt(); if (art === 'bearbeiten' && verein.fortschrittFehlt(standZeit, GS.fortschritt(D, stand).wf)) melden(standZeit); eigenesMitnehmen(); verlauf.gleiche(); saison.erinnere(); } teamZeichen(); } });
   }
   // Auf dem Handy stand schon etwas aus der Zeit vor den Konten: einmal fragen, nichts stillschweigend mischen. Kann weg, wenn nach der Aktion 2026/27 alle umgestiegen sind.
   function eigenesMitnehmen() {
@@ -579,15 +583,15 @@
   const sicher = (titel, text, ja, tun) => blatt(titel, [satz(text), taste('rot', ja, tun), taste('rand', 'Nein', () => zu())]);
   // Papierkarte zum Ausdrucken, für die Dinosaurier. Steht beim Team; nur ohne Konten unter „Info“
   const dinoTaste = (b) => el('a', { className: 'knopf dino', href: 'druck/' + BEZIRKE.druck(b), target: '_blank', rel: 'noopener' }, el('img', { src: 'bild/dino.svg', alt: '' }), el('span', {}, 'Karte zum Ausdrucken ', el('small', {}, `(PDF, ${/2xA4/.test(BEZIRKE.druck(b)) ? 2 : 1} × A4)`)));
-  // Zwei Tasten vom Reiter „Team“ aus, für den ganzen Bezirk b auf einmal: als erledigt melden (für Teams mit der Papierkarte) und alle Häkchen zurücksetzen (nur die Teamleitung).
+  // Zwei Tasten vom Reiter „Team“ aus, für den ganzen Bezirk b auf einmal: als erledigt melden (für Teams mit der Papierkarte) und alle Häkchen zurücksetzen (nur die Leitung).
   // Ist b gerade nicht offen, öffnet ihn die Karte und fragt dann gleich (MELDEN, gilt einmal).
-  // Was schon abgehakt war, behält Namen und Uhrzeit. Ein Verwalter, der noch nicht im Team ist, kommt beim Melden mit „Bearbeiten“ dazu, sonst lehnt die Datenbank ab.
+  // Was schon abgehakt war, behält Namen und Uhrzeit. Ein Verwalter, der noch nicht im Team ist, kommt beim Melden dazu, sonst lehnt die Datenbank ab. Danach fragt die Karte gleich nach den Mengen.
   const MELDEN = 'gelbe-saecke/melden', dort = (b, was) => { try { sessionStorage.setItem(MELDEN, was + ' ' + b); } catch (e) { /* dann öffnet sich nur die Karte */ } oeffne(b); };
   function ganzerBezirk(b = BEZIRK) {
     if (b !== BEZIRK) { dort(b, 'ganz'); return; } if (zugesperrt()) { nurLesen(); return; }
     const dabei = () => art === 'bearbeiten', rest = () => D.e.filter((e) => !GS.da(stand, e)), l = rest(); if (!dabei() && !verein.verwalter()) { nurLesen(); return; } if (!l.length) { zu(); melde(`In ${D.name} ist schon alles erledigt.`); return; }
-    blatt('Ganzer Bezirk erledigt?', [satz(`${D.name}: ${l.length === D.e.length ? 'Alle Häuser' : 'Alle noch offenen Häuser'} stehen dann auf erledigt, das sind ${GS.einheitenText(GS.summe(l))}.`), leise(`Alle im Verein sehen es, auch in der Gesamtkarte. Im Verlauf steht, dass Du es gemeldet hast. Dort lässt es sich auch wieder zurücknehmen.${dabei() ? '' : ' Du kommst dafür mit „Bearbeiten“ in dieses Team.'}`),
-      taste('gruen', '✓ Ja, alles ist verteilt', async (e) => { const k = e.target; k.disabled = true; if (!dabei() && !(await verein.dazu(BEZIRK) && dabei())) { k.disabled = false; return; } const z = tat(() => setze(rest(), 1), { g: 2 }); zu(); melde(`${D.name} ist als erledigt gemeldet`, ['Rückgängig', z], 12000); }), taste('rand', 'Nein', () => verein.teamBlatt(BEZIRK))], { art: 'ganz' });
+    blatt('Ganzer Bezirk erledigt?', [satz(`${D.name}: ${l.length === D.e.length ? 'Alle Häuser' : 'Alle noch offenen Häuser'} stehen dann auf erledigt, das sind ${GS.einheitenText(GS.summe(l))}.`), leise(`Alle im Verein sehen es, auch in der Gesamtkarte. Im Verlauf steht, dass Du es gemeldet hast. Dort lässt es sich auch wieder zurücknehmen.${dabei() ? '' : ' Du kommst dafür in dieses Team.'}`),
+      taste('gruen', '✓ Ja, alles ist verteilt', async (e) => { const k = e.target; k.disabled = true; if (!dabei() && !(await verein.dazu(BEZIRK) && dabei())) { k.disabled = false; return; } const z = tat(() => setze(rest(), 1), { g: 2 }); if (verein.saison()) saison.formular(BEZIRK, { ganz: true }); else zu(); melde(`${D.name} ist als erledigt gemeldet`, ['Rückgängig', () => { z(); if (offen === 'team') zu(); }], 9000); }), taste('rand', 'Nein', () => verein.teamBlatt(BEZIRK))], { art: 'ganz' });
   }
   function alleHaken(b = BEZIRK) {
     if (b !== BEZIRK) { dort(b, 'haken'); return; }
@@ -606,6 +610,9 @@
   // Feedback zur App (feedback.js)
   const feedback = window.FEEDBACK && FEEDBACK({ GS, BEZIRK, FASSUNG: KENNUNG, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen: () => frischen(), zeichen: () => teamZeichen(), offen: () => offen, oeffne: (b) => oeffne(b), verein: () => verein,
     ausschnitt: () => { const c = map.getCenter(); return [c.lng, c.lat, map.getZoom()]; }, standortAn: () => ort.id !== null, zeige: ([x, y, z]) => { const m = M.hin([x, y]), p = polster([m[0], m[1], m[0] + 1, m[1] + 1], 0); map.easeTo({ center: [x, y], zoom: z, duration: 600, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] }); } });
+  // Saison und Mengen (saison.js), nur mit Konten
+  const einheiten = (b) => (b === BEZIRK && D ? GS.summe(D.e) : ueb ? ueb.einheiten(b) : 0), saison = KONTEN ? SAISON({ GS, BEZIRK, el, taste, satz, leise, blatt, zu, melde, waehle, merke, einheiten, verein: () => verein, offen: () => offen, frischen: () => frischen(), alle: () => { if (ueb && !ueb.an()) ueb.hinaus(); },
+    frei: () => !modus && !vorTor && $('blatt').hidden && $('meldung').hidden && document.visibilityState === 'visible', abgehakt: (tag, nurEigene) => (D ? SAISON.abgehakt(D, stand, tag, nurEigene ? verein.kurz() : '') : null) }) : null;
   // Der Anmeldebildschirm. Geht weiter, sobald jemand angemeldet ist, hier oder in einem anderen Fenster
   async function tor() {
     vorTor = true; document.body.classList.add('tor'); document.body.dataset.tor = '1'; $('laden').hidden = true; $('bezirk').textContent = 'Gelbe Säcke Tübingen'; $('stand').textContent = 'Verteilkarte'; $('k-bezirk').disabled = true;
@@ -618,11 +625,12 @@
   // Abgemeldet, entfernt oder Anmeldung abgelaufen: Karte weg, Anmeldebildschirm her. Mitten im Markieren wartet das noch.
   function ausgang() { if (drinnen()) return; if (modus) { setTimeout(ausgang, 1000); return; } if (laufV) laufV.stopp(); laufV = null; if (!verein.drin()) aufraeumen(); setTimeout(() => location.reload(), 0); }
   function vereinAn() {
-    verein = VEREIN({ feedback, GS, BEZIRK, SEITE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen, zeichen: teamZeichen, offen: () => offen, imModus: () => !!modus, vorTor: () => vorTor, einlass: () => { if (vorTor && drinnen()) einlass(); }, torwort: (text) => { try { sessionStorage.setItem(TORWORT, text); } catch (e) { /* dann fehlt nur der Hinweis */ } },
+    verein = VEREIN({ feedback, saison, einheiten, GS, BEZIRK, SEITE, el, taste, satz, leise, blatt, zu, melde, waehle, merke, verschicke, frischen, zeichen: teamZeichen, offen: () => offen, imModus: () => !!modus, vorTor: () => vorTor, einlass: () => { if (vorTor && drinnen()) einlass(); }, torwort: (text) => { try { sessionStorage.setItem(TORWORT, text); } catch (e) { /* dann fehlt nur der Hinweis */ } },
       eigenes: () => BEZIRKE.KARTEN.some((b) => { try { return !merke(`gelbe-saecke/${b}/gefragt`) && Object.values(JSON.parse(merke(`gelbe-saecke/${b}/2`)).h || {}).some((h) => h[0]); } catch (e) { return false; } }),
-      wechsel: () => { if (vorTor) { if (!verein.drin()) aufraeumen(); return; } if (!drinnen()) { ausgang(); return; } umstellen(); if (map && D) kopf(); if (laufV && lageV.art === 'abgemeldet' && !verein.abgelaufen()) laufV.jetzt(); teamZeichen(); frischen(); if (ueb) ueb.wechsel(); },
-      fortschritt: () => GS.fortschritt(D, stand), geladen: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen() || !!merke(WARTET), wartet: () => lageV.art === 'gut' && !!merke(WARTET), oeffne, ganzerBezirk, alleHaken, eigeneAbschnitte, abschnitteZurueck, dinoTaste, namenDa: () => GS.namenDa(stand) || verlauf.da(),
+      wechsel: () => { if (vorTor) { if (!verein.drin()) aufraeumen(); return; } if (!drinnen()) { ausgang(); return; } saisonGilt(); umstellen(); if (map && D) kopf(); if (laufV && lageV.art === 'abgemeldet' && !verein.abgelaufen()) laufV.jetzt(); teamZeichen(); frischen(); if (ueb) ueb.wechsel(); },
+      fortschritt: () => GS.fortschritt(D, stand), geladen: () => art !== 'eigen', ungesichert: () => art === 'bearbeiten' && !!laufV && laufV.offen() || !!merke(WARTET) || saison.offen(), wartet: () => lageV.art === 'gut' && !!merke(WARTET), oeffne, ganzerBezirk, alleHaken, eigeneAbschnitte, abschnitteZurueck, dinoTaste, namenDa: () => GS.namenDa(stand) || verlauf.da(),
       namenLoeschen: () => sicher('Namen und Verlauf löschen?', 'Entfernt bei allen, wer wann was erledigt, geöffnet oder geändert hat. Häkchen, Kommentare und die letzte Uhrzeit bleiben. Gedacht für das Ende der Aktion; rückgängig machen lässt es sich nicht.', 'Ja, löschen', async (e) => { const k = e.target; k.disabled = true; try { await verlauf.leeren(); } catch (x) { k.disabled = false; melde(netzfehler); return; } tat(() => { GS.ohneNamen(stand); }, { ohne: true }); zu(); melde('Namen und Verlauf sind gelöscht.'); }) });
+    saisonGilt();
   }
   function verlaufAn() {
     verlauf = VERLAUF({ D, BEZIRK, el, taste, satz, leise, blatt, zu, melde, waehle, merke, tat, darf, frischen, problemBlatt, problem, hierIn, art: () => art, stand: () => stand, verein: () => verein, chef: () => art === 'eigen' || verein.leitet(BEZIRK), imModus: () => !!modus, treffer: (o, weit) => (ueb && ueb.an() ? null : treffer(o, null, weit)), nebenan: (o, hoechstens, weit) => { const t = ueb && !ueb.an() ? ueb.treffer(o, hoechstens, weit) : null; return t && (ueb.schild(t) || []); },
@@ -696,11 +704,11 @@
     const linie = (svg, t) => { const d = el('div', { className: 'zeichen' }); const s = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 24">${svg}</svg>`, 'image/svg+xml').documentElement; d.append(document.importNode(s, true), el('span', {}, t)); return d; };
     const link = (h, t) => el('a', { href: h, target: '_blank', rel: 'noopener noreferrer' }, t);
     const hilfe = [linie('<rect x="6" y="3" width="34" height="18" fill="#7cc47f" stroke="#94866f" stroke-width="1.5"/><path d="M16 12l5 5 10-10" fill="none" stroke="#fff" stroke-width="3.5"/>', 'Haus oder Straße antippen und auf „erledigt“ setzen.'), linie('<rect x="10" y="0" width="26" height="24" rx="5" fill="#ffd400"/><g transform="translate(12.5 1.7) scale(.86)" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20.5h11" stroke-width="3"/><path d="M8.5 16.5 6 14l9.5-10.5 5 5L10 18H6.5zM12.5 7l5 5"/></g>', '„Marker“: erledigte Straßen mit dem Finger nachfahren, so weit Ihr gekommen seid.'), linie('<path d="M9 3h28a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H27l-4 6-4-6H9a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#ffd400" stroke="#1b1b1b" stroke-width="1.5"/><path d="M13 9.5h20" stroke="#1b1b1b" stroke-width="3"/>', 'Säcke ausgegangen? Das letzte Haus antippen und „Nur bis Nr. …“ wählen.'), linie('<rect x="3" y="4" width="40" height="16" rx="8" fill="none" stroke="#c1121f" stroke-width="3"/>', 'Rot umrandet: Problemstelle. Antippen für Hinweise und Kommentare.'), linie('<path d="M1 12h44" stroke="#000" stroke-width="6"/>', 'Grenze des offenen Bezirks. Ansehen kannst Du alle Bezirke, abhaken nur im offenen.'), verein ? linie(`<path transform="translate(11)" d="${LEUTE}" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>`, '„Team“: Alle im Team haben denselben Stand. Dort ist auch die Karte zum Ausdrucken.') : null,
-      linie('<path transform="translate(11)" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3.2 2" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>', '„Verlauf“: wer wann was erledigt oder entfernt hat, mit einer Taste zum Wiederherstellen.')];
-    if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe.filter((_, i) => i !== 2 && i !== 6), leise('Testversion. Dein Standort bleibt immer auf Deinem Handy.'), taste('blau', 'Los geht’s', () => zu())], { art: 'start' }); merke(ERSTER, '1'); return; }
+      linie('<path transform="translate(11)" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3.2 2" fill="none" stroke="#1b1b1b" stroke-width="2.2"/>', '„Verlauf“: wer wann was erledigt oder entfernt hat, mit einer Taste zum Wiederherstellen.'), verein ? linie('<path d="M11 8.5 23 3l12 5.5v8L23 22l-12-5.5zM11 8.5 23 14l12-5.5M23 14v8" fill="#ffd400" stroke="#1b1b1b" stroke-width="2" stroke-linejoin="round"/>', '„Einsatz melden“ unter „Team“: nach dem Verteilen Kisten, Helfer und Dauer eintragen, einmal fürs ganze Team.') : null];
+    if (erstes) { blatt(`Gelbe Säcke, ${D.name}`, [...hilfe.filter((_, i) => ![2, 6, 7].includes(i)), leise('Testversion. Dein Standort bleibt immer auf Deinem Handy.'), taste('blau', 'Los geht’s', () => zu())], { art: 'start' }); merke(ERSTER, '1'); return; }
     const datum = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), aufnahme = D.luftbild ? `, aufgenommen am ${D.luftbild.map(datum).join(' und ')}` : '';
     const netz = leise(''); if ('caches' in window) liegtHier(BEZIRK).then((r) => { netz.textContent = r ? 'Die Karte ist auf diesem Handy gespeichert und läuft auch ohne Netz.' : ''; });
-    blatt('Info', [verein ? taste('rand', 'Feedback geben', () => feedback.formular()) : dinoTaste(BEZIRK), IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, linie('<path d="M23 2 9 9l14 7 14-7zM9 13l14 7 14-7" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>', '„Luftbild“ rechts am Rand: dieselbe Karte auf dem Foto. Lädt übers Netz, rund 0,3 MB je Bildschirm. Was Du schon angesehen hast, geht auch ohne Netz.'), netz,
+    blatt('Info', [verein ? taste('rand', 'Feedback geben', () => feedback.formular()) : dinoTaste(BEZIRK), IPHONE ? taste('rand', 'Auf den Home-Bildschirm legen', () => iphoneBlatt(false)) : null, el('h3', {}, 'So geht’s'), ...hilfe, linie('<path d="M23 2 9 9l14 7 14-7zM9 13l14 7 14-7" fill="none" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>', '„Luftbild“ rechts am Rand: dieselbe Karte auf dem Foto. Lädt übers Netz, rund 0,3 MB je Bildschirm. Was Du schon angesehen hast, geht auch ohne Netz.'), verein ? taste('rand', 'So läuft eine Saison', () => saison.ablauf(() => infoBlatt())) : null, netz,
       el('h3', {}, 'Wohneinheiten'), leise('Geschätzt aus dem Zensus 2022: Bekannt ist die Zahl der Wohnungen je 100-Meter-Feld, verteilt nach Größe und Art der Häuser. In der Summe passt das gut, beim einzelnen Haus kann es danebenliegen. Neubauten seit 2022 können fehlen.'),
       el('h3', {}, 'Datenschutz'), verein ? [satz('Dein Standort bleibt immer auf Deinem Handy. Für alles andere gilt:'), taste('rand', 'Datenschutz im Team', () => verein.datenschutzBlatt(() => infoBlatt()))] : satz('Alles bleibt auf diesem Handy, auch Dein Standort.'),
       satz('Das Luftbild holt Dein Handy direkt beim Landesamt für Geoinformation und Landentwicklung (LGL), aber nur, wenn Du es einschaltest. Das Amt erhält dabei die IP-Adresse des Handys und den angesehenen Kartenausschnitt.'),
@@ -721,7 +729,7 @@
   // Gesamtkarte und Nachbarn kommen nach, wenn die Karte schon bedienbar ist; fehlen ihre Daten (kein Netz), bleibt alles wie ohne sie
   function gesamtkarte() {
     if (!window.UEBERSICHT) return;
-    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !verein || verein.darf(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
+    UEBERSICHT.anlegen({ map, D, kennung: BEZIRK, fassung: KENNUNG, eigen: () => stand, merke, probe: !!window.PROBE, angemeldet: () => !!verein && verein.drin(), fortschritte: () => verein.fortschritte(), lies: (b) => KONTO.lies('stand/' + b), meldet: (b) => !verein.gesperrt(b) && (verein.darf(b) || verein.verwalter()), gesperrt: (b) => (verein ? verein.gesperrt(b) : null), darf: (b) => !verein || verein.darf(b), leitung: (b) => (verein ? verein.leitungText(b) : ''), frei: (b) => !!verein && !!verein.saison() && !verein.leiter(b), kisten: (b) => (saison ? saison.mengen(b).k : 0), team: (b) => verein.teamBlatt(b), el, taste, satz, leise, blatt, zu, frischen, oeffne, kopf: () => { if (!modus) kopf(); },
       vermessen, streifen, haken, schilder, stellen, nummern: () => rot, abNummer: AB_NUMMER, ringe, huelle, treffer, kastenVon, hin, waehle, standSatz, stelleKnopf, wort, wer, polster: ([w, s, o, n], mittig) => polster([...M.hin([w, s]), ...M.hin([o, n])], 14, mittig) })
       .then((u) => { ueb = u; if (luft) ansicht(true); document.body.dataset.uebersicht = '1'; }).catch((e) => console.warn('Gesamtkarte', e));
   }

@@ -117,7 +117,7 @@
       if (V.e.size > HOECHSTENS) for (const q of [...V.e.values()].sort((a, b) => a.z - b.z).slice(0, V.e.size - HOECHSTENS)) if (!V.neu.has(q.id)) V.e.delete(q.id);
       liste = null; merke(ablage(), JSON.stringify({ v: 1, e: [...V.e.values()].map((q) => [q.id, q.z, q.von, q.d, q.t || 0]), neu: [...V.neu], bis: V.bis }));
     }
-    const alles = () => (liste = liste || reihe([...V.e.values()], H.stand(), D));
+    const alles = () => (liste = liste || reihe([...V.e.values()].filter((q) => q.z >= GS.beginn()), H.stand(), D));      // nur diese Saison
     // Nach jeder Änderung am Stand, aufgerufen von tat() in app.js. -> Kennungen der neuen Einträge
     function buche(vor, opt) {
       const mit = H.art() === 'bearbeiten', l = buchen(vor, H.stand(), D, opt).map((q) => ({ id: q.z.toString(36).padStart(7, '0') + GS.zufall(), von: mit ? H.verein().kurz() : '', ...q }));
@@ -137,7 +137,7 @@
     }
     async function hole() {
       await sende(); const W = V, zeiten = (o) => Object.values(o || {}).map((q) => q.t).filter((t) => typeof t === 'number'), vorher = [...W.e.keys()].sort().join(), gesandt = new Set([...W.e.values()].filter((q) => !q.t && !W.neu.has(q.id)).map((q) => q.id));      // gesandt: eigene, die schon dort sind, aber noch ohne Eingangszeit
-      // Neues seit dem letzten Mal; dazu der älteste, der noch da ist: Was davor liegt, hat der Teamleiter gelöscht
+      // Neues seit dem letzten Mal; dazu der älteste, der noch da ist: Was davor liegt, ist gelöscht worden (von der Leitung nach der Aktion oder nach einem Saisonwechsel)
       const [l, erster] = await Promise.all([K.lies(`${PFAD}?orderBy="t"&${W.bis ? 'startAt=' + W.bis : 'limitToLast=' + HOECHSTENS}`), K.lies(`${PFAD}?orderBy="t"&limitToFirst=1`)]); regelnFehlen = false; if (W !== V) return;
       const ab = Math.min(Infinity, ...zeiten(erster)); for (const [id, q] of V.e) if (q.t ? q.t < ab : gesandt.has(id)) V.e.delete(id);      // was erst währenddessen hinausging, kommt beim nächsten Mal mit
       for (const id in l || {}) { const q = l[id]; if (!KENNUNG.test(id) || !q || typeof q.d !== 'string' || typeof q.t !== 'number') continue; V.e.set(id, { id, z: q.z, von: String(q.von), d: q.d, t: q.t }); V.neu.delete(id); V.bis = Math.max(V.bis, q.t); }
@@ -193,7 +193,7 @@
           const s2 = new Set(x.e), danach = new Map(); for (const [e, y] of alles().letzter) if (s2.has(e) && !teile.includes(y)) danach.set(y, [...(danach.get(y) || []), e]); const l = [...danach].sort((a, b) => b[0].z - a[0].z);
           i.push(leise(weg ? `Bei ${menge(D, l.flatMap((q) => q[1]))} hat sich danach noch etwas geändert. Das bleibt, wie es ist.` : l.length ? 'Danach hat sich hier wieder etwas geändert:' : 'In der Karte steht es gerade anders.')); if (!weg && l.length) i.push(el('ul', { className: 'liste' }, l.slice(0, 4).map(([y, e]) => zeile(y, titel(D, { ...y, e }, stelle), [nameVon(y.von), GS.wann(y.z)].filter(Boolean).join(', '), () => nochmal(y.id)))));
         }
-        if (weg && darf) i.push(x.a ? taste('rand', x.g === 2 ? 'Meldung zurücknehmen' : 'Doch noch offen', () => nimmZurueck(x, weg)) : taste('gruen', 'Wiederherstellen', () => nimmZurueck(x, weg))); else if (weg && x.g && H.darf()) i.push(leise(x.g === 2 ? 'Zurücknehmen kann das nur, wer es gemeldet hat, oder der Teamleiter.' : 'Wiederherstellen kann das nur der Teamleiter.'));
+        if (weg && darf) i.push(x.a ? taste('rand', x.g === 2 ? 'Meldung zurücknehmen' : 'Doch noch offen', () => nimmZurueck(x, weg)) : taste('gruen', 'Wiederherstellen', () => nimmZurueck(x, weg))); else if (weg && x.g && H.darf()) i.push(leise(x.g === 2 ? 'Zurücknehmen kann das nur, wer es gemeldet hat, oder die Leitung.' : 'Wiederherstellen kann das nur die Leitung.'));
         if (teile.length > 1) i.push(el('h3', {}, `In ${teile.length} Schritten`), el('ul', { className: 'liste' }, [...teile].reverse().map((y) => zeile(y, ort(D, y.e), `${uhr(y.z)} · ${menge(D, y.e)}`, () => nochmal(y.id)))));
       } else {
         i.push(satz(`${x.a === 'e' ? 'Abschnitt geändert' : x.w.map((w, n) => (n ? WAS[w] : WAS[w][0].toUpperCase() + WAS[w].slice(1))).join(', ')}${nameVon(x.von) ? ', von ' + nameVon(x.von) : ''}, ${GS.wann(x.z)}`)); const p = x.a === 'p' && H.problem(x.s), k = p && x.k && p.kommentare.find((q) => q.id === x.k); if (k) i.push(satz(`„${k.text}“`));

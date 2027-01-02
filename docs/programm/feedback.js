@@ -50,7 +50,7 @@ window.FEEDBACK = function (H) {
   const WEITER = ABLAGE + '/weiter'; let F = new Map(), bis = 0, da = false, fehlt = false, stumm = false;
   const gut = (id, q) => q && typeof q.t === 'number' && ARTEN[q.art] && typeof q.text === 'string' && /^[0-9a-z]{6,20}$/.test(id) ? { id, t: q.t, von: String(q.von || ''), art: q.art, text: GS.sauber(q.text, LANG), bezirk: KARTEN.includes(q.bezirk) ? q.bezirk : BEZIRK, karte: /^\d+\.\d+,\d+\.\d+,\d+\.\d+$/.test(q.karte) ? q.karte : '', geraet: GS.sauber(String(q.geraet || ''), 200), ok: q.ok === true } : null;
   const liste = () => [...F.values()].sort((a, b) => b.t - a.t), offene = () => liste().filter((q) => !q.ok), zahl = () => (chef() ? offene().length : 0), wer = (q) => verein().werIst(q.von) || 'früheres Mitglied';
-  // alles: ganz neu holen, sonst nur, was seit dem letzten Mal dazukam (jede Minute, zusammen mit den Freigaben)
+  // alles: ganz neu holen, sonst nur, was seit dem letzten Mal dazukam (jede Minute, zusammen mit den Teams)
   async function hole(alles) {
     if (!chef()) { F.clear(); da = false; return; } const ganz = alles || !da; let l;
     try { l = (await K.lies('feedback' + (ganz ? '' : `?orderBy="t"&startAt=${bis + 1}`))) || {}; fehlt = stumm = false; } catch (e) { if (e.message === 'verboten') fehlt = true; else stumm = true; if (!da && H.offen() === 'fach') H.frischen(); return; }
